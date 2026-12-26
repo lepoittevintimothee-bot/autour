@@ -4450,7 +4450,7 @@ function vSheet() {
   } else if (s.type === 'setcode') {
     h += '<div class="h2">Choisir un code</div><div class="small muted">4 chiffres, à partager uniquement avec la famille.</div><input id="newCode" class="field" data-f="newCode" inputmode="numeric" maxlength="4" autocomplete="off" aria-label="Nouveau code" style="letter-spacing:10px;font-size:22px" value="' + esc(fv('newCode')) + '"><button class="btn" data-a="setCodeOk">Enregistrer</button>';
   } else if (s.type === 'docAdd') {
-    h += '<div class="h2">Ajouter un document</div><div class="small muted">Une ordonnance, des résultats… La photo se range dans Documents, visible par la structure et les intervenants.</div>' +
+    h += '<div class="h2">Ajouter un document</div><div class="small muted">Une ordonnance, des résultats… La photo se range dans Documents et la coordination est prévenue aussitôt.</div>' +
       (U.docSrc ? '<img src="' + esc(U.docSrc) + '" alt="Aperçu du document" style="width:100%;max-height:40vh;object-fit:contain;border-radius:12px;margin:8px 0">' : '') +
       '<button class="btn ghost" data-a="camOpen" data-cam="docadd">' + I.camera + (U.docSrc ? 'Reprendre la photo' : 'Prendre en photo') + '</button>' +
       (U.docSrc ? '<label class="lbl" for="docT">Type de document</label><select id="docT" class="field" data-f="docT"><option value="ordo">Ordonnance</option><option value="resultats">Résultats / compte-rendu</option></select><div class="row" style="margin-top:4px"><button class="btn ghost" style="width:auto;padding:0 18px" data-a="closeSheet">Annuler</button><button class="btn" data-a="docSave">Ajouter</button></div>' : '<div class="row"><button class="btn ghost" data-a="closeSheet">Fermer</button></div>');
@@ -4813,7 +4813,7 @@ const A = {
   rmPhoto(el) { const cur = Object.assign({}, U.proPhotos); cur.extra = (cur.extra || []).filter((_, i) => i !== Number(el.dataset.i)); U.proPhotos = cur; render(); },
   reveal(el) { U.reveal = U.reveal || {}; U.reveal[el.dataset.id] = true; render(); },
   docAdd() { U.docSrc = null; U.sheet = { type: 'docAdd' }; render(); },
-  docSave() { if (!U.docSrc) { toast('Prenez d’abord une photo.'); return; } const type = fv('docT', 'ordo'); const src = U.docSrc; askWho('Ajouter un document', 'Ajouter', (who) => { if (dispatch('addDoc', { id: 'n' + uid(), src, docType: type }, who)) { U.docSrc = null; U.sheet = null; toast('Document ajouté.'); } }); },
+  docSave() { if (!U.docSrc) { toast('Prenez d’abord une photo.'); return; } const type = fv('docT', 'ordo'); const src = U.docSrc; askWho('Ajouter un document', 'Ajouter', (who) => { if (dispatch('addDoc', { id: 'n' + uid(), src, docType: type }, who)) { U.docSrc = null; U.sheet = null; toast('Document ajouté · la coordination est prévenue.'); } }); },
   async camOpen(el) {
     const target = el.dataset.cam || 'extra';
     if (navigator.mediaDevices && navigator.mediaDevices.getUserMedia && window.isSecureContext) {

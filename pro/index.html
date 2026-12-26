@@ -147,8 +147,8 @@ patId('a1').trans=[{by:'Sophie',at:'Ce matin 08:40',text:'Légère chute sans gr
 patients.forEach(function(a){(a.trans||[]).forEach(function(r){if(!r.id)r.id=uid('tr');});(a.docs||[]).forEach(function(d){if(!d.id)d.id=uid('dc');});});
 patId('a4').trans=[{by:'Karim',at:'Hier 12:15',text:'A bien mangé, se déplace mieux aujourd\u2019hui. Bonne humeur.',sensible:false}];
 patId('a7').trans=[{by:'Lucie',at:'Hier 13:40',text:'Rougeur au talon droit, début de plaie — à surveiller de près et signaler à l\u2019IDE.',sensible:true},{by:'Karim',at:'Avant-hier 12:05',text:'Famille présente aujourd\u2019hui. Moment un peu difficile — à accompagner avec douceur.',sensible:false}];
-patId('a1').docs=[{name:'Ordonnance',by:'Dr Royer',date:'18/12'},{name:'Plan d\u2019aide (APA)',by:'Coordination',date:'02/12'}];
-patId('a4').docs=[{name:'Plan d\u2019aide',by:'Coordination',date:'28/11'}];
+patId('a1').docs=[{id:uid('dc'),name:'Ordonnance',type:'Ordonnance',by:'Dr Royer',date:'18/12'},{id:uid('dc'),name:'Plan d\u2019aide (APA)',type:'Plan d\u2019aide',by:'Coordination',date:'02/12'},{id:uid('dc'),name:'Nouvelle ordonnance (kiné)',type:'Ordonnance',by:'Famille (sa fille)',date:fmtFR(TODAY),byFamily:true,isNew:true}];
+patId('a4').docs=[{id:uid('dc'),name:'Plan d\u2019aide',type:'Plan d\u2019aide',by:'Coordination',date:'28/11'}];
 function defTodos(a){var f=a.fiche.toLowerCase();return (f.indexOf('toilette')>=0||f.indexOf('habillage')>=0)?['Aide à la toilette','Habillage','Petit-déjeuner','Transmission']:(f.indexOf('course')>=0||f.indexOf('repas')>=0)?['Aide aux courses ou au repas','Rangement','Transmission']:['Aide à la vie quotidienne','Moment d\u2019échange','Transmission'];}
 var passages=[
  mkP('a1','08:00',45,'t1'), mkP('a2','09:15',30,'t1'), mkP('a5','10:30',60,'t1'), mkP('a4','12:00',45,'t1'), mkP('a8','15:30',60,'t1'),
@@ -177,6 +177,11 @@ var pros=[
 var DEMO_SECS=15, view='structure', tab='dash', itab='jour', sheet=null, detail=null, actives={}, sel=null, dragId=null;
 var curDate='2026-12-25';           /* date affichée dans Tournées */
 var statDate='2026-12-25';          /* date affichée dans Statistiques */
+var planMonth='2026-12';            /* mois affiché dans Mon planning (intervenant) */
+var tourOnlyAssigned=false;         /* tournées : n'afficher que les intervenants avec passages */
+var MOIS=['janvier','février','mars','avril','mai','juin','juillet','août','septembre','octobre','novembre','décembre'];
+function shiftMonth(ym,delta){var y=+ym.slice(0,4),m=+ym.slice(5,7)-1+delta;y+=Math.floor(m/12);m=((m%12)+12)%12;return y+'-'+('0'+(m+1)).slice(-2);}
+function daysInMonth(ym){return new Date(+ym.slice(0,4),+ym.slice(5,7),0).getDate();}
 var pickerMonth=null;               /* mois affiché dans le mini-calendrier */
 var planChanged={}, planSaved=false; /* intervenants dont la tournée a changé ; enregistré ? */
 var meetings=[];                    /* réunions / entretiens posés par la coordination */
@@ -221,6 +226,7 @@ function initials(n){return n.split(' ').map(function(w){return w[0];}).slice(0,
 function surn(name){var p=String(name||'').trim().split(' ');return p.length>1?p[0]+' '+p[p.length-1][0].toUpperCase()+'.':p[0];} /* « Prénom N. » — nom de famille abrégé pour éviter les doublons */
 function adrLine(a){return esc(a.adr)+', '+(a.cp?esc(a.cp)+' ':'')+esc(a.ville);}
 function interShort(id){var m=interById(id);return m?surn(m.name):'';}
+function nameKey(name){var p=String(name||'').trim().split(' ');return (p.length>1?p[p.length-1]:p[0]).toLowerCase();} /* tri par nom de famille */
 function strChip(s){return '';}
 function strChip2(s){var c=s==='Les Lilas'?'background:#DCECEF;color:#1C6A72':'background:var(--mauve-l);color:var(--mauve-d)';return '<span class="chip" style="'+c+'">'+esc(s)+'</span>';}
 function myStructures(){var o={};mine().forEach(function(p){o[p.str]=1;});return Object.keys(o);}
@@ -287,9 +293,11 @@ function notifsList(){var out=[];
   var pend=leaves.filter(function(l){return l.status==='pending';}).length;
   var imp=importantesList().filter(function(it){return !it.r.seen;}).length;
   var um=unreadMsgs('coordo');
+  var fd=famDocsNew();
   if(pool)out.push({i:'🗓️',t:pool+' créneau'+(pool>1?'x':'')+' à affecter',go:"detail=null;detailStack=[];tab='tour';render()"});
   if(pend)out.push({i:'🏖️',t:pend+' demande'+(pend>1?'s':'')+' de congé',go:"detail=null;detailStack=[];tab='plan';render()"});
   if(imp)out.push({i:'⚠️',t:imp+' transmission'+(imp>1?'s':'')+' importante'+(imp>1?'s':'')+' non vue'+(imp>1?'s':''),go:"openImportantes()"});
+  fd.forEach(function(x){out.push({i:'📄',t:'Nouveau document de '+surn(x.a.name)+' (ajouté par la famille)',go:"openPatInfo('"+x.a.id+"')"});});
   if(um)out.push({i:'💬',t:um+' message'+(um>1?'s':'')+' en attente',go:"detail=null;detailStack=[];tab='msg';render()"});
  }else{
   if(interNotif.plan)out.push({i:'🗓️',t:'Ta tournée a été modifiée',go:"interNotif.plan=false;detail=null;detailStack=[];itab='jour';render()"});
@@ -392,8 +400,8 @@ function vEquipe(){
  h+='<div class="card" style="background:var(--mauve-l)"><div class="row" style="flex-wrap:wrap;gap:8px"><div style="font-size:20px">🔔</div><div class="grow" style="min-width:0"><div class="lbl" style="padding:0">Astreinte</div><div style="font-weight:900;color:var(--mauve-d)">'+(astN?esc(surn(astN.name))+' · '+fmtFR(astreinte.from)+'→'+fmtFR(astreinte.to):'Aucune programmée')+'</div></div><button class="btn ghost sm" style="flex:0 0 auto" onclick="openAstreinte()">'+(astN?'Modifier':'Programmer')+'</button></div><div class="xs muted" style="margin-top:6px">'+(astN?'Validée par la coordination, visible par l\u2019équipe et les familles.':'Tant qu\u2019aucune astreinte n\u2019est programmée, aucun encadré n\u2019apparaît côté équipe ni famille.')+'</div></div>';
  h+='<button class="card row" style="width:100%;text-align:left;background:#fff" onclick="openExport()"><div class="av" style="background:var(--green-l);color:var(--green)">↧</div><div class="grow"><div style="font-weight:900">Export des heures</div><div class="small muted">Heures badgées — paie & facturation (CSV)</div></div><span class="muted" style="font-weight:800">›</span></button>';
  h+='<input class="fld" placeholder="Rechercher un intervenant…" oninput="filterRows(\'eqrow\',this.value)">';
- team.forEach(function(m){var n=passages.filter(function(x){return x.to===m.id&&x.str==='Hirondelles'&&x.date===TODAY;}).length;var cg=onLeave(m.id,TODAY);
-  h+='<button class="card row eqrow" data-name="'+esc(m.name.toLowerCase())+'" style="width:100%;text-align:left;background:#fff" onclick="openInter(\''+m.id+'\')"><div class="av">'+initials(m.name)+'</div><div class="grow"><div style="font-weight:900">'+esc(m.name)+' <span class="muted" style="font-weight:800">›</span></div><div class="small muted">'+esc(m.role)+' · '+esc(m.secteur)+'</div></div><div style="text-align:right">'+(cg?'<span class="chip busy">'+(cg.kind==='maladie'?'Arrêt':'Congé')+'</span>':'<span class="chip m">'+n+' passage'+(n>1?'s':'')+'</span>')+'</div></button>';});
+ team.slice().sort(function(a,b){return nameKey(a.name).localeCompare(nameKey(b.name));}).forEach(function(m){var n=passages.filter(function(x){return x.to===m.id&&x.str==='Hirondelles'&&x.date===TODAY;}).length;var cg=onLeave(m.id,TODAY);
+  h+='<div class="card eqrow" data-name="'+esc(m.name.toLowerCase())+'" style="background:#fff"><div class="row" style="gap:8px"><div class="row grow" style="min-width:0;cursor:pointer" onclick="openInter(\''+m.id+'\')"><div class="av">'+initials(m.name)+'</div><div class="grow" style="min-width:0"><div style="font-weight:900">'+esc(m.name)+' <span class="muted" style="font-weight:800">›</span></div><div class="small muted">'+esc(m.role)+' · '+esc(m.secteur)+'</div></div></div><div style="text-align:right;flex:0 0 auto">'+(cg?'<span class="chip busy">'+(cg.kind==='maladie'?'Arrêt':'Congé')+'</span>':'<span class="chip m">'+n+' passage'+(n>1?'s':'')+'</span>')+'</div></div><div class="row" style="gap:8px;margin-top:8px"><a class="btn ghost sm" href="tel:'+telDigits(m.tel)+'" style="flex:1;text-align:center;text-decoration:none">✆ Appeler</a><button class="btn ghost sm" style="flex:1" onclick="openThread(\''+m.id+'\')">💬 Message</button></div></div>';});
  h+='<div class="card small muted" style="line-height:1.5">« + Intervenant » affiche un QR / code à flasher. L\u2019intervenant crée son compte, rattaché à la structure. Retrait possible à tout moment — accès coupé aussitôt.</div>';
  return h;
 }
@@ -446,7 +454,7 @@ function dlHeuresCsv(){
 
 /* ---------- Patientèle + création client + liaison famille ---------- */
 function vPats(){
- var list=patients.filter(function(a){return a.str==='Hirondelles';});
+ var list=patients.filter(function(a){return a.str==='Hirondelles';}).sort(function(a,b){return nameKey(a.name).localeCompare(nameKey(b.name));});
  var h='<div class="row" style="flex-wrap:wrap;gap:8px"><div class="h2 grow" style="min-width:0">'+T().pat+' · '+list.length+'</div><button class="btn sm" style="flex:0 0 auto" onclick="addClient()">+ '+T().neuf+'</button></div>';
  h+='<input class="fld" placeholder="Rechercher un '+T().s+'…" oninput="filterRows(\'patrow\',this.value)">';
  list.forEach(function(a){var who=passages.filter(function(x){return x.patientId===a.id&&x.to;}).map(function(x){return interById(x.to).name.split(' ')[0];});var uq=who.filter(function(v,i){return who.indexOf(v)===i;});
@@ -456,13 +464,14 @@ function vPats(){
 function filterRows(cls,q){q=(q||'').toLowerCase();document.querySelectorAll('.'+cls).forEach(function(el){el.style.display=(el.getAttribute('data-name')||'').indexOf(q)>=0?'':'none';});}
 function addClient(){sheet='<div class="sheet" onclick="if(event.target===this)closeSheet()"><div class="inner"><div class="h2">'+T().neuf+'</div><label class="lbl" for="cn">Nom et prénom</label><input id="cn" class="fld" placeholder="Prénom Nom"><div class="row" style="gap:8px"><div class="grow"><label class="lbl" for="cage">Âge</label><input id="cage" class="fld" type="number" value="80"></div><div class="grow"><label class="lbl" for="cvil">Ville</label><input id="cvil" class="fld" placeholder="Ville"></div></div><label class="lbl" for="cf">Repères (en un mot)</label><input id="cf" class="fld" placeholder="Ex. aide à la toilette"><label class="lbl" for="creg">Régime</label><input id="creg" class="fld" placeholder="Normal, diabétique, sans sel…"><button class="btn" onclick="saveClient()">Créer</button><button class="btn ghost" onclick="closeSheet()">Annuler</button></div></div>';render();}
 function saveClient(){var n=(document.getElementById('cn').value||'').trim();if(!n){toast('Indique un nom.');return;}var a={id:uid('a'),name:n,age:+document.getElementById('cage').value||80,dob:'—',ville:(document.getElementById('cvil').value||'—').trim(),adr:'—',str:'Hirondelles',fiche:(document.getElementById('cf').value||'Aide à domicile').trim(),regime:(document.getElementById('creg').value||'Normal').trim(),antecedents:'',familyCarnet:false,trans:[],docs:[],dayTasks:[],famTasks:[],confiance:null,tutelle:null};patients.push(a);logAct('a créé un '+T().s+' : '+n);sheet=null;toast(T().s.charAt(0).toUpperCase()+T().s.slice(1)+' créé : '+n);render();}
-function openPatInfo(id){transMore=false;navDetail({k:'client',id:id});}
+function openPatInfo(id){transMore=false;var a=patId(id);if(a)(a.docs||[]).forEach(function(d){if(d.byFamily)d.isNew=false;});navDetail({k:'client',id:id});}
 function regChip(a){var r=a.regime&&a.regime!=='Normal';return '<span class="chip" style="background:'+(r?'var(--terra-l);color:var(--admr-tx)':'var(--green-l);color:var(--green)')+'">'+esc(a.regime||'Normal')+'</span>';}
 var JSHORT=['Dim','Lun','Mar','Mer','Jeu','Ven','Sam'];
 function recurLabel(x){if(x.recur==='days'&&x.days&&x.days.length){var o=[1,2,3,4,5,6,0];return o.filter(function(d){return x.days.indexOf(d)>=0;}).map(function(d){return JSHORT[d];}).join(' ');}if(x.recur==='daily')return 'chaque jour';if(x.recur==='weekly')return 'chaque sem.';return 'ponctuel';}
 function crenList(a){var cren=passages.filter(function(x){return x.patientId===a.id;});var seen={},uniq=[];cren.forEach(function(x){var k=x.time+'|'+x.dur+'|'+x.recur+'|'+((x.days||[]).join(','));if(!seen[k]){seen[k]=1;uniq.push(x);}});return uniq.length?uniq.sort(function(a,b){return a.time<b.time?-1:1;}).map(function(x){return '<div class="row small" style="padding:7px 0;border-top:1px solid var(--line)"><span class="time">'+x.time+'</span><span class="grow">'+x.dur+' min</span><span class="xs muted">'+recurLabel(x)+'</span></div>';}).join(''):'<div class="small muted" style="margin-top:6px">Aucun besoin programmé. Ajoute-en avec « + Créneau ».</div>';}
 function transList(a){var tr=a.trans||[];return tr.length?tr.map(function(r){return '<div style="padding:8px 0;border-top:1px solid var(--line)"><b>'+esc(r.by)+'</b> <span class="xs muted">· '+esc(r.at)+'</span>'+(r.sensible?' <span class="chip" style="background:var(--una-bg);color:var(--una-tx)">Délicat</span>':'')+'<div class="small" style="margin-top:2px;line-height:1.4">'+esc(r.text)+'</div></div>';}).join(''):'<div class="small muted" style="margin-top:6px">Aucune transmission pour l\u2019instant.</div>';}
-function docsList(a){var ds=a.docs||[];return ds.length?ds.map(function(d){return '<div class="row small" style="padding:8px 0;border-top:1px solid var(--line);flex-wrap:wrap;gap:6px"><span style="font-size:18px">📄</span><div class="grow" style="min-width:0"><b>'+esc(d.name)+'</b><div class="xs muted">'+(d.type?esc(d.type)+' · ':'')+esc(d.by)+' · '+esc(d.date)+'</div></div><button class="btn ghost sm" style="flex:0 0 auto" onclick="toast(\'Ouverture — démo\')">Ouvrir</button>'+(view==='structure'?'<button class="x" onclick="delDoc(\''+a.id+'\',\''+d.id+'\')" aria-label="Supprimer">×</button>':'')+'</div>';}).join(''):'<div class="small muted" style="margin-top:6px">Aucun document.</div>';}
+function famDocsNew(){var out=[];patients.forEach(function(a){(a.docs||[]).forEach(function(d){if(d.byFamily&&d.isNew)out.push({a:a,d:d});});});return out;}
+function docsList(a){var ds=a.docs||[];return ds.length?ds.map(function(d){return '<div class="row small" style="padding:8px 0;border-top:1px solid var(--line);flex-wrap:wrap;gap:6px"><span style="font-size:18px">📄</span><div class="grow" style="min-width:0"><b>'+esc(d.name)+'</b>'+(d.byFamily?' <span class="chip" style="background:var(--terra-l);color:var(--admr-tx)">ajouté par la famille</span>':'')+(d.isNew?' <span class="chip" style="background:var(--mauve);color:#fff">Nouveau</span>':'')+'<div class="xs muted">'+(d.type?esc(d.type)+' · ':'')+esc(d.by)+' · '+esc(d.date)+'</div></div><button class="btn ghost sm" style="flex:0 0 auto" onclick="toast(\'Ouverture — démo\')">Ouvrir</button>'+(view==='structure'&&!d.byFamily?'<button class="x" onclick="delDoc(\''+a.id+'\',\''+d.id+'\')" aria-label="Supprimer">×</button>':'')+'</div>';}).join(''):'<div class="small muted" style="margin-top:6px">Aucun document.</div>';}
 function delDoc(pid,did){if(!confirm('Supprimer ce document ?'))return;var a=patId(pid);a.docs=(a.docs||[]).filter(function(d){return d.id!==did;});toast('Document supprimé');render();}
 function addDoc(id){var tOpts=['Ordonnance','Plan d\u2019aide','Compte-rendu','Résultat d\u2019analyse','Courrier','Autre'].map(function(o){return '<option>'+o+'</option>';}).join('');sheet='<div class="sheet" onclick="if(event.target===this)closeSheet()"><div class="inner"><div class="h2">Ajouter un document</div><label class="lbl" for="dty">Type de document</label><select id="dty" class="fld">'+tOpts+'</select><label class="lbl" for="dn">Nom</label><input id="dn" class="fld" placeholder="Ordonnance du Dr…"><label class="lbl" for="dph">Photo (facultatif)</label><input id="dph" type="file" accept="image/*" capture="environment" class="fld"><div class="small muted">En démo, aucun fichier réel n\u2019est stocké.</div><button class="btn" onclick="saveDoc(\''+id+'\')">Ajouter</button><button class="btn ghost" onclick="closeSheet()">Annuler</button></div></div>';render();}
 function saveDoc(id){var a=patId(id),ty=document.getElementById('dty').value,n=(document.getElementById('dn').value||'').trim();if(!n)n=ty;a.docs=a.docs||[];a.docs.push({id:uid('dc'),name:n,type:ty,by:(view==='structure'?'Coordination':interById(ME).name.split(' ')[0]),date:fmtFR(TODAY)});sheet=null;toast('Document ajouté');render();}
@@ -571,25 +580,28 @@ function addProFor(id){var n=(document.getElementById('mpn').value||'').trim();i
 /* ---------- Messagerie interne (coordination ↔ intervenant, jamais la famille) ---------- */
 function msgThread(tid){return msgs.filter(function(m){return m.thread===tid;});}
 function vMessages(){ /* côté coordination : liste des intervenants */
- var h='<div class="h2">Messages</div><div class="small muted" style="margin-top:-4px;margin-bottom:4px">Discussion interne avec chaque intervenant — la famille n\u2019y a pas accès.</div>';
- unaTeam().forEach(function(m){var th=msgThread(m.id),last=th[th.length-1];h+='<button class="card row" style="width:100%;text-align:left;background:#fff" onclick="openThread(\''+m.id+'\')"><div class="av">'+initials(m.name)+'</div><div class="grow"><div style="font-weight:900">'+esc(m.name.split(' ')[0])+'</div><div class="small muted" style="white-space:nowrap;overflow:hidden;text-overflow:ellipsis">'+(last?(last.from==='coordo'?'Vous : ':'')+esc(last.text):'Démarrer la discussion')+'</div></div><span class="muted" style="font-weight:800">›</span></button>';});
+ var h='<div class="row" style="flex-wrap:wrap;gap:8px"><div class="grow" style="min-width:0"><div class="h2">Messages</div><div class="small muted">Discussion interne avec chaque intervenant — la famille n\u2019y a pas accès.</div></div><button class="btn sm" style="flex:0 0 auto" onclick="openNewMsg()">+ Nouveau message</button></div>';
+ unaTeam().forEach(function(m){var th=msgThread(m.id),last=th[th.length-1];var unread=last&&last.from!=='coordo';h+='<button class="card row" style="width:100%;text-align:left;background:#fff" onclick="openThread(\''+m.id+'\')"><div class="av">'+initials(m.name)+'</div><div class="grow" style="min-width:0"><div style="font-weight:900">'+esc(m.name)+(unread?' <span class="nd"></span>':'')+'</div><div class="small muted" style="white-space:nowrap;overflow:hidden;text-overflow:ellipsis">'+(last?(last.from==='coordo'?'Vous : ':'')+(last.att?'📎 ':'')+esc(last.text):'Démarrer la discussion')+'</div></div><span class="muted" style="font-weight:800">›</span></button>';});
  return h;
 }
+function openNewMsg(){var opts=unaTeam().slice().sort(function(a,b){return nameKey(a.name).localeCompare(nameKey(b.name));}).map(function(m){return '<option value="'+m.id+'">'+esc(m.name)+'</option>';}).join('');sheet='<div class="sheet" onclick="if(event.target===this)closeSheet()"><div class="inner"><div class="h2">Nouveau message</div><label class="lbl" for="nmd">Destinataire</label><select id="nmd" class="fld">'+opts+'</select><label class="lbl" for="nmx">Message</label><textarea id="nmx" rows="3" class="fld" placeholder="Écrire un message…"></textarea><label class="lbl" for="nmf">Pièce jointe (facultatif)</label><input id="nmf" type="file" class="fld"><button class="btn" onclick="sendNewMsg()">Envoyer</button><button class="btn ghost" onclick="closeSheet()">Annuler</button></div></div>';render();}
+function sendNewMsg(){var tid=document.getElementById('nmd').value,v=(document.getElementById('nmx').value||'').trim(),f=document.getElementById('nmf');var att=f&&f.files&&f.files.length?f.files[0].name:null;if(!v&&!att){toast('Écris un message.');return;}msgs.push({thread:tid,from:'coordo',text:v||'(pièce jointe)',at:nowHM(),att:att});sheet=null;logAct('a envoyé un message à '+interById(tid).name.split(' ')[0]);toast('Message envoyé à '+surn(interById(tid).name));navDetail({k:'thread',id:tid});}
 function openThread(tid){navDetail({k:'thread',id:tid});}
 function threadView(tid){var m=interById(tid);var th=msgThread(tid);
  var h=backBtn()+'<div class="h2" style="margin-bottom:10px">'+esc(m.name)+'</div>';
- h+='<div class="card">'+(th.length?th.map(function(x){var mine=x.from==='coordo';return '<div style="display:flex;justify-content:'+(mine?'flex-end':'flex-start')+';margin:6px 0"><div style="max-width:80%;background:'+(mine?'var(--mauve);color:#fff':'var(--mauve-l);color:var(--mauve-d)')+';padding:9px 12px;border-radius:14px"><div class="small" style="line-height:1.4">'+esc(x.text)+'</div><div class="xs" style="opacity:.7;margin-top:2px">'+(mine?'Vous':esc(m.name.split(' ')[0]))+' · '+esc(x.at)+'</div></div></div>';}).join(''):'<div class="small muted">Aucun message.</div>')+'</div>';
- h+='<div class="card"><textarea id="msgx" rows="2" class="fld" placeholder="Écrire un message…"></textarea><button class="btn" style="margin-top:8px" onclick="sendMsg(\''+tid+'\',\'coordo\')">Envoyer</button></div>';
+ h+='<div class="card">'+(th.length?th.map(function(x){var mine=x.from==='coordo';return '<div style="display:flex;justify-content:'+(mine?'flex-end':'flex-start')+';margin:6px 0"><div style="max-width:80%;background:'+(mine?'var(--mauve);color:#fff':'var(--mauve-l);color:var(--mauve-d)')+';padding:9px 12px;border-radius:14px"><div class="small" style="line-height:1.4">'+esc(x.text)+'</div>'+(x.att?'<div class="xs" style="opacity:.85;margin-top:3px">📎 '+esc(x.att)+'</div>':'')+'<div class="xs" style="opacity:.7;margin-top:2px">'+(mine?'Vous':esc(surn(m.name)))+' · '+esc(x.at)+'</div></div></div>';}).join(''):'<div class="small muted">Aucun message.</div>')+'</div>';
+ h+='<div class="card"><textarea id="msgx" rows="2" class="fld" placeholder="Écrire un message…"></textarea><input id="msgf" type="file" class="fld" style="margin-top:6px"><button class="btn" style="margin-top:8px" onclick="sendMsg(\''+tid+'\',\'coordo\')">Envoyer</button></div>';
  return h;
 }
 function vMessagesInter(){ /* côté intervenant : fil avec la structure */
  var th=msgThread(ME);
- var h='<div class="h2">Messages</div><div class="small muted" style="margin-top:-4px;margin-bottom:10px">Discussion avec la coordination ('+esc(cfg.structNom)+').</div>';
- h+='<div class="card">'+(th.length?th.map(function(x){var mine=x.from===ME;return '<div style="display:flex;justify-content:'+(mine?'flex-end':'flex-start')+';margin:6px 0"><div style="max-width:80%;background:'+(mine?'var(--mauve);color:#fff':'var(--mauve-l);color:var(--mauve-d)')+';padding:9px 12px;border-radius:14px"><div class="small" style="line-height:1.4">'+esc(x.text)+'</div><div class="xs" style="opacity:.7;margin-top:2px">'+(mine?'Vous':'Coordination')+' · '+esc(x.at)+'</div></div></div>';}).join(''):'<div class="small muted">Aucun message. Écris à la coordination ci-dessous.</div>')+'</div>';
- h+='<div class="card"><textarea id="msgx" rows="2" class="fld" placeholder="Écrire à la coordination…"></textarea><button class="btn" style="margin-top:8px" onclick="sendMsg(\''+ME+'\',\''+ME+'\')">Envoyer</button></div>';
+ var h='<div class="row" style="flex-wrap:wrap;gap:8px"><div class="grow" style="min-width:0"><div class="h2">Messages</div><div class="small muted">Discussion avec la coordination ('+esc(cfg.structNom)+').</div></div><a class="icon-btn" href="tel:'+telDigits(cfg.structTel)+'" style="background:var(--mauve);color:#fff;width:40px;height:40px;border-radius:12px;display:flex;align-items:center;justify-content:center;text-decoration:none;flex:0 0 auto" aria-label="Appeler la coordination">✆</a></div>';
+ h+='<a class="btn ghost sm" href="tel:'+telDigits(cfg.structTel)+'" style="width:auto;display:inline-block;text-decoration:none;margin-top:6px">Appeler la coordination</a>';
+ h+='<div class="card">'+(th.length?th.map(function(x){var mine=x.from===ME;return '<div style="display:flex;justify-content:'+(mine?'flex-end':'flex-start')+';margin:6px 0"><div style="max-width:80%;background:'+(mine?'var(--mauve);color:#fff':'var(--mauve-l);color:var(--mauve-d)')+';padding:9px 12px;border-radius:14px"><div class="small" style="line-height:1.4">'+esc(x.text)+'</div>'+(x.att?'<div class="xs" style="opacity:.85;margin-top:3px">📎 '+esc(x.att)+'</div>':'')+'<div class="xs" style="opacity:.7;margin-top:2px">'+(mine?'Vous':'Coordination')+' · '+esc(x.at)+'</div></div></div>';}).join(''):'<div class="small muted">Aucun message. Écris à la coordination ci-dessous.</div>')+'</div>';
+ h+='<div class="card"><textarea id="msgx" rows="2" class="fld" placeholder="Écrire à la coordination…"></textarea><input id="msgf" type="file" class="fld" style="margin-top:6px"><button class="btn" style="margin-top:8px" onclick="sendMsg(\''+ME+'\',\''+ME+'\')">Envoyer</button></div>';
  return h;
 }
-function sendMsg(tid,from){var el=document.getElementById('msgx'),v=(el&&el.value||'').trim();if(!v)return;msgs.push({thread:tid,from:from,text:v,at:nowHM()});toast('Message envoyé');render();}
+function sendMsg(tid,from){var el=document.getElementById('msgx'),v=(el&&el.value||'').trim();var f=document.getElementById('msgf');var att=f&&f.files&&f.files.length?f.files[0].name:null;if(!v&&!att)return;msgs.push({thread:tid,from:from,text:v||'(pièce jointe)',at:nowHM(),att:att});toast('Message envoyé');render();}
 /* ---------- Journal d'activité (traçabilité) ---------- */
 function openActivity(){navDetail({k:'activity'});}
 function vActivity(){var h=backBtn()+'<div class="h2" style="margin-bottom:2px">Journal d\u2019activité</div><div class="small muted" style="margin-bottom:10px">Traçabilité des actions — horodatées, par personne (RGPD)</div><div class="card">';
@@ -649,7 +661,9 @@ function vDash(){
  // Alertes
  var aBadger=passages.filter(function(x){return x.to&&x.date===TODAY&&x.str==='Hirondelles'&&x.state==='todo';}).length;
  var delicN=importantesList().length;
- if(aBadger||delicN||pool){h+='<div class="card"><div class="lbl">Alertes du jour</div>';
+ var fdoc=famDocsNew();
+ if(aBadger||delicN||pool||fdoc.length){h+='<div class="card"><div class="lbl">Alertes du jour</div>';
+  fdoc.forEach(function(x){h+='<button class="setrow" style="width:100%;background:none;text-align:left" onclick="openPatInfo(\''+x.a.id+'\')"><span style="font-size:18px">📄</span><div class="grow"><b>Nouveau document — '+esc(surn(x.a.name))+'</b><div class="xs muted">Ajouté par la famille · à vérifier au dossier</div></div><span class="muted" style="font-weight:800">›</span></button>';});
   if(pool)h+='<div class="setrow"><span style="font-size:18px">🗓️</span><div class="grow"><b>'+pool+' créneau'+(pool>1?'x':'')+' non affecté'+(pool>1?'s':'')+'</b></div><button class="btn ghost sm" onclick="detail=null;detailStack=[];tab=\'tour\';render()">Affecter</button></div>';
   if(aBadger)h+='<div class="setrow"><span style="font-size:18px">⏱️</span><div class="grow"><b>'+aBadger+' passage'+(aBadger>1?'s':'')+' en attente de badgeage</b><div class="xs muted">Non encore pointé'+(aBadger>1?'s':'')+' par l\u2019intervenant</div></div></div>';
   if(delicN)h+='<button class="setrow" style="width:100%;background:none;text-align:left" onclick="openImportantes()"><span style="font-size:18px">⚠️</span><div class="grow"><b>'+delicN+' transmission'+(delicN>1?'s':'')+' importante'+(delicN>1?'s':'')+'</b><div class="xs muted">À lire en priorité</div></div><span class="muted" style="font-weight:800">›</span></button>';
@@ -721,9 +735,13 @@ function vConsole(){
  var h='<div class="row" style="flex-wrap:wrap;gap:8px"><div class="grow" style="min-width:0"><div class="h2">Tournées</div><div class="small muted">Crée un besoin, puis glisse-le (ou touche) sur un intervenant.</div></div><button class="btn sm" style="flex:0 0 auto" onclick="addSlot()">+ Créneau</button></div>';
  h+='<div class="card row" style="justify-content:space-between;padding:10px 12px"><button class="btn ghost sm" onclick="curDate=shiftDate(curDate,-1);render()" aria-label="Jour précédent">‹</button><div style="text-align:center"><button onclick="openDatePicker()" style="background:none;font-weight:900;text-transform:capitalize;font-size:15px;color:var(--ink)">📅 '+frLong(curDate)+'</button>'+(isToday?'<div class="xs muted">Aujourd\u2019hui · touche la date pour un calendrier</div>':'<button class="xs" style="background:none;color:var(--mauve);font-weight:800;padding:0" onclick="curDate=TODAY;render()">Revenir à aujourd\u2019hui</button>')+'</div><button class="btn ghost sm" onclick="curDate=shiftDate(curDate,1);render()" aria-label="Jour suivant">›</button></div>';
  h+='<input class="fld" placeholder="Rechercher un intervenant…" oninput="filterRows(\'interrow\',this.value)">';
+ var teamSorted=unaTeam().slice().sort(function(a,b){return nameKey(a.name).localeCompare(nameKey(b.name));});
+ var withP=teamSorted.filter(function(m){return passages.some(function(x){return x.to===m.id&&x.str==='Hirondelles'&&x.date===curDate;});}).length;
+ h+='<label class="ck" style="margin:2px 0 6px"><input type="checkbox" '+(tourOnlyAssigned?'checked':'')+' onclick="tourOnlyAssigned=!tourOnlyAssigned;render()"> N\u2019afficher que les intervenants en tournée ('+withP+'/'+teamSorted.length+')</label>';
  h+='<div class="console"><div>';
- unaTeam().forEach(function(m){
+ teamSorted.forEach(function(m){
   var cg=onLeave(m.id,curDate);
+  if(tourOnlyAssigned){var hasP=passages.some(function(x){return x.to===m.id&&x.str==='Hirondelles'&&x.date===curDate;});if(!hasP&&!cg)return;}
   var ps=passages.filter(function(x){return x.to===m.id&&x.str==='Hirondelles'&&x.date===curDate;}).sort(function(a,b){return a.time<b.time?-1:1;});
   var mn=0;ps.forEach(function(x){mn+=x.dur;});
   if(cg){
@@ -851,6 +869,7 @@ function vJour(){
 function badgeQR(id){toast('QR du domicile reconnu ✓');startPass(id);}
 function vMesPats(){
  var seen={},list=[];passages.filter(function(x){return x.to===ME;}).forEach(function(p){if(!seen[p.patientId]){seen[p.patientId]=1;list.push(p);}});
+ list.sort(function(a,b){return nameKey(a.name).localeCompare(nameKey(b.name));});
  var h='<div class="h2">'+T().mes+' · '+list.length+'</div><div class="small muted" style="margin-top:-4px">Les '+T().p+' qui me sont attribués</div>';
  var multi=myStructures().length>1;
  list.forEach(function(a){var pt=patId(a.patientId);h+='<button class="card row" style="width:100%;text-align:left;background:#fff" onclick="openPatFiche(\''+a.patientId+'\')"><div class="av">'+initials(a.name)+'</div><div class="grow"><div style="font-weight:900">'+esc(a.name)+' <span class="muted" style="font-weight:800">›</span></div><div class="small muted">'+esc(a.fiche)+'</div></div>'+(multi?strChip2(pt.str):'')+'</button>';});
@@ -858,14 +877,17 @@ function vMesPats(){
  return h;
 }
 function vMois(){
- var first=new Date('2026-12-01T12:00:00').getDay(),off=(first+6)%7,d,i;
- var h='<div class="h2">Mon planning · décembre</div><div class="small muted" style="margin-top:-4px;margin-bottom:6px">Touche un jour pour poser un congé ou signaler une indisponibilité.</div>';
+ var first=new Date(planMonth+'-01T12:00:00').getDay(),off=(first+6)%7,d,i,nd=daysInMonth(planMonth);
+ var mLabel=MOIS[+planMonth.slice(5,7)-1]+' '+planMonth.slice(0,4);
+ var isCur=planMonth===TODAY.slice(0,7);
+ var h='<div class="h2">Mon planning</div><div class="small muted" style="margin-top:-4px;margin-bottom:6px">Navigue entre les mois pour voir ton planning et poser un congé à l\u2019avance.</div>';
+ h+='<div class="card row" style="justify-content:space-between;padding:10px 12px"><button class="btn ghost sm" onclick="planMonth=shiftMonth(planMonth,-1);render()" aria-label="Mois précédent">‹</button><div style="text-align:center"><div style="font-weight:900;text-transform:capitalize;font-size:15px">'+mLabel+'</div>'+(isCur?'':'<button class="xs" style="background:none;color:var(--mauve);font-weight:800;padding:0" onclick="planMonth=TODAY.slice(0,7);render()">Revenir au mois en cours</button>')+'</div><button class="btn ghost sm" onclick="planMonth=shiftMonth(planMonth,1);render()" aria-label="Mois suivant">›</button></div>';
  h+='<div class="card row" style="gap:14px;flex-wrap:wrap"><div class="grow"><div class="lbl" style="padding:0">Mes soldes</div><div style="font-weight:900;margin-top:2px">'+cpRestant(ME)+' j de congés payés restants <span class="muted small" style="font-weight:700">(hors RTT) · '+rttBase(ME)+' j RTT</span></div><div class="xs muted">'+congesPris(ME)+' j de CP pris sur '+cpBase(ME)+' · géré avec la coordination</div></div></div>';
  h+='<div class="card"><div class="row" style="gap:14px;flex-wrap:wrap;margin-bottom:10px">'+leg('var(--mauve-l)','Travaillé')+leg('var(--green-l)','Repos')+leg('var(--terra)','Congé / absence')+leg('var(--red)','Arrêt maladie')+leg('#6E7CA0','Indispo')+'</div>';
  h+='<div style="display:grid;grid-template-columns:repeat(7,1fr);gap:4px;text-align:center">';
  ['L','M','M','J','V','S','D'].forEach(function(w){h+='<div class="xs muted" style="font-weight:800;padding-bottom:2px">'+w+'</div>';});
  for(i=0;i<off;i++) h+='<div></div>';
- for(d=1;d<=31;d++){var iso='2026-12-'+('0'+d).slice(-2);var cg=onLeave(ME,iso);var ind=indispoOf(ME,iso).length;var t=iso===TODAY;
+ for(d=1;d<=nd;d++){var iso=planMonth+'-'+('0'+d).slice(-2);var cg=onLeave(ME,iso);var ind=indispoOf(ME,iso).length;var t=iso===TODAY;
   var bg='#fff',bd='1px solid var(--line)',col='var(--muted)';
   if(cg){bg=(cg.kind==='maladie'?'var(--red)':'var(--terra)');col='#fff';bd='1px solid transparent';}
   else if(ind){bg='#6E7CA0';col='#fff';bd='1px solid transparent';}
@@ -886,8 +908,8 @@ function openIndispo(iso){sheet='<div class="sheet" onclick="if(event.target===t
 function submitIndispo(iso){var hh=document.getElementById('inh').value||'';indispos.push({id:uid('in'),who:ME,date:iso,time:hh});sheet=null;toast('Indisponibilité signalée à la structure');render();}
 function vMesConges(){
  var ml=myLeaves();
- var h='<div class="row" style="flex-wrap:wrap;gap:8px"><div class="grow" style="min-width:0"><div class="h2">Mes congés</div><div class="small muted">Tes demandes et leur statut</div></div><button class="btn sm terra" style="flex:0 0 auto" onclick="openLeave()">Demander un congé</button></div>';
- h+='<button class="btn ghost sm" style="width:auto" onclick="openReserve()">Demander une absence (RDV…)</button>';
+ var h='<div class="h2">Mes congés</div><div class="small muted" style="margin-top:-4px">Tes demandes et leur statut</div>';
+ h+='<div class="row" style="gap:8px;margin:8px 0 2px"><button class="btn sm terra" style="flex:1" onclick="openLeave()">Demander un congé</button><button class="btn ghost sm" style="flex:1" onclick="openReserve()">Demander une absence</button></div>';
  h+='<div class="card"><div class="row" style="gap:12px"><div class="grow" style="text-align:center"><div style="font-size:28px;font-weight:900;color:var(--mauve-d);line-height:1">'+cpRestant(ME)+'</div><div class="xs muted">CP restants (hors RTT)</div></div><div class="grow" style="text-align:center;border-left:1px solid var(--line)"><div style="font-size:28px;font-weight:900;color:var(--mauve-d);line-height:1">'+rttBase(ME)+'</div><div class="xs muted">RTT</div></div><div class="grow" style="text-align:center;border-left:1px solid var(--line)"><div style="font-size:28px;font-weight:900;color:var(--muted);line-height:1">'+congesPris(ME)+'</div><div class="xs muted">CP pris / '+cpBase(ME)+'</div></div></div><div class="xs muted" style="margin-top:8px;line-height:1.4">Les congés payés (CP) sont décomptés au fur et à mesure. Les RTT sont comptés à part. Une « absence » (RDV…) ne touche pas tes CP.</div></div>';
  if(!ml.length) h+='<div class="card small muted">Aucune demande pour l\u2019instant. Touche « Demander un congé » pour en envoyer une à la structure.</div>';
  ml.forEach(function(l){var st=l.status,chip=st==='approved'?'background:var(--green-l);color:var(--green)':st==='refused'?'background:#F3E0DF;color:var(--red)':'background:var(--terra-l);color:var(--admr-tx)',lab=st==='approved'?'Accordé':st==='refused'?'Refusé':'En attente';h+='<div class="card row"><div class="grow"><b>'+fmtFR(l.from)+' → '+fmtFR(l.to)+'</b><div class="small muted">'+esc(l.reason)+'</div></div><span class="chip" style="'+chip+'">'+lab+'</span></div>';});
