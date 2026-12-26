@@ -103,8 +103,10 @@ nav.tabs a.on{color:var(--blue);font-weight:800}
 .ev{background:#fff;border-radius:18px;padding:12px 14px;display:flex;gap:12px;box-shadow:var(--shadow)}
 .ev .bar{width:6px;border-radius:3px;flex-shrink:0}
 .time{font-weight:900;color:var(--blue);font-size:15px;white-space:nowrap}
-.hero{background:var(--blue);border-radius:24px;padding:16px;display:flex;align-items:center;gap:14px;color:#fff}
-.hero .ph{width:62px;height:62px;border-radius:31px;background:#F6D9C6;border:3px solid #fff;display:flex;align-items:center;justify-content:center;font-size:27px;font-weight:900;color:var(--clay);flex-shrink:0}
+.hero{background:linear-gradient(135deg,#34679B,#1E4268);border-radius:24px;padding:16px;display:flex;align-items:center;gap:14px;color:#fff;position:relative;overflow:hidden;box-shadow:0 8px 20px rgba(30,66,104,.22)}
+.hero::after{content:'';position:absolute;right:-34px;top:-34px;width:130px;height:130px;border-radius:50%;background:rgba(255,255,255,.08)}
+.hero::before{content:'';position:absolute;left:-26px;bottom:-40px;width:100px;height:100px;border-radius:50%;background:rgba(246,217,198,.14)}
+.hero .ph{width:62px;height:62px;border-radius:31px;background:#F6D9C6;border:3px solid #fff;display:flex;align-items:center;justify-content:center;font-size:27px;font-weight:900;color:var(--clay);flex-shrink:0;position:relative;z-index:1}
 .overlay{position:absolute;inset:0;background:rgba(31,42,55,.45);display:flex;flex-direction:column;justify-content:flex-end;z-index:20}
 .sheet{background:var(--cream);border-radius:28px 28px 0 0;padding:16px 18px calc(22px + env(safe-area-inset-bottom));display:flex;flex-direction:column;gap:10px;max-height:92%;overflow-y:auto}
 .sheet .grab{width:44px;height:5px;border-radius:3px;background:#D5CCBE;align-self:center}
@@ -2843,8 +2845,8 @@ function seedProche(kind, today) {
       confiance: { name: 'Paul', lien: 'son fils', tel: '0600000002' }, ordoEnd: K(24),
       checks: { [K(-1)]: { matin: { by: 'Paul', role: 'Proche', at: T(-1, 8, 40) }, soir: { by: 'Paul', role: 'Proche', at: T(-1, 20, 15) } } },
       events: [{ id: uid(), date: K(0), time: '15:00', title: 'Partie de cartes au club', place: 'Club des aînés', type: 'famille', who: { name: 'Paul', role: 'Proche' } }],
-      tasks: [], notes: [{ id: uid(), at: T(-1, 18, 0), by: 'Paul', role: 'Proche', kind: 'note', text: 'Il a gagné à la belote, très fier !', thanks: 1 }],
-      members: [], pros: [{ name: 'Nadia', role: 'Auxiliaire de vie' }], paused: null, closed: false, managed: true, managedBy: 'Les Hirondelles', managedTel: '0233000000'
+      tasks: [{ id: uid(), title: 'Récupérer les traitements à la pharmacie', detail: 'Demandé par la structure', by: null }], notes: [{ id: uid(), at: T(-1, 18, 0), by: 'Paul', role: 'Proche', kind: 'note', text: 'Il a gagné à la belote, très fier !', thanks: 1 }],
+      members: [], pros: [{ name: 'Nadia', role: 'Auxiliaire de vie' }], paused: null, closed: false, managed: true, managedBy: 'Les Hirondelles', managedTel: '0233000000', managedAstreinte: 'Lucie'
     };
   }
   const checks = {};
@@ -3653,7 +3655,9 @@ function vAccueil() {
   h += '<div class="scroll wide">' + statusBanners() + '<div class="split"><div class="colx">';
   if (p.closed) h += '<div class="banner grey"><div><b>Carnet clôturé</b><br><span class="small">Album de souvenirs en lecture seule. <a href="#/cahier">Voir le cahier</a></span></div></div>';
   if (p.paused) h += '<div class="banner blue"><div class="grow"><b>Carnet en pause</b><br><span class="small">Rappels suspendus' + (p.paused.until ? ' · reprise prévue le ' + esc(fmtDayLong(parseKey(p.paused.until))) : '') + '.</span></div><button class="btn sm" data-a="resume">Reprendre</button></div>';
-  h += '<div class="hero"><div class="ph">' + esc(initial(p.label.replace(/^(Mamie|Papi) /, ''))) + '</div><div style="flex:1;min-width:0"><div class="small" style="font-weight:700;color:#C9DBEC">Autour de</div><div style="font-size:22px;font-weight:900;line-height:1.15">' + esc(p.label) + '</div>' +
+  var _hr = n.getHours(), _sal = (_hr < 18 ? 'Bonjour' : 'Bonsoir');
+  h += '<div style="padding:2px 2px 8px"><div style="font-size:16px;font-weight:900;color:var(--blue-d)">' + _sal + ' ' + esc(S.setup.me.name) + ',</div><div class="small muted">des nouvelles de ' + esc(p.label.replace(/^(Mamie|Papi) /, '')) + ' aujourd’hui.</div></div>';
+  h += '<div class="hero"><div class="ph">' + esc(initial(p.label.replace(/^(Mamie|Papi) /, ''))) + '</div><div style="flex:1;min-width:0;position:relative;z-index:1"><div class="small" style="font-weight:700;color:#C9DBEC">Autour de</div><div style="font-size:22px;font-weight:900;line-height:1.15">' + esc(p.label) + '</div>' +
     '<a href="#/inviter" style="color:#fff;font-size:13px;font-weight:700;display:inline-block;margin-top:6px">' + familyCount(p) + ' proche' + (familyCount(p) > 1 ? 's' : '') + ' · inviter</a></div></div>';
   for (const r of rem) {
     if (r.quiet) h += '<div class="banner grey"><div class="small"><b>Heures calmes.</b> ' + esc(r.text) + ' Le rappel attendra 7 h (sauf urgence).</div></div>';
@@ -3663,7 +3667,7 @@ function vAccueil() {
   prioNotes.sort((a, b) => (b.urg === 'urgent') - (a.urg === 'urgent'));
   for (const x of prioNotes) h += '<div class="banner ' + (x.urg === 'urgent' ? '" style="background:#C2413B;color:#fff' : 'warm') + '"><div class="grow small"><b>' + (x.urg === 'urgent' ? 'Urgent' : x.urg === 'surveiller' ? 'À surveiller' : 'À savoir') + '</b>' + (x.cat ? ' · ' + esc(catLabel(x.cat)) + (x.loc ? ' (' + esc(x.loc.toLowerCase()) + ')' : '') : '') + ' · ' + esc(x.by) + ' (' + esc(x.role.toLowerCase()) + ') : ' + esc(x.text || 'nouvelle information') + '</div><div class="col" style="gap:6px"><button class="btn sm ghost" data-a="seen" data-id="' + x.id + '">Vu</button></div></div>';
   h += '<div><div class="h2">Aujourd’hui</div><div class="small muted" style="font-weight:600">' + esc(cap(fmtDayLong(n))) + '</div></div>';
-  if (p.managed) h += '<div class="banner blue"><div class="grow"><div class="xs" style="font-weight:800;letter-spacing:.5px">SUIVI PAR LA STRUCTURE</div><div style="font-weight:800">' + esc(p.managedBy || 'La structure') + '</div></div>' + (p.managedTel ? '<a class="icon-btn" style="background:#2F5D8A;color:#fff" href="tel:' + esc(p.managedTel) + '" aria-label="Contacter la structure">' + I.phone + '</a>' : '') + '</div>';
+  if (p.managed) h += '<div class="banner blue"><div class="grow"><div class="xs" style="font-weight:800;letter-spacing:.5px">SUIVI PAR LA STRUCTURE</div><div style="font-weight:800">' + esc(p.managedBy || 'La structure') + '</div>' + (p.managedAstreinte ? '<div class="xs" style="opacity:.9;margin-top:2px">Astreinte ce soir : ' + esc(p.managedAstreinte) + '</div>' : '') + '</div>' + (p.managedTel ? '<a class="icon-btn" style="background:#2F5D8A;color:#fff" href="tel:' + esc(p.managedTel) + '" aria-label="Contacter la structure">' + I.phone + '</a>' : '') + '</div>';
   if (!todays.length) h += '<div class="card small muted">Rien de prévu aujourd’hui.</div>';
   for (const e of todays) h += evRow(e, n, true);
   h += '</div><div class="colx">';
@@ -3679,7 +3683,7 @@ function vAccueil() {
         : '<button class="check" data-a="checkPrise" data-id="' + pr.id + '"' + (p.closed ? ' disabled' : '') + '><span class="box"></span><span><span style="display:block">' + pr.label + '</span><span class="xs muted" style="font-weight:700">À cocher</span></span></button>';
     }
   }
-  h += '</div><div class="xs muted">' + (p.managed ? 'Traitements suivis par la structure : les intervenants les cochent lors de leurs passages, vous les voyez ici.' : 'Une case par moment de la journée, pas une par médicament.') + '</div></div>';
+  h += '</div><div class="xs muted">' + (p.managed ? 'Traitements suivis par la structure : les intervenants les cochent lors de leurs passages, vous les voyez ici. Si une action essentielle n\u2019est pas faite, la structure est prévenue aussitôt, puis vous après 4 h.' : 'Une case par moment de la journée, pas une par médicament.') + '</div></div>';
   h += '<div class="row" style="justify-content:space-between;margin-top:2px"><span class="h3">Tâches à faire</span><button class="btn sm ghost" data-a="newTask">' + I.plus + 'Tâche</button></div>';
   const tasks = p.tasks.slice().sort((a, b) => (a.done ? 1 : 0) - (b.done ? 1 : 0));
   for (const t of tasks) {
@@ -3813,7 +3817,7 @@ function vCahier() {
   h += '<div class="cards2">';
   if (!notes.length) h += '<div class="card small muted">Aucune transmission' + (active ? ' pour ces filtres.' : ' pour l’instant.') + '</div>';
   for (const x of notes) {
-    h += '<div class="note' + (x.urg === 'urgent' ? '" style="border:2px solid #C2413B' : x.prio ? ' prio' : '') + '"><div class="row">' + avatar(x.by) + '<div style="flex:1;min-width:0"><div style="font-weight:800;font-size:15px">' + esc(x.by) + ' <span class="muted" style="font-weight:600;font-size:13px">· ' + esc(x.role.toLowerCase()) + '</span></div><div class="xs muted">' + esc(relDay(x.at, n)) + '</div></div>' + (x.sensible ? '<span class="tag" style="background:#E3DAEE;color:#4A3D6B">Délicat</span>' : '') + '</div>' +
+    h += '<div class="note' + (x.urg === 'urgent' ? '" style="border:2px solid #C2413B' : x.prio ? ' prio' : '') + '"><div class="row">' + avatar(x.by) + '<div style="flex:1;min-width:0"><div style="font-weight:800;font-size:15px">' + esc(x.by) + ' <span class="muted" style="font-weight:600;font-size:13px">· ' + esc(x.role.toLowerCase()) + '</span></div><div class="xs muted">' + esc(relDay(x.at, n)) + '</div></div>' + (x.sensible ? '<span class="tag" style="background:#F6E8DC;color:#9A5B22">Important</span>' : '') + '</div>' +
       '<div class="chips" style="gap:4px">' + (x.resolved ? '<span class="tag" style="background:#E6EEE7;color:#2E6B4A">Réglé</span>' : '') + noteTags(x) + '</div>' +
       noteBody(x) + (x.edited ? '<div class="xs muted">Corrigée par son auteur dans les 10 minutes</div>' : '') +
       (x.audio ? '<audio controls src="' + esc(x.audio) + '" style="width:100%"></audio>' : '') +
@@ -3826,7 +3830,7 @@ function vCahier() {
   h += '</div>';
   if (!p.closed) {
     h += '<div style="padding:8px 12px 0">' + (((U.proPhotos || {}).extra || []).length ? extraPhotos() : '<input type="file" id="ph_extra" accept="image/*" class="hide" data-photo="extra">') + '</div>';
-    h += '<div style="padding:2px 12px 0"><button class="row" data-a="tgForm" data-k="sensible" aria-pressed="' + !!U.form.sensible + '" style="background:none;border:none;padding:4px 0;text-align:left;align-items:center;gap:8px"><span class="box' + (U.form.sensible ? ' on' : '') + '"></span><span class="small"><b>Information délicate</b> — à annoncer avec tact (ne masque rien)</span></button></div>';
+    h += '<div style="padding:2px 12px 0"><button class="row" data-a="tgForm" data-k="sensible" aria-pressed="' + !!U.form.sensible + '" style="background:none;border:none;padding:4px 0;text-align:left;align-items:center;gap:8px"><span class="box' + (U.form.sensible ? ' on' : '') + '"></span><span class="small"><b>Information importante</b> — remonte en priorité (ne masque rien)</span></button></div>';
     h += '<div class="composer">' + (U.voice ? '<div class="banner green grow" style="padding:8px 12px"><span class="small" style="flex:1"><b>Note vocale prête</b> · ' + U.voice.secs + ' s</span><button class="btn sm ghost" data-a="dropVoice">Effacer</button></div>'
       : '<button class="icon-btn" style="background:' + (U.rec ? '#C2413B;color:#fff' : '#FCEBDF;color:#A4512B') + '" data-a="rec" aria-label="' + (U.rec ? 'Arrêter l’enregistrement' : 'Enregistrer une note vocale') + '">' + I.mic + '</button>' +
         '<label for="noteTxt" class="hide">Écrire une note</label><input id="noteTxt" class="field" data-f="note" style="border-radius:24px;height:48px" placeholder="' + (U.rec ? 'Enregistrement en cours…' : 'Un mot rapide…') + '" value="' + esc(fv('note')) + '">') +

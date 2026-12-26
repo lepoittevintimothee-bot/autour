@@ -120,15 +120,27 @@ var patients=[
  {id:'a7',name:'Yvette Marie',age:90,dob:'09/09/1936',ville:'Cherbourg-en-Cotentin',str:'Hirondelles',fiche:'Grande dépendance · aide complète à la toilette',regime:'Diabétique · sans sel',familyCarnet:true},
  {id:'a8',name:'Lucien Travert',age:85,dob:'15/12/1941',ville:'Tourlaville',str:'Hirondelles',fiche:'Fatigabilité · aide aux déplacements',regime:'Sans sel',familyCarnet:false},
  {id:'a9',name:'Simone Bazin',age:86,dob:'30/04/1940',ville:'Équeurdreville',str:'Hirondelles',fiche:'Aide à la toilette · aide à l\u2019habillage',regime:'Normal',familyCarnet:true},
- {id:'a10',name:'Gérard Leroy',age:78,dob:'07/08/1948',ville:'Octeville',str:'Hirondelles',fiche:'Aide aux repas · surveillance du quotidien',regime:'Sans porc',familyCarnet:false}
+ {id:'a10',name:'Gérard Leroy',age:78,dob:'07/08/1948',ville:'Octeville',str:'Hirondelles',fiche:'Aide aux repas · surveillance du quotidien',regime:'Sans porc',familyCarnet:false},
+ {id:'b1',name:'Thérèse Vauquelin',age:83,dob:'11/05/1943',ville:'Cherbourg-en-Cotentin',str:'Les Lilas',fiche:'Aide au lever · aide aux repas',regime:'Normal',familyCarnet:false},
+ {id:'b2',name:'André Postel',age:87,dob:'02/10/1939',ville:'Équeurdreville',str:'Les Lilas',fiche:'Aide à la toilette · accompagnement',regime:'Sans sel',familyCarnet:false}
 ];
 var RUES=['12 rue de la Marine','4 impasse des Pêcheurs','27 rue du Val de Saire','8 place de la Fontaine','15 rue Gambetta','3 allée des Tilleuls','19 rue de l\u2019Abbaye','6 rue des Bassins','22 avenue de Paris','9 rue du Port'];
 var ANTS=['HTA · diabète de type 2 · chute en octobre','Suite d\u2019AVC · hémiplégie droite','Hypertension · isolement','Insuffisance veineuse · suivi de plaie','Arthrose · légère désorientation','Troubles cognitifs débutants','Grande dépendance · soins palliatifs','Insuffisance cardiaque','Arthrose sévère','Diabète de type 2'];
-patients.forEach(function(a,i){a.trans=[];a.adr=RUES[i%RUES.length];a.docs=[];a.antecedents=ANTS[i%ANTS.length];});
+patients.forEach(function(a,i){a.trans=[];a.adr=RUES[i%RUES.length];a.docs=[];a.antecedents=ANTS[i%ANTS.length];a.famTasks=[];a.dayTasks=[];a.tutelle=null;a.confiance=null;a.consent=true;});
+patId('a1').confiance={name:'Sophie',lien:'sa fille',tel:'06 00 00 00 01'};
+patId('a1').dayTasks=[{id:'dt1',title:'Linge à étendre',done:false,by:null}];
+patId('a1').famTasks=[{id:'ft1',title:'Récupérer les traitements à la pharmacie',done:false,by:'Coordination'}];
+patId('a7').tutelle={name:'UDAF Manche (tutelle)',tel:'02 33 00 00 90'};
+patId('a3').confiance={name:'Paul',lien:'son neveu',tel:'06 00 00 00 03'};
 function patId(id){return patients.filter(function(x){return x.id===id;})[0];}
+/* Besoins (compétences requises) déduits des repères, pour le matching avec l'équipe */
+function besoinsOf(a){var f=((a.fiche||'')+' '+(a.antecedents||'')).toLowerCase(),b=[];if(f.indexOf('toilette')>=0)b.push('Toilette');if(f.indexOf('transfert')>=0)b.push('Transferts');if(f.indexOf('pansement')>=0||f.indexOf('soin')>=0||f.indexOf('plaie')>=0)b.push('Soins infirmiers');if(f.indexOf('repas')>=0||f.indexOf('course')>=0)b.push('Aide aux repas');return b;}
 function prosOf(pid){return pros.filter(function(pr){return (pr.pats||[]).indexOf(pid)>=0;});}
 function telDigits(t){return String(t||'').replace(/[^0-9+]/g,'');}
+function mapsUrl(adr,ville){var q=encodeURIComponent((adr||'')+', '+(ville||''));var app=cfg.navApp;if(app==='waze')return 'https://waze.com/ul?q='+q+'&navigate=yes';if(app==='plans')return 'https://maps.apple.com/?q='+q;return 'https://www.google.com/maps/search/?api=1&query='+q;}
+function navAppName(){return cfg.navApp==='waze'?'Waze':cfg.navApp==='plans'?'Plans':'Google Maps';}
 patId('a1').trans=[{by:'Lucie',at:'Hier 18:10',text:'Bonne journée, a bien déjeuné. Un peu fatiguée en fin d\u2019après-midi.',sensible:false},{by:'Sophie',at:'Hier 08:35',text:'Toilette et habillage faits, moral correct. A bien bu.',sensible:false},{by:'Karim',at:'Avant-hier 12:20',text:'Repas pris en entier. Marche un peu dans le couloir.',sensible:false},{by:'Lucie',at:'Avant-hier 08:30',text:'Nuit calme d\u2019après la famille. RAS.',sensible:false},{by:'Sophie',at:'Il y a 3 j · 19:00',text:'Un peu triste ce soir, a parlé de son mari. À entourer.',sensible:true},{by:'Karim',at:'Il y a 4 j · 12:10',text:'Courses rangées, frigo rempli.',sensible:false},{by:'Lucie',at:'Il y a 5 j · 08:25',text:'Bonne forme ce matin, souriante.',sensible:false}];
+patients.forEach(function(a){(a.trans||[]).forEach(function(r){if(!r.id)r.id=uid('tr');});(a.docs||[]).forEach(function(d){if(!d.id)d.id=uid('dc');});});
 patId('a4').trans=[{by:'Karim',at:'Hier 12:15',text:'A bien mangé, se déplace mieux aujourd\u2019hui. Bonne humeur.',sensible:false}];
 patId('a7').trans=[{by:'Lucie',at:'Hier 13:40',text:'Famille présente aujourd\u2019hui. Moment difficile — à accompagner avec beaucoup de douceur.',sensible:true}];
 patId('a1').docs=[{name:'Ordonnance',by:'Dr Royer',date:'18/12'},{name:'Plan d\u2019aide (APA)',by:'Coordination',date:'02/12'}];
@@ -138,8 +150,12 @@ var passages=[
  mkP('a1','08:00',45,'t1'), mkP('a2','09:15',30,'t1'), mkP('a5','10:30',60,'t1'), mkP('a4','12:00',45,'t1'), mkP('a8','15:30',60,'t1'),
  mkP('a3','08:30',45,'t2'), mkP('a9','10:00',40,'t2'), mkP('a7','13:00',50,'t3'),
  mkP('a6','11:00',60,'t3'), mkP('a10','16:00',30,'t2'),
- mkP('a7','17:30',40,null), mkP('a3','18:00',30,null), mkP('a9','19:00',30,null)
+ mkP('a7','17:30',40,null), mkP('a3','18:00',30,null), mkP('a9','19:00',30,null),
+ mkP('b1','14:00',45,'t1'), mkP('b2','14:45',30,'t1')
 ];
+/* Quelques passages déjà badgés (heures réelles) pour une démo parlante (export, stats) */
+(function(){function bdg(pid,to,ri,ro){var p=passages.filter(function(x){return x.patientId===pid&&x.to===to&&x.date===TODAY;})[0];if(p){p.realIn=ri;p.realOut=ro;p.state='done';for(var i=0;i<p.todos.length;i++)p.checked[i]=true;}}
+ bdg('a1','t1','08:03','08:49'); bdg('a2','t1','09:18','09:45'); bdg('a3','t2','08:28','09:12'); bdg('a7','t3','13:05','13:58');})();
 /* Indisponibilités (hors planning) : affichées en « indisponible » opaque, sans motif ni structure */
 var unavail={t1:[{time:'13:30',dur:45}]};
 function mkP(pid,time,dur,to){var a=patients.filter(function(x){return x.id===pid;})[0];return {id:uid('pg'),patientId:pid,name:a.name,age:a.age,lien:a.fiche,str:a.str,date:TODAY,time:time,dur:dur,recur:'daily',to:to,fiche:a.fiche,todos:defTodos(a).slice(),state:'todo',rem:0,checked:{},trans:[]};}
@@ -159,9 +175,24 @@ var curDate='2026-12-25';           /* date affichée dans Tournées */
 var pickerMonth=null;               /* mois affiché dans le mini-calendrier */
 var planChanged={}, planSaved=false; /* intervenants dont la tournée a changé ; enregistré ? */
 var meetings=[];                    /* réunions / entretiens posés par la coordination */
+var astreinte={who:'t3',from:'2026-12-25',to:'2026-12-28'};  /* intervenant d'astreinte (validé par la coordination) */
 var indispos=[];                    /* indisponibilités déclarées par les intervenants */
 var km={start:null,end:null};       /* relevé kilométrique de la tournée (IK) */
 var transFilter='tout', transMore=false; /* filtre + dépliage de l'historique de transmissions */
+var liaisonFilter='tous';            /* filtre de la liaison santé */
+var msgs=[                           /* messagerie interne PRO uniquement (coordination ↔ intervenant) */
+ {thread:'t1',from:'coordo',text:'Bonjour Sophie, peux-tu passer un peu plus tôt chez Mme Lefèvre demain ?',at:'Hier 17:20'},
+ {thread:'t1',from:'t1',text:'Oui pas de souci, je décale à 7h45.',at:'Hier 17:35'},
+ {thread:'t2',from:'coordo',text:'Karim, pense à récupérer le classeur à l\u2019agence.',at:'Hier 10:05'}
+];
+var actlog=[];                       /* journal d'activité (traçabilité) */
+function logAct(text){var who=view==='structure'?'Coordination':interById(ME).name.split(' ')[0];actlog.unshift({at:nowHM(),who:who,text:text});}
+actlog=[
+ {at:'Hier 18:12',who:'Lucie',text:'a écrit une transmission (Yvette Marie)'},
+ {at:'Hier 14:30',who:'Coordination',text:'a modifié les tournées · 2 intervenants notifiés'},
+ {at:'Hier 09:05',who:'Sophie',text:'a badgé son arrivée (Jeanne Lefèvre)'},
+ {at:'Avant-hier 16:40',who:'Coordination',text:'a accordé un congé à Lucie'}
+];
 /* Terminologie : patients / clients / usagers (modifiable au réglage) */
 var terme='patients';
 var TERMES={
@@ -176,12 +207,14 @@ var cfg={
  badge:'deux', badgeTolerance:15, coupureSeuil:90, ikTaux:0.42,
  cpDefaut:25, reposDim:true, reposSam:false, validationConges:'manuelle',
  notifTournee:true, notifConges:true, resumeFamille:true,
- doubleAuth:false, retentionMois:36, hds:false, grandAffichage:false
+ doubleAuth:false, hds:false, grandAffichage:false, navApp:'google'
 };
 var app=document.getElementById('app');
 function esc(s){return String(s).replace(/[&<>"]/g,function(c){return{'&':'&amp;','<':'&lt;','>':'&gt;','"':'&quot;'}[c];});}
 function initials(n){return n.split(' ').map(function(w){return w[0];}).slice(0,2).join('').toUpperCase();}
 function strChip(s){return '';}
+function strChip2(s){var c=s==='Les Lilas'?'background:#DCECEF;color:#1C6A72':'background:var(--mauve-l);color:var(--mauve-d)';return '<span class="chip" style="'+c+'">'+esc(s)+'</span>';}
+function myStructures(){var o={};mine().forEach(function(p){o[p.str]=1;});return Object.keys(o);}
 function byId(id){return passages.filter(function(x){return x.id===id;})[0];}
 function patId(id){return patients.filter(function(x){return x.id===id;})[0];}
 function interById(id){return intervenants.filter(function(x){return x.id===id;})[0];}
@@ -195,7 +228,8 @@ var MOIS=['janvier','février','mars','avril','mai','juin','juillet','août','se
 var JOURS=['dimanche','lundi','mardi','mercredi','jeudi','vendredi','samedi'];
 function frLong(iso){var d=new Date(iso+'T12:00:00');return JOURS[d.getDay()]+' '+d.getDate()+' '+MOIS[d.getMonth()];}
 function shiftDate(iso,n){var d=new Date(iso+'T12:00:00');d.setDate(d.getDate()+n);return d.toISOString().slice(0,10);}
-function onLeave(mid,iso){iso=iso||curDate;return leaves.filter(function(l){return l.who===mid&&l.status==='approved'&&(l.kind==='maladie'||!l.kind||l.kind==='conge')&&iso>=l.from&&iso<=l.to;})[0]||null;}
+function onLeave(mid,iso){iso=iso||curDate;return leaves.filter(function(l){return l.who===mid&&l.status==='approved'&&(l.kind==='maladie'||!l.kind||l.kind==='conge'||l.kind==='reservation')&&iso>=l.from&&iso<=l.to;})[0]||null;}
+function leaveLabel(l){return l.kind==='maladie'?'Arrêt maladie':l.kind==='reservation'?'Jour réservé':'Congé';}
 function indispoOf(mid,iso){iso=iso||curDate;return indispos.filter(function(x){return x.who===mid&&x.date===iso;});}
 function worksOn(mid,iso){if(onLeave(mid,iso)||indispoOf(mid,iso).length)return false;var d=new Date(iso+'T12:00:00').getDay();if(cfg.reposDim&&d===0)return false;if(cfg.reposSam&&d===6)return false;return true;} /* travaillé = ni congé/arrêt/indispo, ni jour de repos hebdo */
 function dayCount(f,t){var a=new Date(f+'T12:00:00'),b=new Date(t+'T12:00:00');return Math.round((b-a)/864e5)+1;}
@@ -215,11 +249,11 @@ function render(){
  var tabsH, content;
  if(view==='structure'){
   var pend=leaves.filter(function(l){return l.status==='pending';}).length;
-  tabsH=navBtn('tab','dash','Tableau de bord')+navBtn('tab','pats',T().pat)+navBtn('tab','equipe','Équipe')+navBtn('tab','tour','Tournées')+navBtn('tab','plan','Planning'+(pend?' · '+pend:''))+navBtn('tab','liaison','Liaison santé');
-  content=detail?detailView():(tab==='pats'?vPats():tab==='equipe'?vEquipe():tab==='tour'?vConsole():tab==='plan'?vPlanMois():tab==='liaison'?vLiaison():vDash());
+  tabsH=navBtn('tab','dash','Tableau de bord')+navBtn('tab','pats',T().pat)+navBtn('tab','equipe','Équipe')+navBtn('tab','tour','Tournées')+navBtn('tab','plan','Planning'+(pend?' · '+pend:''))+navBtn('tab','liaison','Liaison santé')+navBtn('tab','msg','Messages');
+  content=detail?detailView():(tab==='pats'?vPats():tab==='equipe'?vEquipe():tab==='tour'?vConsole():tab==='plan'?vPlanMois():tab==='liaison'?vLiaison():tab==='msg'?vMessages():vDash());
  }else{
-  tabsH=navBtn('itab','jour','Ma journée')+navBtn('itab','pats',T().mes)+navBtn('itab','plan','Mon planning')+navBtn('itab','conges','Mes congés');
-  content=detail?detailView():(itab==='pats'?vMesPats():itab==='plan'?vMois():itab==='conges'?vMesConges():vJour());
+  tabsH=navBtn('itab','jour','Ma journée')+navBtn('itab','pats',T().mes)+navBtn('itab','plan','Mon planning')+navBtn('itab','conges','Mes congés')+navBtn('itab','msg','Messages');
+  content=detail?detailView():(itab==='pats'?vMesPats():itab==='plan'?vMois():itab==='conges'?vMesConges():itab==='msg'?vMessagesInter():vJour());
  }
  var h='<div class="shell"><aside class="side">'
   +'<div class="hd"><div class="logo">'+mark+'</div><div class="grow"><div class="k">AUTOUR PRO</div><div class="t">'+(view==='structure'?'Les Hirondelles':interById(ME).name.split(' ')[0])+'</div></div></div>'
@@ -234,12 +268,15 @@ function render(){
  if(sheet)app.insertAdjacentHTML('beforeend',sheet);
  wireDnD();
 }
-function navBtn(kind,val,label){var cur=kind==='tab'?tab:itab;return '<button class="'+(cur===val?'on':'')+'" onclick="detail=null;'+kind+'=\''+val+'\';render()">'+label+'</button>';}
-function detailView(){return detail.k==='settings'?vSettings():detail.k==='inter'?interDetail(detail.id):detail.k==='patfiche'?patientFiche(detail.id):detail.k==='client'?clientDetail(detail.id):dossierDetail(detail.id);}
-function backBtn(){return '<button class="btn ghost sm" style="width:auto;margin-bottom:14px" onclick="detail=null;render()">‹ Retour</button>';}
-function go(v){view=v;detail=null;render();}
+function navBtn(kind,val,label){var cur=kind==='tab'?tab:itab;return '<button class="'+(cur===val?'on':'')+'" onclick="detail=null;detailStack=[];'+kind+'=\''+val+'\';render()">'+label+'</button>';}
+function detailView(){return detail.k==='settings'?vSettings():detail.k==='activity'?vActivity():detail.k==='stats'?vStats():detail.k==='thread'?threadView(detail.id):detail.k==='inter'?interDetail(detail.id):detail.k==='intermonth'?interMonth(detail.id):detail.k==='patfiche'?patientFiche(detail.id):detail.k==='client'?clientDetail(detail.id):dossierDetail(detail.id);}
+var detailStack=[];
+function navDetail(d){if(detail)detailStack.push(detail);detail=d;render();}
+function backDetail(){detail=detailStack.length?detailStack.pop():null;render();}
+function backBtn(){return '<button class="btn ghost sm" style="width:auto;margin-bottom:14px" onclick="backDetail()">‹ Retour</button>';}
+function go(v){view=v;detail=null;detailStack=[];render();}
 function closeSheet(){sheet=null;render();}
-function openSettings(){detail={k:'settings'};render();}
+function openSettings(){navDetail({k:'settings'});}
 function tog(key,label,desc){return '<div class="setrow"><div class="grow"><b>'+label+'</b>'+(desc?'<div class="small muted">'+desc+'</div>':'')+'</div><button class="tog'+(cfg[key]?' on':'')+'" onclick="cfg.'+key+'=!cfg.'+key+';render()" aria-pressed="'+!!cfg[key]+'"><span class="kn"></span></button></div>';}
 function seg3(key,opts){return '<div class="seg3">'+opts.map(function(o){return '<button class="'+(cfg[key]===o[0]?'on':'')+'" onclick="cfg.'+key+'=\''+o[0]+'\';render()">'+o[1]+'</button>';}).join('')+'</div>';}
 function numRow(key,label,unit,desc){return '<div class="setrow"><div class="grow"><b>'+label+'</b>'+(desc?'<div class="small muted">'+desc+'</div>':'')+'</div><div class="row" style="gap:6px"><input class="fld" style="width:80px;text-align:right" type="number" value="'+cfg[key]+'" onchange="cfg.'+key+'=+this.value||0"><span class="small muted">'+unit+'</span></div></div>';}
@@ -271,29 +308,32 @@ function vSettings(){
    +tog('notifTournee','Changements de tournée','Prévenir les intervenants concernés')
    +tog('notifConges','Décisions de congé','Prévenir l\u2019intervenant quand sa demande évolue')
    +tog('resumeFamille','Résumé quotidien aux familles','Un récap du jour envoyé aux proches')+'</div>';
+  // Escalade actions indispensables
+  h+='<div class="card"><div class="lbl">Actions indispensables</div>'
+   +'<div class="setrow"><div class="grow"><b>Alerte si une action essentielle n\u2019est pas faite</b><div class="small muted">Ex. traitement non coché : la structure est prévenue <b>aussitôt</b>, puis la famille si rien n\u2019est fait sous <b>4 h</b>.</div></div></div>'
+   +'<div class="setrow"><div class="grow"><b>Délai avant alerte de la famille</b></div></div><div class="seg3" style="margin-top:-4px">'+[['2','2 h'],['4','4 h'],['6','6 h']].map(function(o){return '<button class="'+((cfg.escaladeHeures||'4')===o[0]?'on':'')+'" onclick="cfg.escaladeHeures=\''+o[0]+'\';render()">'+o[1]+'</button>';}).join('')+'</div></div>';
   // Confidentialité & sécurité
   h+='<div class="card"><div class="lbl">Confidentialité & sécurité</div>'
    +tog('doubleAuth','Double authentification','Code à usage unique à la connexion')
-   +numRow('retentionMois','Conservation des données','mois','Transmissions anonymisées au-delà (RGPD)')
+   +infoRow('Conservation des données','Durée légale','Les données de santé sont conservées selon la réglementation (jusqu\u2019à 20 ans après la dernière prise en charge) — non raccourcissable')
    +infoRow('Hébergement HDS',cfg.hds?'Actif':'En préparation','Obligatoire pour des données réelles de santé')
    +infoRow('Cloisonnement des structures','Toujours actif','Une structure ne voit jamais les données d\u2019une autre')
-   +'<button class="btn ghost sm" style="margin-top:10px" onclick="toast(\'Export RGPD — démo\')">Exporter les données (portabilité)</button>'
-   +'<button class="btn ghost sm" onclick="toast(\'Mentions légales — démo\')">Mentions légales & confidentialité</button></div>';
+   +'<div class="row" style="gap:8px;flex-wrap:wrap;margin-top:12px"><button class="btn ghost sm" onclick="toast(\'Export RGPD — démo\')">Exporter les données</button><button class="btn ghost sm" onclick="toast(\'Mentions légales — démo\')">Mentions légales</button></div></div>';
   // Affichage
   h+='<div class="card"><div class="lbl">Affichage</div>'+tog('grandAffichage','Grand affichage','Texte agrandi pour plus de confort')+'</div>';
   // Compte
   h+='<div class="card"><div class="lbl">Compte</div><div class="setrow"><div class="grow"><b>'+esc(interById(ME).name)+'</b><div class="small muted">Coordination · '+esc(cfg.structNom)+'</div></div></div>'
-   +'<button class="btn ghost sm" style="margin-top:8px" onclick="toast(\'Déconnexion — démo\')">Se déconnecter</button>'
-   +'<button class="btn ghost sm" onclick="if(confirm(\'Réinitialiser la démo ?\'))location.reload()">Réinitialiser la démo</button></div>';
+   +'<div class="row" style="gap:8px;flex-wrap:wrap;margin-top:12px"><button class="btn ghost sm" onclick="toast(\'Déconnexion — démo\')">Se déconnecter</button><button class="btn ghost sm" onclick="if(confirm(\'Réinitialiser la démo ?\'))location.reload()">Réinitialiser la démo</button></div></div>';
  }else{
   // Intervenant : réglages personnels
   var m=interById(ME);
   h+='<div class="card"><div class="lbl">Mon profil</div><div class="setrow"><div class="grow"><b>'+esc(m.name)+'</b><div class="small muted">'+esc(m.role)+' · '+esc(cfg.structNom)+'</div></div></div></div>';
   h+='<div class="card"><div class="lbl">Badgeage préféré</div><div class="small muted" style="margin:4px 0 8px">Pour pointer tes passages</div>'+seg3('badge',[['qr','QR code'],['numerique','Numérique'],['deux','Les deux']])+'</div>';
+  h+='<div class="card"><div class="lbl">Application d\u2019itinéraire</div><div class="small muted" style="margin:4px 0 8px">Pour ouvrir les adresses des '+T().p+'</div>'+seg3('navApp',[['google','Google Maps'],['waze','Waze'],['plans','Plans']])+'</div>';
   h+='<div class="card"><div class="lbl">Notifications</div>'+tog('notifTournee','Changements de ma tournée','')+tog('notifConges','Réponses à mes congés','')+'</div>';
   h+='<div class="card"><div class="lbl">Affichage</div>'+tog('grandAffichage','Grand affichage','Texte agrandi pour plus de confort')+'</div>';
   h+='<div class="card small muted" style="line-height:1.5">La terminologie, les barèmes et les règles RH sont définis par la structure.</div>';
-  h+='<div class="card"><button class="btn ghost sm" onclick="toast(\'Déconnexion — démo\')">Se déconnecter</button><button class="btn ghost sm" onclick="if(confirm(\'Réinitialiser la démo ?\'))location.reload()">Réinitialiser la démo</button></div>';
+  h+='<div class="card"><div class="row" style="gap:8px;flex-wrap:wrap"><button class="btn ghost sm" onclick="toast(\'Déconnexion — démo\')">Se déconnecter</button><button class="btn ghost sm" onclick="if(confirm(\'Réinitialiser la démo ?\'))location.reload()">Réinitialiser la démo</button></div></div>';
  }
  h+='<div class="card"><div class="lbl">À propos</div>'+infoRow('Version','Autour Pro · démo','')+infoRow('Mises à jour','Automatiques','Déployées à distance, sans réinstallation ni manipulation')+'</div>';
  return h;
@@ -319,6 +359,8 @@ function unaTeam(){return intervenants.filter(function(m){return m.str.indexOf('
 function vEquipe(){
  var team=unaTeam();
  var h='<div class="row"><div class="h2 grow">Mon équipe · '+team.length+'</div><button class="btn sm" onclick="addInter()">+ Intervenant</button></div>';
+ var astN=astreinte&&astreinte.who?interById(astreinte.who):null;
+ h+='<div class="card" style="background:var(--mauve-l)"><div class="row"><div style="font-size:20px">🔔</div><div class="grow"><div class="lbl" style="padding:0">Astreinte</div><div style="font-weight:900;color:var(--mauve-d)">'+(astN?esc(astN.name.split(' ')[0])+' · '+fmtFR(astreinte.from)+'→'+fmtFR(astreinte.to):'Aucune')+'</div></div><button class="btn ghost sm" onclick="openAstreinte()">Modifier</button></div><div class="xs muted" style="margin-top:6px">Validée par la coordination, visible par l\u2019équipe et les familles.</div></div>';
  h+='<button class="card row" style="width:100%;text-align:left;background:#fff" onclick="openExport()"><div class="av" style="background:var(--green-l);color:var(--green)">↧</div><div class="grow"><div style="font-weight:900">Export des heures</div><div class="small muted">Heures badgées — paie & facturation (CSV)</div></div><span class="muted" style="font-weight:800">›</span></button>';
  h+='<input class="fld" placeholder="Rechercher un intervenant…" oninput="filterRows(\'eqrow\',this.value)">';
  team.forEach(function(m){var n=passages.filter(function(x){return x.to===m.id&&x.str==='Hirondelles'&&x.date===TODAY;}).length;var cg=onLeave(m.id,TODAY);
@@ -326,7 +368,7 @@ function vEquipe(){
  h+='<div class="card small muted" style="line-height:1.5">« + Intervenant » affiche un QR / code à flasher. L\u2019intervenant crée son compte, rattaché à la structure. Retrait possible à tout moment — accès coupé aussitôt.</div>';
  return h;
 }
-function openInter(id){detail={k:'inter',id:id};render();}
+function openInter(id){navDetail({k:'inter',id:id});}
 function interDetail(id){var m=interById(id);
  var njour=passages.filter(function(x){return x.to===id&&x.date===TODAY;}).length;
  var cgs=leaves.filter(function(l){return l.who===id&&l.status==='approved'&&l.to>=TODAY;}).sort(function(a,b){return a.from<b.from?-1:1;});
@@ -334,10 +376,25 @@ function interDetail(id){var m=interById(id);
   +'<div class="row" style="margin-bottom:10px"><div class="av" style="width:52px;height:52px;font-size:18px">'+initials(m.name)+'</div><div class="grow"><div class="h2">'+esc(m.name)+'</div><div class="small muted">'+esc(m.role)+'</div></div><a class="icon-btn" href="tel:'+esc((m.tel||'').replace(/\s/g,''))+'" style="background:var(--mauve);color:#fff;width:40px;height:40px;border-radius:12px;display:flex;align-items:center;justify-content:center;text-decoration:none" aria-label="Appeler">✆</a></div>'
   +'<div class="card"><div class="lbl">Contrat & secteur</div><div class="setrow"><div class="grow">Contrat</div><b>'+esc(m.contrat)+'</b></div><div class="setrow"><div class="grow">Secteur</div><b>'+esc(m.secteur)+'</b></div><div class="setrow"><div class="grow">Dans l\u2019équipe depuis</div><b>'+esc(m.depuis)+'</b></div><div class="setrow"><div class="grow">Téléphone</div><b>'+esc(m.tel)+'</b></div></div>'
   +'<div class="card"><div class="lbl">Compétences</div><div style="margin-top:8px;display:flex;gap:6px;flex-wrap:wrap">'+(m.competences||[]).map(function(c){return '<span class="chip m">'+esc(c)+'</span>';}).join('')+'</div></div>'
-  +'<div class="card"><div class="lbl">Congés</div><div class="setrow"><div class="grow">Solde restant</div><b>'+cpRestant(id)+' j</b></div><div class="setrow"><div class="grow">RTT</div><b>'+rttBase(id)+' j</b></div>'+(cgs.length?cgs.map(function(l){return '<div class="setrow"><div class="grow small">'+(l.kind==='maladie'?'Arrêt maladie':'Congé')+'</div><span class="small muted">'+fmtFR(l.from)+' → '+fmtFR(l.to)+'</span></div>';}).join(''):'<div class="small muted" style="margin-top:6px">Aucune absence à venir.</div>')+'<button class="btn ghost sm" style="margin-top:10px" onclick="openSolde(\''+id+'\')">Gérer le solde (RH)</button></div>'
-  +'<div class="card"><div class="lbl">Aujourd\u2019hui</div><div style="margin-top:6px">'+njour+' passage'+(njour>1?'s':'')+' prévu'+(njour>1?'s':'')+'. <button class="btn ghost sm" style="margin-top:8px;display:block" onclick="detail=null;tab=\'tour\';render()">Voir les tournées</button></div></div>'
-  +'<div class="card"><button class="btn ghost sm" onclick="toast(\'Retrait — démo : accès coupé aussitôt\')">Retirer de l\u2019équipe</button></div>';
+  +'<div class="card"><div class="lbl">Congés</div><div class="setrow"><div class="grow">Solde restant</div><b>'+cpRestant(id)+' j</b></div><div class="setrow"><div class="grow">RTT</div><b>'+rttBase(id)+' j</b></div>'+(cgs.length?cgs.map(function(l){return '<div class="setrow"><div class="grow small">'+leaveLabel(l)+'</div><span class="small muted">'+fmtFR(l.from)+' → '+fmtFR(l.to)+'</span></div>';}).join(''):'<div class="small muted" style="margin-top:6px">Aucune absence à venir.</div>')+'<button class="btn ghost sm" style="margin-top:10px" onclick="openSolde(\''+id+'\')">Gérer le solde (RH)</button></div>'
+  +'<div class="card"><div class="lbl">Planning</div><div style="margin-top:6px">'+njour+' passage'+(njour>1?'s':'')+' aujourd\u2019hui.</div><div class="row" style="gap:8px;flex-wrap:wrap;margin-top:10px"><button class="btn ghost sm" onclick="openInterMonth(\''+id+'\')">Voir le planning mensuel</button><button class="btn ghost sm" onclick="detail=null;detailStack=[];tab=\'tour\';render()">Voir les tournées</button></div></div>'
+  +'<div class="card"><button class="btn ghost sm" onclick="if(confirm(\'Retirer cet intervenant de l\\u2019équipe ? Son accès sera coupé immédiatement.\'))toast(\'Retrait — démo : accès coupé aussitôt\')">Retirer de l\u2019équipe</button></div>';
 }
+function openInterMonth(id){navDetail({k:'intermonth',id:id});}
+function interMonth(id){var m=interById(id);var first=new Date('2026-12-01T12:00:00').getDay(),off=(first+6)%7,d,i;
+ var h=backBtn()+'<div class="h2" style="margin-bottom:2px">'+esc(m.name)+'</div><div class="small muted" style="margin-bottom:10px">Planning · décembre</div>';
+ h+='<div class="card"><div class="row" style="gap:14px;flex-wrap:wrap;margin-bottom:10px">'+leg('var(--mauve-l)','Travaillé')+leg('var(--terra)','Congé')+leg('var(--red)','Arrêt')+leg('#C9C2D6','Indispo')+'</div>';
+ h+='<div style="display:grid;grid-template-columns:repeat(7,1fr);gap:4px;text-align:center">';
+ ['L','M','M','J','V','S','D'].forEach(function(w){h+='<div class="xs muted" style="font-weight:800;padding-bottom:2px">'+w+'</div>';});
+ for(i=0;i<off;i++)h+='<div></div>';
+ for(d=1;d<=31;d++){var iso='2026-12-'+('0'+d).slice(-2);var cg=onLeave(id,iso);var ind=indispoOf(id,iso).length;var bg='#fff',bd='1px solid var(--line)',col='var(--muted)';if(cg){bg=(cg.kind==='maladie'?'var(--red)':'var(--terra)');col='#fff';bd='1px solid transparent';}else if(ind){bg='#C9C2D6';col='#fff';bd='1px solid transparent';}else if(worksOn(id,iso)){bg='var(--mauve-l)';col='var(--mauve-d)';bd='1px solid transparent';}h+='<div style="background:'+bg+';border:'+bd+';color:'+col+';border-radius:9px;padding:9px 0;font-weight:800;font-size:13px">'+d+'</div>';}
+ h+='</div><div class="xs muted" style="margin-top:8px">Vue d\u2019ensemble : repérer les trop nombreux jours d\u2019affilée et les congés. Jours sans couleur = repos.</div></div>';
+ var cgs=leaves.filter(function(l){return l.who===id&&l.status==='approved'&&l.to>=TODAY;});
+ if(cgs.length){h+='<div class="card"><div class="lbl">Absences à venir</div>'+cgs.map(function(l){return '<div class="row small" style="padding:7px 0;border-top:1px solid var(--line)"><div class="grow">'+leaveLabel(l)+'</div><span class="muted">'+fmtFR(l.from)+' → '+fmtFR(l.to)+'</span></div>';}).join('')+'</div>';}
+ return h;
+}
+function openAstreinte(){var opts=unaTeam().map(function(m){return '<option value="'+m.id+'"'+(astreinte&&astreinte.who===m.id?' selected':'')+'>'+esc(m.name)+'</option>';}).join('');sheet='<div class="sheet" onclick="if(event.target===this)closeSheet()"><div class="inner"><div class="h2">Astreinte</div><div class="small muted">Validée par la coordination — l\u2019équipe et les familles voient qui est joignable.</div><label class="lbl" for="asw">Intervenant</label><select id="asw" class="fld">'+opts+'</select><div class="row" style="gap:8px"><div class="grow"><label class="lbl" for="asf">Du</label><input type="date" id="asf" class="fld" value="'+(astreinte?astreinte.from:TODAY)+'"></div><div class="grow"><label class="lbl" for="ast">Au</label><input type="date" id="ast" class="fld" value="'+(astreinte?astreinte.to:TODAY)+'"></div></div><button class="btn" onclick="saveAstreinte()">Valider l\u2019astreinte</button><button class="btn ghost" onclick="closeSheet()">Annuler</button></div></div>';render();}
+function saveAstreinte(){var w=document.getElementById('asw').value,f=document.getElementById('asf').value,t=document.getElementById('ast').value;if(t<f){toast('Vérifie les dates.');return;}astreinte={who:w,from:f,to:t};sheet=null;logAct('a validé l\u2019astreinte de '+interById(w).name.split(' ')[0]);toast('Astreinte validée · équipe et familles informées');render();}
 function addInter(){var c=code();sheet='<div class="sheet" onclick="if(event.target===this)closeSheet()"><div class="inner"><div class="h2">Ajouter un intervenant</div><div class="small muted">Il flashe ce QR (ou saisit le code) pour créer son compte, rattaché aux Hirondelles.</div><div class="qr"></div><div class="code">'+c+'</div><div class="small muted" style="text-align:center">Code unique · usage unique</div><button class="btn ghost" onclick="closeSheet()">Fermer</button></div></div>';render();}
 
 /* ---------- Export des heures badgées (paie / facturation) ---------- */
@@ -367,57 +424,136 @@ function vPats(){
 }
 function filterRows(cls,q){q=(q||'').toLowerCase();document.querySelectorAll('.'+cls).forEach(function(el){el.style.display=(el.getAttribute('data-name')||'').indexOf(q)>=0?'':'none';});}
 function addClient(){sheet='<div class="sheet" onclick="if(event.target===this)closeSheet()"><div class="inner"><div class="h2">'+T().neuf+'</div><label class="lbl" for="cn">Nom et prénom</label><input id="cn" class="fld" placeholder="Prénom Nom"><div class="row" style="gap:8px"><div class="grow"><label class="lbl" for="cage">Âge</label><input id="cage" class="fld" type="number" value="80"></div><div class="grow"><label class="lbl" for="cvil">Ville</label><input id="cvil" class="fld" placeholder="Ville"></div></div><label class="lbl" for="cf">Repères (en un mot)</label><input id="cf" class="fld" placeholder="Ex. aide à la toilette"><label class="lbl" for="creg">Régime</label><input id="creg" class="fld" placeholder="Normal, diabétique, sans sel…"><button class="btn" onclick="saveClient()">Créer</button><button class="btn ghost" onclick="closeSheet()">Annuler</button></div></div>';render();}
-function saveClient(){var n=(document.getElementById('cn').value||'').trim();if(!n){toast('Indique un nom.');return;}var a={id:uid('a'),name:n,age:+document.getElementById('cage').value||80,dob:'—',ville:(document.getElementById('cvil').value||'—').trim(),str:'Hirondelles',fiche:(document.getElementById('cf').value||'Aide à domicile').trim(),regime:(document.getElementById('creg').value||'Normal').trim(),familyCarnet:false,trans:[]};patients.push(a);sheet=null;toast(T().s.charAt(0).toUpperCase()+T().s.slice(1)+' créé : '+n);render();}
-function openPatInfo(id){detail={k:'client',id:id};transMore=false;render();}
+function saveClient(){var n=(document.getElementById('cn').value||'').trim();if(!n){toast('Indique un nom.');return;}var a={id:uid('a'),name:n,age:+document.getElementById('cage').value||80,dob:'—',ville:(document.getElementById('cvil').value||'—').trim(),adr:'—',str:'Hirondelles',fiche:(document.getElementById('cf').value||'Aide à domicile').trim(),regime:(document.getElementById('creg').value||'Normal').trim(),antecedents:'',familyCarnet:false,trans:[],docs:[],dayTasks:[],famTasks:[],confiance:null,tutelle:null};patients.push(a);logAct('a créé un '+T().s+' : '+n);sheet=null;toast(T().s.charAt(0).toUpperCase()+T().s.slice(1)+' créé : '+n);render();}
+function openPatInfo(id){transMore=false;navDetail({k:'client',id:id});}
 function regChip(a){var r=a.regime&&a.regime!=='Normal';return '<span class="chip" style="background:'+(r?'var(--terra-l);color:var(--admr-tx)':'var(--green-l);color:var(--green)')+'">'+esc(a.regime||'Normal')+'</span>';}
 function crenList(a){var cren=passages.filter(function(x){return x.patientId===a.id;});var seen={},uniq=[];cren.forEach(function(x){var k=x.time+'|'+x.dur;if(!seen[k]){seen[k]=1;uniq.push(x);}});return uniq.length?uniq.sort(function(a,b){return a.time<b.time?-1:1;}).map(function(x){return '<div class="row small" style="padding:7px 0;border-top:1px solid var(--line)"><span class="time">'+x.time+'</span><span class="grow">'+x.dur+' min · '+(x.to?esc(interById(x.to).name.split(' ')[0]):'<i>à affecter</i>')+'</span><span class="xs muted">'+(x.recur==='daily'?'chaque jour':x.recur==='weekly'?'chaque sem.':'ponctuel')+'</span></div>';}).join(''):'<div class="small muted" style="margin-top:6px">Aucun créneau. Ajoute-en dans Tournées.</div>';}
 function transList(a){var tr=a.trans||[];return tr.length?tr.map(function(r){return '<div style="padding:8px 0;border-top:1px solid var(--line)"><b>'+esc(r.by)+'</b> <span class="xs muted">· '+esc(r.at)+'</span>'+(r.sensible?' <span class="chip" style="background:var(--una-bg);color:var(--una-tx)">Délicat</span>':'')+'<div class="small" style="margin-top:2px;line-height:1.4">'+esc(r.text)+'</div></div>';}).join(''):'<div class="small muted" style="margin-top:6px">Aucune transmission pour l\u2019instant.</div>';}
-function docsList(a){var ds=a.docs||[];return ds.length?ds.map(function(d){return '<div class="row small" style="padding:8px 0;border-top:1px solid var(--line)"><span style="font-size:18px">📄</span><div class="grow"><b>'+esc(d.name)+'</b><div class="xs muted">'+esc(d.by)+' · '+esc(d.date)+'</div></div><button class="btn ghost sm" onclick="toast(\'Ouverture — démo\')">Ouvrir</button></div>';}).join(''):'<div class="small muted" style="margin-top:6px">Aucun document.</div>';}
+function docsList(a){var ds=a.docs||[];return ds.length?ds.map(function(d){return '<div class="row small" style="padding:8px 0;border-top:1px solid var(--line)"><span style="font-size:18px">📄</span><div class="grow"><b>'+esc(d.name)+'</b><div class="xs muted">'+esc(d.by)+' · '+esc(d.date)+'</div></div><button class="btn ghost sm" onclick="toast(\'Ouverture — démo\')">Ouvrir</button>'+(view==='structure'?'<button class="x" onclick="delDoc(\''+a.id+'\',\''+d.id+'\')" aria-label="Supprimer">×</button>':'')+'</div>';}).join(''):'<div class="small muted" style="margin-top:6px">Aucun document.</div>';}
+function delDoc(pid,did){if(!confirm('Supprimer ce document ?'))return;var a=patId(pid);a.docs=(a.docs||[]).filter(function(d){return d.id!==did;});toast('Document supprimé');render();}
 function addDoc(id){sheet='<div class="sheet" onclick="if(event.target===this)closeSheet()"><div class="inner"><div class="h2">Ajouter un document</div><label class="lbl" for="dn">Nom</label><input id="dn" class="fld" placeholder="Ordonnance, plan d\u2019aide…"><div class="small muted">En démo, aucun fichier réel n\u2019est stocké.</div><button class="btn" onclick="saveDoc(\''+id+'\')">Ajouter</button><button class="btn ghost" onclick="closeSheet()">Annuler</button></div></div>';render();}
-function saveDoc(id){var a=patId(id),n=(document.getElementById('dn').value||'').trim();if(!n){toast('Indique un nom.');return;}a.docs=a.docs||[];a.docs.push({name:n,by:'Coordination',date:fmtFR(TODAY)});sheet=null;toast('Document ajouté');render();}
+function saveDoc(id){var a=patId(id),n=(document.getElementById('dn').value||'').trim();if(!n){toast('Indique un nom.');return;}a.docs=a.docs||[];a.docs.push({id:uid('dc'),name:n,by:'Coordination',date:fmtFR(TODAY)});sheet=null;toast('Document ajouté');render();}
+/* Tâches partagées du jour (persistent entre passages) */
+function dayTasksBlock(a){
+ var ts=a.dayTasks||[];
+ var h='<div class="card"><div class="row"><div class="lbl grow">Tâches du jour (partagées)</div><button class="btn sm" style="width:auto" onclick="addDayTask(\''+a.id+'\')">+ Tâche</button></div>';
+ h+= ts.length?ts.map(function(t){return '<button onclick="toggleDayTask(\''+a.id+'\',\''+t.id+'\')" style="background:none;padding:9px 0;width:100%;text-align:left;border-top:1px solid var(--line);display:flex;gap:10px;align-items:center"><span style="width:22px;height:22px;border-radius:7px;border:2px solid '+(t.done?'var(--green)':'var(--mauve)')+';background:'+(t.done?'var(--green)':'#fff')+';color:#fff;display:flex;align-items:center;justify-content:center;flex-shrink:0;font-weight:900;font-size:13px">'+(t.done?'✓':'')+'</span><span style="'+(t.done?'text-decoration:line-through;color:var(--muted)':'font-weight:700')+'">'+esc(t.title)+(t.done&&t.by?' <span class="xs muted" style="font-weight:700">· '+esc(t.by)+'</span>':'')+'</span></button>';}).join(''):'<div class="small muted" style="margin-top:6px">Aucune tâche partagée.</div>';
+ h+='<div class="xs muted" style="margin-top:8px;line-height:1.4">Non cochée, la tâche reste visible pour l\u2019intervenant suivant, qui la fera et la cochera.</div></div>';
+ return h;
+}
+function addDayTask(id){var a=patId(id);var v=prompt('Nouvelle tâche partagée :');if(!v)return;a.dayTasks=a.dayTasks||[];a.dayTasks.push({id:uid('dt'),title:v.trim(),done:false,by:null});render();}
+function toggleDayTask(id,tid){var a=patId(id);(a.dayTasks||[]).forEach(function(t){if(t.id===tid){t.done=!t.done;t.by=t.done?interById(ME).name.split(' ')[0]:null;}});render();}
+/* Tâches confiées à la famille (ex. récupérer les traitements) */
+function famTasksBlock(a){
+ var ts=a.famTasks||[];
+ var h='<div class="card"><div class="row"><div class="lbl grow">Tâches confiées à la famille</div><button class="btn sm" style="width:auto" onclick="addFamTask(\''+a.id+'\')">+ Tâche</button></div>';
+ h+= ts.length?ts.map(function(t){return '<div class="row" style="padding:9px 0;border-top:1px solid var(--line)"><span style="font-size:16px">'+(t.done?'✅':'🏠')+'</span><div class="grow"><div style="font-weight:700'+(t.done?';text-decoration:line-through;color:var(--muted)':'')+'">'+esc(t.title)+'</div><div class="xs muted">'+(t.done?'Fait par la famille':'Pour la famille · '+esc(t.by||'Structure'))+'</div></div></div>';}).join(''):'<div class="small muted" style="margin-top:6px">Aucune tâche confiée à la famille.</div>';
+ h+='<div class="xs muted" style="margin-top:8px;line-height:1.4">Visible dans l\u2019app famille. Utile quand une tâche ne relève pas de l\u2019intervenant (ex. prendre un RDV).</div></div>';
+ return h;
+}
+function addFamTask(id){var a=patId(id);var v=prompt('Tâche à confier à la famille :');if(!v)return;a.famTasks=a.famTasks||[];a.famTasks.push({id:uid('ft'),title:v.trim(),done:false,by:(view==='structure'?'Coordination':interById(ME).name.split(' ')[0])});toast('Tâche transmise à la famille');render();}
 function editAnt(id){var a=patId(id);sheet='<div class="sheet" onclick="if(event.target===this)closeSheet()"><div class="inner"><div class="h2">Antécédents</div><div class="small muted">Visible par les intervenants. Pas par la famille.</div><textarea id="antx" rows="4" class="fld">'+esc(a.antecedents||'')+'</textarea><button class="btn" onclick="saveAnt(\''+id+'\')">Enregistrer</button><button class="btn ghost" onclick="closeSheet()">Annuler</button></div></div>';render();}
 function saveAnt(id){var a=patId(id);a.antecedents=(document.getElementById('antx').value||'').trim();sheet=null;toast('Antécédents mis à jour');render();}
 /* Bloc transmissions filtrable + plafonné (lisibilité) */
 function transBlock(a,writeId){
- var all=(a.trans||[]);
+ var all=(a.trans||[]).slice();
  var tr=transFilter==='delicat'?all.filter(function(r){return r.sensible;}):all;
+ tr.sort(function(x,y){return ((y.sensible&&!y.seen)?1:0)-((x.sensible&&!x.seen)?1:0);}); /* importantes non lues en tête */
  var total=tr.length,shown=transMore?tr:tr.slice(0,5);
  var h='<div class="card"><div class="row"><div class="lbl grow">Transmissions</div>'+(writeId?'<button class="btn sm green" style="width:auto" onclick="openTransBubble(\''+writeId+'\')">+ Écrire</button>':'')+'</div>';
- h+='<div class="seg3" style="margin:8px 0 2px"><button class="'+(transFilter==='tout'?'on':'')+'" onclick="transFilter=\'tout\';transMore=false;render()">Toutes</button><button class="'+(transFilter==='delicat'?'on':'')+'" onclick="transFilter=\'delicat\';transMore=false;render()">Délicates</button></div>';
- h+= shown.length?shown.map(function(r){return '<div style="padding:8px 0;border-top:1px solid var(--line)"><b>'+esc(r.by)+'</b> <span class="xs muted">· '+esc(r.at)+'</span>'+(r.sensible?' <span class="chip" style="background:var(--una-bg);color:var(--una-tx)">Délicat</span>':'')+'<div class="small" style="margin-top:2px;line-height:1.4">'+esc(r.text)+'</div></div>';}).join(''):'<div class="small muted" style="margin-top:6px">Aucune transmission'+(transFilter==='delicat'?' délicate':'')+'.</div>';
+ h+='<div class="seg3" style="margin:8px 0 2px"><button class="'+(transFilter==='tout'?'on':'')+'" onclick="transFilter=\'tout\';transMore=false;render()">Toutes</button><button class="'+(transFilter==='delicat'?'on':'')+'" onclick="transFilter=\'delicat\';transMore=false;render()">Importantes</button></div>';
+ h+= shown.length?shown.map(function(r){return '<div style="padding:8px 0;border-top:1px solid var(--line)'+(r.sensible&&!r.seen?';background:#FBF2EA;border-radius:10px;padding-left:8px;padding-right:8px':'')+'"><b>'+esc(r.by)+'</b> <span class="xs muted">· '+esc(r.at)+'</span>'+(r.sensible?' <span class="chip" style="background:var(--terra-l);color:var(--admr-tx)">Important</span>':'')+'<div class="small" style="margin-top:2px;line-height:1.4">'+esc(r.text)+'</div>'+(r.photo?'<img src="'+r.photo+'" alt="pièce jointe" style="margin-top:6px;width:72px;height:72px;object-fit:cover;border-radius:10px">':'')+(r.sensible?(r.seen?'<div class="xs" style="color:var(--green);font-weight:800;margin-top:4px">✓ Lu</div>':'<button class="btn ghost sm" style="margin-top:6px" onclick="seenTrans(\''+a.id+'\',\''+r.id+'\')">Marquer comme vu</button>'):'')+'</div>';}).join(''):'<div class="small muted" style="margin-top:6px">Aucune transmission'+(transFilter==='delicat'?' importante':'')+'.</div>';
  if(total>5&&!transMore) h+='<button class="btn ghost sm" style="margin-top:10px" onclick="transMore=true;render()">Voir tout l\u2019historique ('+total+')</button>';
  else if(transMore&&total>5) h+='<button class="btn ghost sm" style="margin-top:10px" onclick="transMore=false;render()">Réduire</button>';
  return h+'</div>';
 }
+function seenTrans(pid,trid){var a=patId(pid);(a.trans||[]).forEach(function(r){if(r.id===trid)r.seen=true;});toast('Accusé de lecture enregistré');render();}
 /* Fiche patient (identité, contacts, antécédents, urgences) */
-function openPatFiche(id){detail={k:'patfiche',id:id};render();}
+function openPatFiche(id){transMore=false;navDetail({k:'patfiche',id:id});}
 function call15(){if(confirm('Appeler le 15 (SAMU) ?\nÀ utiliser en cas d\u2019urgence vitale.')) location.href='tel:15';}
-function patientFiche(id){var a=patId(id);var pr=prosOf(id);var maps='https://www.google.com/maps/search/?api=1&query='+encodeURIComponent(a.adr+', '+a.ville);
+function patientFiche(id){var a=patId(id);var pr=prosOf(id);var maps=mapsUrl(a.adr,a.ville);
  var h=backBtn()
   +'<div class="h2" style="margin-bottom:2px">'+esc(a.name)+'</div><div class="small muted" style="margin-bottom:10px">'+a.age+' ans · né(e) le '+esc(a.dob)+'</div>'
   +'<div class="card"><div class="lbl">Coordonnées</div><div style="margin-top:6px">'+esc(a.adr)+'<br>'+esc(a.ville)+'</div><a class="btn ghost sm" style="margin-top:10px;display:inline-block;text-decoration:none" href="'+maps+'" target="_blank" rel="noopener">Itinéraire</a></div>'
   +'<div class="card"><div class="lbl">Antécédents</div><div style="margin-top:6px;line-height:1.5">'+esc(a.antecedents||'À compléter par la coordination')+'</div><div class="row" style="margin-top:10px;gap:6px"><span class="lbl" style="padding:0">Régime</span>'+regChip(a)+'</div></div>'
-  +'<div class="card"><div class="lbl">Professionnels de santé</div>'+(pr.length?pr.map(function(p){return '<div class="row" style="padding:9px 0;border-top:1px solid var(--line)"><div class="grow"><b>'+esc(p.name)+'</b><div class="xs muted">'+esc(p.role)+'</div></div><a class="icon-btn" href="tel:'+telDigits(p.tel)+'" style="background:var(--mauve);color:#fff;width:40px;height:40px;border-radius:12px;display:flex;align-items:center;justify-content:center;text-decoration:none" aria-label="Appeler '+esc(p.name)+'">✆</a></div>';}).join(''):'<div class="small muted" style="margin-top:6px">À compléter par la coordination (onglet Liaison santé).</div>')+'</div>'
+  +'<div class="card"><div class="lbl">Entourage & professionnels</div>'
+    +(a.confiance?'<div class="row" style="padding:9px 0;border-top:1px solid var(--line)"><div class="grow"><b>'+esc(a.confiance.name)+'</b><div class="xs muted">Personne de confiance'+(a.confiance.lien?' · '+esc(a.confiance.lien):'')+'</div></div>'+(a.confiance.tel?'<a class="icon-btn" href="tel:'+telDigits(a.confiance.tel)+'" style="background:var(--mauve);color:#fff;width:40px;height:40px;border-radius:12px;display:flex;align-items:center;justify-content:center;text-decoration:none" aria-label="Appeler">✆</a>':'')+'</div>':'')
+    +(a.tutelle?'<div class="row" style="padding:9px 0;border-top:1px solid var(--line)"><div class="grow"><b>'+esc(a.tutelle.name)+'</b><div class="xs muted">Mesure de protection</div></div>'+(a.tutelle.tel?'<a class="icon-btn" href="tel:'+telDigits(a.tutelle.tel)+'" style="background:var(--mauve);color:#fff;width:40px;height:40px;border-radius:12px;display:flex;align-items:center;justify-content:center;text-decoration:none" aria-label="Appeler">✆</a>':'')+'</div>':'')
+    +(pr.length?pr.map(function(p){return '<div class="row" style="padding:9px 0;border-top:1px solid var(--line)"><div class="grow"><b>'+esc(p.name)+'</b><div class="xs muted">'+esc(p.role)+'</div></div><a class="icon-btn" href="tel:'+telDigits(p.tel)+'" style="background:var(--mauve);color:#fff;width:40px;height:40px;border-radius:12px;display:flex;align-items:center;justify-content:center;text-decoration:none" aria-label="Appeler '+esc(p.name)+'">✆</a></div>';}).join(''):'')
+    +((!pr.length&&!a.confiance&&!a.tutelle)?'<div class="small muted" style="margin-top:6px">À compléter par la coordination.</div>':'')+'</div>'
+  +'<div class="card"><div class="lbl">Documents</div>'+docsList(a)+'</div>'
+  +transBlock(a,null)
   +'<button class="btn" style="background:var(--red);color:#fff" onclick="call15()">Appeler le 15 (SAMU)</button>'
   +'<div class="xs muted" style="text-align:center;line-height:1.4">Urgence vitale uniquement. Une confirmation est demandée avant l\u2019appel.</div>';
  return h;
 }
 function clientDetail(id){var a=patId(id);var pr=prosOf(id);
  return backBtn()
-  +'<div class="h2" style="margin-bottom:2px">'+esc(a.name)+'</div><div class="small muted" style="margin-bottom:10px">'+a.age+' ans · '+esc(a.dob)+' · '+esc(a.adr)+', '+esc(a.ville)+'</div>'
+  +'<div class="row" style="margin-bottom:10px"><div class="grow"><div class="h2" style="margin-bottom:2px">'+esc(a.name)+'</div><div class="small muted">'+a.age+' ans · '+esc(a.dob)+' · '+esc(a.adr)+', '+esc(a.ville)+'</div></div><button class="btn ghost sm" onclick="editFiche(\''+a.id+'\')">Modifier</button></div>'
   +'<div class="card"><div class="lbl">Repères</div><div style="margin-top:6px">'+esc(a.fiche)+'</div><div class="row" style="margin-top:10px;gap:6px"><span class="lbl" style="padding:0">Régime</span>'+regChip(a)+'</div></div>'
-  +'<div class="card"><div class="row"><div class="lbl grow">Antécédents</div><button class="btn ghost sm" style="width:auto" onclick="editAnt(\''+a.id+'\')">Modifier</button></div><div style="margin-top:6px;line-height:1.5">'+esc(a.antecedents||'À compléter')+'</div></div>'
-  +'<div class="card"><div class="lbl">Professionnels de santé</div>'+(pr.length?pr.map(function(p){return '<div class="row" style="padding:9px 0;border-top:1px solid var(--line)"><div class="grow"><b>'+esc(p.name)+'</b><div class="xs muted">'+esc(p.role)+'</div></div><a class="icon-btn" href="tel:'+telDigits(p.tel)+'" style="background:var(--mauve);color:#fff;width:40px;height:40px;border-radius:12px;display:flex;align-items:center;justify-content:center;text-decoration:none" aria-label="Appeler '+esc(p.name)+'">✆</a></div>';}).join(''):'<div class="small muted" style="margin-top:6px">Aucun rattaché. Ajoute-les dans l\u2019onglet Liaison santé.</div>')+'</div>'
+  +'<div class="card"><div class="row"><div class="lbl grow">Antécédents / pathologies</div><button class="btn ghost sm" style="width:auto" onclick="editAnt(\''+a.id+'\')">Modifier</button></div><div style="margin-top:6px;line-height:1.5">'+esc(a.antecedents||'À compléter')+'</div></div>'
+  +'<div class="card"><div class="row"><div class="lbl grow">Besoins programmés</div><button class="btn sm" style="width:auto" onclick="addSlot(\''+a.id+'\')">+ Créneau</button></div><div class="small muted" style="margin:4px 0">Passages récurrents (nombre et horaires)</div>'+crenList(a)+'</div>'
+  +'<div class="card"><div class="lbl">Entourage & professionnels</div>'
+    +(a.confiance?'<div class="row" style="padding:9px 0;border-top:1px solid var(--line)"><div class="grow"><b>'+esc(a.confiance.name)+'</b><div class="xs muted">Personne de confiance'+(a.confiance.lien?' · '+esc(a.confiance.lien):'')+'</div></div>'+(a.confiance.tel?'<a class="icon-btn" href="tel:'+telDigits(a.confiance.tel)+'" style="background:var(--mauve);color:#fff;width:40px;height:40px;border-radius:12px;display:flex;align-items:center;justify-content:center;text-decoration:none" aria-label="Appeler">✆</a>':'')+'</div>':'')
+    +(a.tutelle?'<div class="row" style="padding:9px 0;border-top:1px solid var(--line)"><div class="grow"><b>'+esc(a.tutelle.name)+'</b><div class="xs muted">Mesure de protection</div></div>'+(a.tutelle.tel?'<a class="icon-btn" href="tel:'+telDigits(a.tutelle.tel)+'" style="background:var(--mauve);color:#fff;width:40px;height:40px;border-radius:12px;display:flex;align-items:center;justify-content:center;text-decoration:none" aria-label="Appeler">✆</a>':'')+'</div>':'')
+    +(pr.length?pr.map(function(p){return '<div class="row" style="padding:9px 0;border-top:1px solid var(--line)"><div class="grow"><b>'+esc(p.name)+'</b><div class="xs muted">'+esc(p.role)+'</div></div><a class="icon-btn" href="tel:'+telDigits(p.tel)+'" style="background:var(--mauve);color:#fff;width:40px;height:40px;border-radius:12px;display:flex;align-items:center;justify-content:center;text-decoration:none" aria-label="Appeler '+esc(p.name)+'">✆</a></div>';}).join(''):'')
+    +((!pr.length&&!a.confiance&&!a.tutelle)?'<div class="small muted" style="margin-top:6px">À compléter (onglet Liaison santé).</div>':'')+'<div class="xs muted" style="margin-top:8px">Pharmacie, médecin, IDE… se gèrent dans Liaison santé.</div></div>'
   +'<div class="card"><div class="lbl">Carnet famille</div>'+(a.familyCarnet
      ?'<div class="row" style="margin-top:6px"><span class="chip" style="background:var(--green-l);color:var(--green)">● Carnet famille actif</span></div><div class="small muted" style="margin-top:6px;line-height:1.5">Carnet <b>lié</b> : la famille le voit en bleu, la structure en mauve. Les transmissions circulent entre les deux.</div>'
      :'<div class="row" style="margin-top:6px"><span class="chip busy">Aucun carnet famille</span></div><div class="small muted" style="margin-top:6px;line-height:1.5">La famille n\u2019a pas encore de carnet. Invite-la pour lier le sien à celui de la structure.</div><button class="btn sm" style="margin-top:10px" onclick="inviteFamily(\''+a.id+'\')">Inviter la famille</button>')
      +'</div>'
-  +'<div class="card"><div class="lbl">Créneaux récurrents</div>'+crenList(a)+'</div>'
+  +famTasksBlock(a)
+  +'<div class="card"><div class="setrow" style="border:none;padding:0"><div class="grow"><b>Consentement de partage</b><div class="small muted">Partage avec les professionnels externes (RGPD)</div></div><button class="tog'+(a.consent?' on':'')+'" onclick="patId(\''+a.id+'\').consent=!patId(\''+a.id+'\').consent;render()"><span class="kn"></span></button></div></div>'
   +'<div class="card"><div class="row"><div class="lbl grow">Documents</div><button class="btn sm" style="width:auto" onclick="addDoc(\''+a.id+'\')">+ Document</button></div>'+docsList(a)+'</div>'
   +transBlock(a,null);
 }
+function editFiche(id){var a=patId(id);sheet='<div class="sheet" onclick="if(event.target===this)closeSheet()"><div class="inner"><div class="h2">Modifier la fiche</div><label class="lbl" for="efn">Nom et prénom</label><input id="efn" class="fld" value="'+esc(a.name)+'"><div class="row" style="gap:8px"><div class="grow"><label class="lbl" for="efa">Âge</label><input id="efa" class="fld" type="number" value="'+a.age+'"></div><div class="grow"><label class="lbl" for="efv">Ville</label><input id="efv" class="fld" value="'+esc(a.ville)+'"></div></div><label class="lbl" for="efad">Adresse</label><input id="efad" class="fld" value="'+esc(a.adr)+'"><label class="lbl" for="eff">Repères</label><input id="eff" class="fld" value="'+esc(a.fiche)+'"><label class="lbl" for="efr">Régime</label><input id="efr" class="fld" value="'+esc(a.regime||'')+'"><button class="btn" onclick="saveFiche(\''+id+'\')">Enregistrer</button><button class="btn ghost" onclick="closeSheet()">Annuler</button></div></div>';render();}
+function saveFiche(id){var a=patId(id);a.name=(document.getElementById('efn').value||a.name).trim();a.age=+document.getElementById('efa').value||a.age;a.ville=(document.getElementById('efv').value||a.ville).trim();a.adr=(document.getElementById('efad').value||a.adr).trim();a.fiche=(document.getElementById('eff').value||a.fiche).trim();a.regime=(document.getElementById('efr').value||'Normal').trim();sheet=null;toast('Fiche mise à jour');render();}
 function inviteFamily(id){var a=patId(id);var c=code();sheet='<div class="sheet" onclick="if(event.target===this)closeSheet()"><div class="inner"><div class="h2">Inviter la famille</div><div class="small muted">Envoie ce code (mail, SMS…) à la famille de '+esc(a.name)+'. Elle crée un compte et accède directement au journal de son proche, en vue famille.</div><div class="qr"></div><div class="code">'+c+'</div><button class="btn ghost" onclick="closeSheet()">Fermer</button></div></div>';render();}
 
+/* ---------- Messagerie interne (coordination ↔ intervenant, jamais la famille) ---------- */
+function msgThread(tid){return msgs.filter(function(m){return m.thread===tid;});}
+function vMessages(){ /* côté coordination : liste des intervenants */
+ var h='<div class="h2">Messages</div><div class="small muted" style="margin-top:-4px;margin-bottom:4px">Discussion interne avec chaque intervenant — la famille n\u2019y a pas accès.</div>';
+ unaTeam().forEach(function(m){var th=msgThread(m.id),last=th[th.length-1];h+='<button class="card row" style="width:100%;text-align:left;background:#fff" onclick="openThread(\''+m.id+'\')"><div class="av">'+initials(m.name)+'</div><div class="grow"><div style="font-weight:900">'+esc(m.name.split(' ')[0])+'</div><div class="small muted" style="white-space:nowrap;overflow:hidden;text-overflow:ellipsis">'+(last?(last.from==='coordo'?'Vous : ':'')+esc(last.text):'Démarrer la discussion')+'</div></div><span class="muted" style="font-weight:800">›</span></button>';});
+ return h;
+}
+function openThread(tid){navDetail({k:'thread',id:tid});}
+function threadView(tid){var m=interById(tid);var th=msgThread(tid);
+ var h=backBtn()+'<div class="h2" style="margin-bottom:10px">'+esc(m.name)+'</div>';
+ h+='<div class="card">'+(th.length?th.map(function(x){var mine=x.from==='coordo';return '<div style="display:flex;justify-content:'+(mine?'flex-end':'flex-start')+';margin:6px 0"><div style="max-width:80%;background:'+(mine?'var(--mauve);color:#fff':'var(--mauve-l);color:var(--mauve-d)')+';padding:9px 12px;border-radius:14px"><div class="small" style="line-height:1.4">'+esc(x.text)+'</div><div class="xs" style="opacity:.7;margin-top:2px">'+(mine?'Vous':esc(m.name.split(' ')[0]))+' · '+esc(x.at)+'</div></div></div>';}).join(''):'<div class="small muted">Aucun message.</div>')+'</div>';
+ h+='<div class="card"><textarea id="msgx" rows="2" class="fld" placeholder="Écrire un message…"></textarea><button class="btn" style="margin-top:8px" onclick="sendMsg(\''+tid+'\',\'coordo\')">Envoyer</button></div>';
+ return h;
+}
+function vMessagesInter(){ /* côté intervenant : fil avec la structure */
+ var th=msgThread(ME);
+ var h='<div class="h2">Messages</div><div class="small muted" style="margin-top:-4px;margin-bottom:10px">Discussion avec la coordination ('+esc(cfg.structNom)+').</div>';
+ h+='<div class="card">'+(th.length?th.map(function(x){var mine=x.from===ME;return '<div style="display:flex;justify-content:'+(mine?'flex-end':'flex-start')+';margin:6px 0"><div style="max-width:80%;background:'+(mine?'var(--mauve);color:#fff':'var(--mauve-l);color:var(--mauve-d)')+';padding:9px 12px;border-radius:14px"><div class="small" style="line-height:1.4">'+esc(x.text)+'</div><div class="xs" style="opacity:.7;margin-top:2px">'+(mine?'Vous':'Coordination')+' · '+esc(x.at)+'</div></div></div>';}).join(''):'<div class="small muted">Aucun message. Écris à la coordination ci-dessous.</div>')+'</div>';
+ h+='<div class="card"><textarea id="msgx" rows="2" class="fld" placeholder="Écrire à la coordination…"></textarea><button class="btn" style="margin-top:8px" onclick="sendMsg(\''+ME+'\',\''+ME+'\')">Envoyer</button></div>';
+ return h;
+}
+function sendMsg(tid,from){var el=document.getElementById('msgx'),v=(el&&el.value||'').trim();if(!v)return;msgs.push({thread:tid,from:from,text:v,at:nowHM()});toast('Message envoyé');render();}
+/* ---------- Journal d'activité (traçabilité) ---------- */
+function openActivity(){navDetail({k:'activity'});}
+function vActivity(){var h=backBtn()+'<div class="h2" style="margin-bottom:2px">Journal d\u2019activité</div><div class="small muted" style="margin-bottom:10px">Traçabilité des actions — horodatées, par personne (RGPD)</div><div class="card">';
+ h+=actlog.length?actlog.map(function(e){return '<div class="row" style="padding:9px 0;border-top:1px solid var(--line)"><div class="av" style="width:32px;height:32px;font-size:12px">'+initials(e.who)+'</div><div class="grow"><div class="small"><b>'+esc(e.who)+'</b> '+esc(e.text)+'</div><div class="xs muted">'+esc(e.at)+'</div></div></div>';}).join(''):'<div class="small muted">Aucune activité.</div>';
+ h+='</div><div class="card small muted" style="line-height:1.5">Chaque consultation et action sensible est tracée et conservée selon la réglementation. Consultable en cas de contrôle ou de litige.</div>';return h;}
+/* ---------- Statistiques ---------- */
+function openStats(){navDetail({k:'stats'});}
+function vStats(){
+ var tj=passages.filter(function(x){return x.str==='Hirondelles'&&x.date===TODAY;});
+ var fait=tj.filter(function(x){return x.state==='done';}).length,tot=tj.length;
+ var taux=tot?Math.round(fait/tot*100):0;
+ var minPrev=0,minReal=0;tj.forEach(function(x){minPrev+=x.dur;if(x.realIn&&x.realOut)minReal+=toMin(x.realOut)-toMin(x.realIn);});
+ var naff=tj.filter(function(x){return !x.to;}).length;
+ var tile=function(n,l,c){return '<div class="card" style="text-align:center;padding:18px 8px;margin:0"><div style="font-size:30px;font-weight:900;line-height:1;color:'+(c||'var(--mauve)')+'">'+n+'</div><div class="small muted" style="margin-top:6px">'+l+'</div></div>';};
+ var h=backBtn()+'<div class="h2" style="margin-bottom:2px">Statistiques</div><div class="small muted" style="margin-bottom:12px;text-transform:capitalize">'+frLong(TODAY)+'</div>';
+ h+='<div style="display:grid;grid-template-columns:repeat(auto-fit,minmax(130px,1fr));gap:13px;margin-bottom:16px">'+tile(taux+'%','Passages réalisés',taux>=80?'var(--green)':'var(--terra)')+tile(fait+'/'+tot,'Faits / prévus')+tile(durHM(minReal),'Heures réalisées')+tile(naff,'Non affectés',naff?'var(--terra)':'var(--green)')+'</div>';
+ h+='<div class="card"><div class="lbl">Charge par intervenant (aujourd\u2019hui)</div>';
+ unaTeam().forEach(function(m){var ps=tj.filter(function(x){return x.to===m.id;}),mn=0;ps.forEach(function(x){mn+=x.dur;});var pct=minPrev?Math.round(mn/Math.max(minPrev,1)*100):0;h+='<div style="padding:9px 0;border-top:1px solid var(--line)"><div class="row"><div class="grow small"><b>'+esc(m.name.split(' ')[0])+'</b> · '+ps.length+' passage'+(ps.length>1?'s':'')+'</div><span class="small muted">'+durHM(mn)+'</span></div><div style="height:7px;background:var(--mauve-l);border-radius:4px;margin-top:5px;overflow:hidden"><div style="height:100%;width:'+Math.min(100,pct*2)+'%;background:var(--mauve)"></div></div></div>';});
+ h+='</div><div class="card small muted" style="line-height:1.5">Indicateurs utiles aux financeurs (Département, CCAS, mutuelles) : taux de réalisation, heures effectives, équilibre des tournées.</div>';
+ return h;
+}
 /* ---------- Tableau de bord ---------- */
 function vDash(){
  var team=unaTeam(),nbCli=patients.filter(function(a){return a.str==='Hirondelles';}).length;
@@ -431,27 +567,40 @@ function vDash(){
  var aBadger=passages.filter(function(x){return x.to&&x.date===TODAY&&x.str==='Hirondelles'&&x.state==='todo';}).length;
  var delic=null;patients.forEach(function(a){(a.trans||[]).forEach(function(r){if(r.sensible&&!delic)delic={who:a.name,by:r.by};});});
  if(aBadger||delic||pool){h+='<div class="card"><div class="lbl">Alertes du jour</div>';
-  if(pool)h+='<div class="setrow"><span style="font-size:18px">🗓️</span><div class="grow"><b>'+pool+' créneau'+(pool>1?'x':'')+' non affecté'+(pool>1?'s':'')+'</b></div><button class="btn ghost sm" onclick="detail=null;tab=\'tour\';render()">Affecter</button></div>';
+  if(pool)h+='<div class="setrow"><span style="font-size:18px">🗓️</span><div class="grow"><b>'+pool+' créneau'+(pool>1?'x':'')+' non affecté'+(pool>1?'s':'')+'</b></div><button class="btn ghost sm" onclick="detail=null;detailStack=[];tab=\'tour\';render()">Affecter</button></div>';
   if(aBadger)h+='<div class="setrow"><span style="font-size:18px">⏱️</span><div class="grow"><b>'+aBadger+' passage'+(aBadger>1?'s':'')+' en attente de badgeage</b><div class="xs muted">Non encore pointé'+(aBadger>1?'s':'')+' par l\u2019intervenant</div></div></div>';
-  if(delic)h+='<div class="setrow"><span style="font-size:18px">💛</span><div class="grow"><b>Transmission délicate</b><div class="xs muted">'+esc(delic.who)+' · à accompagner avec tact</div></div></div>';
+  if(delic)h+='<div class="setrow"><span style="font-size:18px">⚠️</span><div class="grow"><b>Transmission importante</b><div class="xs muted">'+esc(delic.who)+' · à lire en priorité</div></div></div>';
   h+='</div>';}
  h+='<div class="card"><div class="lbl">À traiter</div>';
- h+='<button class="row" style="width:100%;background:none;text-align:left;padding:11px 0;border-top:1px solid var(--line)" onclick="detail=null;tab=\'tour\';render()"><div class="grow"><b>Tournées du jour</b><div class="small muted">'+pool+' créneau'+(pool>1?'x':'')+' à affecter</div></div><span class="muted" style="font-weight:800">›</span></button>';
- h+='<button class="row" style="width:100%;background:none;text-align:left;padding:11px 0;border-top:1px solid var(--line)" onclick="detail=null;tab=\'plan\';render()"><div class="grow"><b>Demandes de congé</b><div class="small muted">'+pend+' en attente</div></div><span class="muted" style="font-weight:800">›</span></button>';
+ h+='<button class="row" style="width:100%;background:none;text-align:left;padding:11px 0;border-top:1px solid var(--line)" onclick="detail=null;detailStack=[];tab=\'tour\';render()"><div class="grow"><b>Tournées du jour</b><div class="small muted">'+pool+' créneau'+(pool>1?'x':'')+' à affecter</div></div><span class="muted" style="font-weight:800">›</span></button>';
+ h+='<button class="row" style="width:100%;background:none;text-align:left;padding:11px 0;border-top:1px solid var(--line)" onclick="detail=null;detailStack=[];tab=\'plan\';render()"><div class="grow"><b>Demandes de congé</b><div class="small muted">'+pend+' en attente</div></div><span class="muted" style="font-weight:800">›</span></button>';
+ h+='</div>';
+ h+='<div class="card"><div class="lbl">Pilotage</div>';
+ h+='<button class="row" style="width:100%;background:none;text-align:left;padding:11px 0;border-top:1px solid var(--line)" onclick="openStats()"><div class="grow"><b>Statistiques</b><div class="small muted">Taux de réalisation, heures, charge</div></div><span class="muted" style="font-weight:800">›</span></button>';
+ h+='<button class="row" style="width:100%;background:none;text-align:left;padding:11px 0;border-top:1px solid var(--line)" onclick="openActivity()"><div class="grow"><b>Journal d\u2019activité</b><div class="small muted">Traçabilité des actions (RGPD)</div></div><span class="muted" style="font-weight:800">›</span></button>';
  h+='</div>';
  return h;
 }
 
 /* ---------- Liaison professionnels de santé ---------- */
+function proCat(role){var r=(role||'').toLowerCase();if(r.indexOf('médecin')>=0||r.indexOf('medecin')>=0||r.indexOf('généraliste')>=0||r.indexOf('gériatre')>=0||r.indexOf('cardio')>=0||r.indexOf('neuro')>=0)return 'medecin';if(r.indexOf('pharmac')>=0)return 'pharmacie';if(r.indexOf('infirm')>=0||r.indexOf('ide')>=0)return 'ide';return 'autre';}
+function proKey(n){return (n||'').replace(/^(Dr|M\.|Mme|Mlle)\s/,'').toLowerCase();}
 function vLiaison(){
- var h='<div class="row"><div class="grow"><div class="h2">Liaison santé</div><div class="small muted">Médecins, IDE, pharmacie… rattachés à vos clients</div></div><button class="btn sm" onclick="addPro()">+ Professionnel</button></div>';
- pros.forEach(function(pr){
-  var chips=pr.pats.map(function(id){var a=patId(id);if(!a)return '';return '<button class="chip m" title="'+esc(a.name)+' — né(e) le '+esc(a.dob)+' — '+esc(a.ville)+'" onclick="openPatInfo(\''+a.id+'\')" style="cursor:pointer">'+esc(a.name)+'</button>';}).filter(Boolean);
-  h+='<div class="card"><div class="row"><div class="av">'+initials(pr.name.replace(/^(Dr|M\.|Mme)\s/,''))+'</div><div class="grow"><div style="font-weight:900">'+esc(pr.name)+'</div><div class="small muted">'+esc(pr.role)+' · '+esc(pr.tel)+'</div></div></div>';
-  h+='<div class="small muted" style="margin-top:8px">'+T().p.charAt(0).toUpperCase()+T().p.slice(1)+' suivis (survol = détails)</div><div style="margin-top:4px;display:flex;gap:4px;flex-wrap:wrap">'+chips.join('')+'</div>';
-  h+='<div class="row" style="margin-top:10px;gap:8px"><button class="btn sm" onclick="toast(\'Contact — démo\')">Contacter</button><button class="btn ghost sm" onclick="toast(\'Partage sécurisé — démo\')">Partager une info</button></div></div>';
+ var h='<div class="row"><div class="grow"><div class="h2">Liaison santé</div><div class="small muted">Médecins, IDE, pharmacie… rattachés à vos '+T().p+'</div></div><button class="btn sm" onclick="addPro()">+ Professionnel</button></div>';
+ var fb=function(v,l){return '<button class="'+(liaisonFilter===v?'on':'')+'" onclick="liaisonFilter=\''+v+'\';render()">'+l+'</button>';};
+ h+='<div class="seg3">'+fb('tous','Tous')+fb('medecin','Médecins')+fb('pharmacie','Pharmacies')+fb('ide','IDE')+'</div>';
+ var patsOpts='<option value="tous">Filtrer par '+T().s+'…</option>'+patients.filter(function(a){return a.str==='Hirondelles';}).slice().sort(function(a,b){return a.name.localeCompare(b.name);}).map(function(a){return '<option value="pat:'+a.id+'"'+(liaisonFilter==='pat:'+a.id?' selected':'')+'>'+esc(a.name)+'</option>';}).join('');
+ h+='<select class="fld" onchange="liaisonFilter=this.value;render()">'+patsOpts+'</select>';
+ var list=pros.slice().sort(function(a,b){return proKey(a.name).localeCompare(proKey(b.name));});
+ if(liaisonFilter.indexOf('pat:')===0){var pid=liaisonFilter.slice(4);list=list.filter(function(pr){return (pr.pats||[]).indexOf(pid)>=0;});}
+ else if(liaisonFilter!=='tous'){list=list.filter(function(pr){return proCat(pr.role)===liaisonFilter;});}
+ if(!list.length) h+='<div class="card small muted">Aucun professionnel pour ce filtre.</div>';
+ list.forEach(function(pr){
+  var chips=(pr.pats||[]).map(function(id){var a=patId(id);if(!a)return '';return '<button class="chip m" title="'+esc(a.name)+' · né(e) le '+esc(a.dob)+' · '+esc(a.ville)+'" onclick="openPatInfo(\''+a.id+'\')" style="cursor:pointer">'+esc(a.name)+'</button>';}).filter(Boolean);
+  h+='<div class="card"><div class="row"><div class="av">'+initials(pr.name.replace(/^(Dr|M\.|Mme)\s/,''))+'</div><div class="grow"><div style="font-weight:900">'+esc(pr.name)+'</div><div class="small muted">'+esc(pr.role)+'</div></div><a class="icon-btn" href="tel:'+telDigits(pr.tel)+'" style="background:var(--mauve);color:#fff;width:40px;height:40px;border-radius:12px;display:flex;align-items:center;justify-content:center;text-decoration:none" aria-label="Appeler '+esc(pr.name)+'">✆</a></div>';
+  h+='<div class="small muted" style="margin-top:8px">'+T().p.charAt(0).toUpperCase()+T().p.slice(1)+' suivis — touchez un nom pour la fiche</div><div style="margin-top:4px;display:flex;gap:4px;flex-wrap:wrap">'+(chips.length?chips.join(''):'<span class="xs muted">Aucun</span>')+'</div></div>';
  });
- h+='<div class="card small muted" style="line-height:1.5">Le partage avec un professionnel externe est tracé et limité au strict nécessaire (RGPD). Aucune donnée médicale dans la démo — c\u2019est un carnet de liaison, pas un dossier de soins.</div>';
+ h+='<div class="card small muted" style="line-height:1.5">Carnet de liaison — pas un dossier de soins. Le partage reste tracé et limité au strict nécessaire (RGPD).</div>';
  return h;
 }
 function addPro(){var opts=patients.filter(function(a){return a.str==='Hirondelles';}).map(function(a){return '<label class="ck small" style="display:flex;gap:8px;padding:4px 0"><input type="checkbox" value="'+a.id+'" class="prp"> '+esc(a.name)+'</label>';}).join('');sheet='<div class="sheet" onclick="if(event.target===this)closeSheet()"><div class="inner"><div class="h2">Nouveau professionnel</div><label class="lbl" for="prn">Nom</label><input id="prn" class="fld" placeholder="Dr Prénom Nom"><label class="lbl" for="prr">Rôle</label><input id="prr" class="fld" placeholder="Médecin traitant, IDE, pharmacie…"><label class="lbl" for="prt">Téléphone</label><input id="prt" class="fld" placeholder="02 •• •• •• ••"><div class="lbl" style="margin-top:8px">Clients suivis</div><div class="card" style="box-shadow:none;max-height:150px;overflow:auto">'+opts+'</div><button class="btn" onclick="savePro()">Ajouter</button><button class="btn ghost" onclick="closeSheet()">Annuler</button></div></div>';render();}
@@ -459,7 +608,19 @@ function savePro(){var n=(document.getElementById('prn').value||'').trim();if(!n
 
 /* ---------- Planning : création de créneau + glisser-déposer + dispo inter-structures ---------- */
 function pchip(p){return '<span class="pchip"><button onclick="event.stopPropagation();openBadgeFor(\''+p.id+'\')" style="background:none;border:none;padding:0;font:inherit;color:inherit;cursor:pointer">'+p.time+' '+esc(p.name.split(' ')[0])+(p.realOut?' ✓':p.realIn?' ⏱':'')+'</button> <button class="x" onclick="event.stopPropagation();unassign(\''+p.id+'\')" aria-label="Retirer">×</button></span>';}
+/* Récurrence : un autre jour fait réapparaître les créneaux récurrents « à attribuer » (jamais réaffectés automatiquement) */
+var dayGen={};
+function ensureDay(iso){
+ if(iso===TODAY||dayGen[iso])return; dayGen[iso]=true;
+ var dow=new Date(iso+'T12:00:00').getDay(), tdow=new Date(TODAY+'T12:00:00').getDay();
+ passages.filter(function(x){return x.date===TODAY&&x.str==='Hirondelles'&&(x.recur==='daily'||x.recur==='weekly');}).forEach(function(t){
+  if(t.recur==='weekly'&&dow!==tdow)return;
+  var exists=passages.some(function(p){return p.date===iso&&p.patientId===t.patientId&&p.time===t.time;});
+  if(!exists){var a=patId(t.patientId);passages.push({id:uid('pg'),patientId:t.patientId,name:a.name,age:a.age,lien:a.fiche,str:a.str,date:iso,time:t.time,dur:t.dur,recur:t.recur,to:null,fiche:a.fiche,todos:defTodos(a).slice(),state:'todo',rem:0,checked:{},trans:[]});}
+ });
+}
 function vConsole(){
+ ensureDay(curDate);
  var pool=passages.filter(function(x){return !x.to&&x.str==='Hirondelles'&&x.date===curDate;});
  var isToday=curDate===TODAY, nChg=Object.keys(planChanged).length;
  var h='<div class="row"><div class="grow"><div class="h2">Tournées</div><div class="small muted">Crée un créneau, puis glisse-le (ou touche) sur un intervenant.</div></div><button class="btn sm" onclick="addSlot()">+ Créneau</button></div>';
@@ -469,7 +630,7 @@ function vConsole(){
   var cg=onLeave(m.id,curDate);
   var ps=passages.filter(function(x){return x.to===m.id&&x.str==='Hirondelles'&&x.date===curDate;}).sort(function(a,b){return a.time<b.time?-1:1;});
   if(cg){
-   h+='<div class="inter conge"><div class="row"><div class="av" style="background:#E6E1EC;color:#8A8296">'+initials(m.name)+'</div><div class="grow"><div style="font-weight:900;color:#8A8296">'+esc(m.name.split(' ')[0])+'</div><div class="xs" style="color:var(--admr-tx);font-weight:800">'+(cg.kind==='maladie'?'Arrêt maladie':'Congé')+' · '+fmtFR(cg.from)+'→'+fmtFR(cg.to)+'</div></div><span class="chip busy">indisponible</span></div>';
+   h+='<div class="inter conge"><div class="row"><div class="av" style="background:#E6E1EC;color:#8A8296">'+initials(m.name)+'</div><div class="grow"><div style="font-weight:900;color:#8A8296">'+esc(m.name.split(' ')[0])+'</div><div class="xs" style="color:var(--admr-tx);font-weight:800">'+leaveLabel(cg)+' · '+fmtFR(cg.from)+'→'+fmtFR(cg.to)+'</div></div><span class="chip busy">indisponible</span></div>';
    if(ps.length) h+='<div class="slot" style="margin-top:8px">'+ps.map(function(p){return '<span class="pchip" style="opacity:.55">'+p.time+' '+esc(p.name.split(' ')[0])+' <button class="x" onclick="event.stopPropagation();unassign(\''+p.id+'\')" aria-label="Retirer">×</button></span>';}).join('')+'<div class="xs" style="color:var(--red);font-weight:800;width:100%;margin-top:6px">⚠ '+ps.length+' passage'+(ps.length>1?'s':'')+' à réaffecter — retire-les et glisse-les sur un autre intervenant.</div></div>';
    h+='</div>';return;
   }
@@ -487,14 +648,18 @@ function vConsole(){
  h+='<div class="card small muted" style="line-height:1.5">Une ligne grisée = intervenant en congé ou arrêt maladie ce jour-là : ses passages sont à réaffecter (jamais automatiquement). « indisponible » = créneau signalé par l\u2019intervenant. Après enregistrement, un bouton permet de notifier les intervenants dont la tournée a changé.</div>';
  return h;
 }
-function addSlot(){var opts=patients.filter(function(a){return a.str==='Hirondelles';}).map(function(a){return '<option value="'+a.id+'">'+esc(a.name)+'</option>';}).join('');sheet='<div class="sheet" onclick="if(event.target===this)closeSheet()"><div class="inner"><div class="h2">Nouveau créneau</div><label class="lbl" for="sp">Patient</label><select id="sp" class="fld">'+opts+'</select><div class="row" style="gap:8px"><div class="grow"><label class="lbl" for="sh">Horaire</label><input id="sh" class="fld" type="time" value="08:00"></div><div class="grow"><label class="lbl" for="sd">Durée (min)</label><input id="sd" class="fld" type="number" value="45"></div></div><label class="lbl" for="sr">Récurrence</label><select id="sr" class="fld"><option value="daily">Tous les jours</option><option value="weekly">Chaque semaine</option><option value="">Ponctuel</option></select><button class="btn" onclick="saveSlot()">Créer le créneau</button><button class="btn ghost" onclick="closeSheet()">Annuler</button></div></div>';render();}
+function addSlot(prePid){var opts=patients.filter(function(a){return a.str==='Hirondelles';}).map(function(a){return '<option value="'+a.id+'"'+(a.id===prePid?' selected':'')+'>'+esc(a.name)+'</option>';}).join('');sheet='<div class="sheet" onclick="if(event.target===this)closeSheet()"><div class="inner"><div class="h2">Nouveau créneau</div><label class="lbl" for="sp">'+T().s.charAt(0).toUpperCase()+T().s.slice(1)+'</label><select id="sp" class="fld">'+opts+'</select><div class="row" style="gap:8px"><div class="grow"><label class="lbl" for="sh">Horaire</label><input id="sh" class="fld" type="time" value="08:00"></div><div class="grow"><label class="lbl" for="sd">Durée (min)</label><input id="sd" class="fld" type="number" value="45"></div></div><label class="lbl" for="sr">Récurrence</label><select id="sr" class="fld"><option value="daily">Tous les jours</option><option value="weekly">Chaque semaine</option><option value="">Ponctuel</option></select><button class="btn" onclick="saveSlot()">Créer le créneau</button><button class="btn ghost" onclick="closeSheet()">Annuler</button></div></div>';render();}
 function saveSlot(){var pid=document.getElementById('sp').value,t=document.getElementById('sh').value||'08:00',d=+document.getElementById('sd').value||45;var a=patId(pid);passages.push({id:uid('pg'),patientId:pid,name:a.name,age:a.age,lien:a.fiche,str:a.str,date:curDate,time:t,dur:d,recur:document.getElementById('sr').value,to:null,fiche:a.fiche,todos:defTodos(a).slice(),state:'todo',rem:0,checked:{},trans:[]});sheet=null;toast('Créneau créé pour '+a.name.split(' ')[0]+' à '+t);render();}
 function poolTap(id){sel=sel===id?null:id;render();}
 function rowTap(mid){if(sel){assign(sel,mid);sel=null;}}
-function assign(pid,mid){var p=byId(pid);if(p){if(onLeave(mid,curDate)){toast('Intervenant en congé ce jour-là.');return;}if(p.to&&p.to!==mid)planChanged[p.to]=1;p.to=mid;planChanged[mid]=1;planSaved=false;render();}}
+function assign(pid,mid){var p=byId(pid);if(p){if(onLeave(mid,curDate)){toast('Intervenant en congé ce jour-là.');return;}if(p.to&&p.to!==mid)planChanged[p.to]=1;p.to=mid;planChanged[mid]=1;planSaved=false;
+ var m=interById(mid),a=patId(p.patientId),comp=(m.competences||[]),miss=besoinsOf(a).filter(function(b){return comp.indexOf(b)<0;});
+ render();
+ if(miss.length)toast('⚠ '+m.name.split(' ')[0]+' n\u2019a pas : '+miss.join(', ')+' — affectation faite, à vérifier.');
+}}
 function unassign(id){var p=byId(id);if(p){if(p.to)planChanged[p.to]=1;p.to=null;planSaved=false;render();}}
 function savePlan(){planSaved=true;toast('Tournées enregistrées');render();}
-function notifyPlan(){var n=Object.keys(planChanged).length;planChanged={};toast(n+' intervenant'+(n>1?'s':'')+' notifié'+(n>1?'s':'')+' « tournée modifiée »');render();}
+function notifyPlan(){var n=Object.keys(planChanged).length;planChanged={};logAct('a notifié '+n+' intervenant'+(n>1?'s':'')+' d\u2019une modification de tournée');toast(n+' intervenant'+(n>1?'s':'')+' notifié'+(n>1?'s':'')+' « tournée modifiée »');render();}
 /* Badgeage de dépannage côté coordination : le coordinateur pointe POUR l'intervenant */
 function openBadgeFor(id){
  var p=byId(id),w=interById(p.to),nom=w?w.name.split(' ')[0]:'l\u2019intervenant';
@@ -525,7 +690,7 @@ function vPlanMois(){
  if(!pend.length) h+='<div class="small muted" style="margin-top:6px">Aucune demande en attente.</div>';
  pend.forEach(function(l){var m=interById(l.who);h+='<div style="padding:10px 0;border-top:1px solid var(--line)"><div class="row"><div class="av">'+initials(m.name)+'</div><div class="grow"><b>'+esc(m.name.split(' ')[0])+'</b> <span class="small muted">'+fmtFR(l.from)+' → '+fmtFR(l.to)+'</span><div class="xs muted">'+esc(l.reason)+'</div></div></div><div class="row" style="margin-top:8px;gap:8px"><button class="btn green sm" onclick="setLeave(\''+l.id+'\',\'approved\')">Accorder</button><button class="btn ghost sm" onclick="setLeave(\''+l.id+'\',\'refused\')">Refuser</button></div></div>';});
  h+='</div>';
- if(val.length){h+='<div class="card"><div class="lbl">Congés & absences validés</div>';val.forEach(function(l){var m=interById(l.who);h+='<div class="row" style="padding:8px 0;border-top:1px solid var(--line)"><div class="grow"><b>'+esc(m.name.split(' ')[0])+'</b> <span class="small muted">'+fmtFR(l.from)+' → '+fmtFR(l.to)+'</span> <span class="chip" style="background:'+(l.kind==='maladie'?'#F3E0DF;color:var(--red)':'var(--green-l);color:var(--green)')+'">'+(l.kind==='maladie'?'Arrêt maladie':'Accordé')+'</span></div><button class="btn ghost sm" onclick="revertLeave(\''+l.id+'\')">Revenir</button></div>';});h+='</div>';}
+ if(val.length){h+='<div class="card"><div class="lbl">Congés & absences validés</div>';val.forEach(function(l){var m=interById(l.who);h+='<div class="row" style="padding:8px 0;border-top:1px solid var(--line)"><div class="grow"><b>'+esc(m.name.split(' ')[0])+'</b> <span class="small muted">'+fmtFR(l.from)+' → '+fmtFR(l.to)+'</span> <span class="chip" style="background:'+(l.kind==='maladie'?'#F3E0DF;color:var(--red)':'var(--green-l);color:var(--green)')+'">'+leaveLabel(l)+'</span></div><button class="btn ghost sm" onclick="revertLeave(\''+l.id+'\')">Revenir</button></div>';});h+='</div>';}
  h+='<div class="card"><div class="row" style="gap:14px;flex-wrap:wrap">'+leg('var(--terra)','Congé')+leg('var(--red)','Arrêt maladie')+leg('#C9C2D6','Indispo')+leg('var(--mauve)','Réunion')+'</div>';
  unaTeam().forEach(function(m){
   h+='<div style="margin-top:14px"><div class="row"><div class="av">'+initials(m.name)+'</div><div class="grow"><b>'+esc(m.name.split(' ')[0])+'</b> <span class="xs muted">'+esc(m.role)+'</span><div class="xs muted">'+cpRestant(m.id)+' j congés · '+rttBase(m.id)+' j RTT</div></div><button class="btn ghost sm" onclick="openSolde(\''+m.id+'\')">Solde</button><button class="btn ghost sm" onclick="markSick(\''+m.id+'\')">Arrêt</button></div>';
@@ -536,30 +701,33 @@ function vPlanMois(){
  h+='</div>';
  return h;
 }
-function setLeave(id,st){var l=leaves.filter(function(x){return x.id===id;})[0];l.status=st;toast(st==='approved'?'Congé accordé · '+interById(l.who).name.split(' ')[0]+' notifié':'Demande refusée · '+interById(l.who).name.split(' ')[0]+' notifié');render();}
+function setLeave(id,st){var l=leaves.filter(function(x){return x.id===id;})[0];l.status=st;logAct('a '+(st==='approved'?'accordé':'refusé')+' '+leaveLabel(l)+' · '+interById(l.who).name.split(' ')[0]);toast(st==='approved'?'Congé accordé · '+interById(l.who).name.split(' ')[0]+' notifié':'Demande refusée · '+interById(l.who).name.split(' ')[0]+' notifié');render();}
 function revertLeave(id){var l=leaves.filter(function(x){return x.id===id;})[0];if(l.kind==='maladie'){leaves=leaves.filter(function(x){return x.id!==id;});toast('Arrêt maladie retiré');}else{l.status='pending';toast('Décision annulée · '+interById(l.who).name.split(' ')[0]+' notifié, demande remise en attente');}render();}
 function openSolde(mid){var m=interById(mid);sheet='<div class="sheet" onclick="if(event.target===this)closeSheet()"><div class="inner"><div class="h2">Solde de congés · '+esc(m.name.split(' ')[0])+'</div><div class="small muted">'+congesPris(mid)+' j pris · '+cpRestant(mid)+' j restants.</div><label class="lbl" for="scp">Droit à congés (jours/an)</label><input id="scp" class="fld" type="number" value="'+cpBase(mid)+'"><label class="lbl" for="srtt">Solde RTT (jours)</label><input id="srtt" class="fld" type="number" value="'+rttBase(mid)+'"><button class="btn" onclick="saveSolde(\''+mid+'\')">Enregistrer</button><button class="btn ghost" onclick="closeSheet()">Annuler</button></div></div>';render();}
-function saveSolde(mid){var m=interById(mid);m.soldeCP=+document.getElementById('scp').value||0;m.soldeRTT=+document.getElementById('srtt').value||0;sheet=null;toast('Solde mis à jour · '+m.name.split(' ')[0]+' notifié');render();}
+function saveSolde(mid){var m=interById(mid);m.soldeCP=+document.getElementById('scp').value||0;m.soldeRTT=+document.getElementById('srtt').value||0;sheet=null;logAct('a mis à jour le solde de '+m.name.split(' ')[0]);toast('Solde mis à jour · '+m.name.split(' ')[0]+' notifié');render();}
 function markSick(mid){sheet='<div class="sheet" onclick="if(event.target===this)closeSheet()"><div class="inner"><div class="h2">Arrêt maladie · '+esc(interById(mid).name.split(' ')[0])+'</div><div class="small muted">Les passages de cette personne sur la période seront à réaffecter manuellement dans Tournées.</div><div class="row" style="gap:8px;align-items:flex-end"><div class="grow"><label class="lbl" for="mkf">Du</label><input type="date" id="mkf" class="fld" value="'+curDate+'"></div><div class="grow"><label class="lbl" for="mkt">Au</label><input type="date" id="mkt" class="fld" value="'+curDate+'"></div></div><button class="btn terra" onclick="saveSick(\''+mid+'\')">Enregistrer l\u2019arrêt</button><button class="btn ghost" onclick="closeSheet()">Annuler</button></div></div>';render();}
-function saveSick(mid){var f=document.getElementById('mkf').value,t=document.getElementById('mkt').value;if(!f||!t||t<f){toast('Vérifie les dates.');return;}leaves.push({id:uid('l'),who:mid,from:f,to:t,reason:'Arrêt maladie',status:'approved',kind:'maladie'});sheet=null;toast('Arrêt enregistré · pense à réaffecter ses passages');render();}
+function saveSick(mid){var f=document.getElementById('mkf').value,t=document.getElementById('mkt').value;if(!f||!t||t<f){toast('Vérifie les dates.');return;}leaves.push({id:uid('l'),who:mid,from:f,to:t,reason:'Arrêt maladie',status:'approved',kind:'maladie'});sheet=null;logAct('a enregistré un arrêt maladie · '+interById(mid).name.split(' ')[0]);toast('Arrêt enregistré · pense à réaffecter ses passages');render();}
 function openMeeting(){var opts=unaTeam().map(function(m){return '<label class="ck small" style="display:flex;gap:8px;padding:4px 0"><input type="checkbox" value="'+m.id+'" class="mtp"> '+esc(m.name)+'</label>';}).join('');sheet='<div class="sheet" onclick="if(event.target===this)closeSheet()"><div class="inner"><div class="h2">Réunion / entretien</div><label class="lbl" for="mtt">Type</label><select id="mtt" class="fld"><option value="Réunion">Réunion d\u2019équipe</option><option value="Entretien">Entretien individuel</option><option value="Formation">Formation</option></select><div class="row" style="gap:8px"><div class="grow"><label class="lbl" for="mtd">Date</label><input type="date" id="mtd" class="fld" value="'+curDate+'"></div><div class="grow"><label class="lbl" for="mth">Heure</label><input type="time" id="mth" class="fld" value="14:00"></div></div><div class="lbl" style="margin-top:8px">Personnes conviées</div><div class="card" style="box-shadow:none;max-height:150px;overflow:auto">'+opts+'</div><button class="btn" onclick="saveMeeting()">Programmer & notifier</button><button class="btn ghost" onclick="closeSheet()">Annuler</button></div></div>';render();}
-function saveMeeting(){var ty=document.getElementById('mtt').value,dt=document.getElementById('mtd').value,hh=document.getElementById('mth').value||'14:00',who=[];document.querySelectorAll('.mtp:checked').forEach(function(c){who.push(c.value);});if(!who.length){toast('Choisis au moins une personne.');return;}who.forEach(function(w){meetings.push({id:uid('mt'),who:w,date:dt,time:hh,type:ty});});sheet=null;toast(ty+' programmé · '+who.length+' personne'+(who.length>1?'s':'')+' notifiée'+(who.length>1?'s':''));render();}
+function saveMeeting(){var ty=document.getElementById('mtt').value,dt=document.getElementById('mtd').value,hh=document.getElementById('mth').value||'14:00',who=[];document.querySelectorAll('.mtp:checked').forEach(function(c){who.push(c.value);});if(!who.length){toast('Choisis au moins une personne.');return;}who.forEach(function(w){meetings.push({id:uid('mt'),who:w,date:dt,time:hh,type:ty});});sheet=null;logAct(ty+' programmé · '+who.length+' personne'+(who.length>1?'s':'')+' conviée'+(who.length>1?'s':''));toast(ty+' programmé · '+who.length+' personne'+(who.length>1?'s':'')+' notifiée'+(who.length>1?'s':''));render();}
 
 /* ---------- Intervenant ---------- */
 function vJour(){
  var day=mine(),done=day.filter(function(x){return x.state==='done';}).length;
  var h='<div class="row"><div class="h2 grow">Ma journée</div><span class="chip m">'+done+'/'+day.length+' faits</span></div>';
  h+='<div class="small muted" style="margin-top:-4px"><span style="text-transform:capitalize">'+frLong(TODAY)+'</span> · tes passages de la journée</div>';
+ if(astreinte&&astreinte.who&&TODAY>=astreinte.from&&TODAY<=astreinte.to){var astMe=astreinte.who===ME;h+='<div class="card" style="background:'+(astMe?'var(--terra-l)':'var(--mauve-l)')+';display:flex;align-items:center;gap:10px"><div style="font-size:20px">🔔</div><div class="small" style="font-weight:800;color:'+(astMe?'var(--admr-tx)':'var(--mauve-d)')+'">'+(astMe?'Tu es d\u2019astreinte aujourd\u2019hui':'Astreinte : '+esc(interById(astreinte.who).name.split(' ')[0]))+'</div></div>';}
  if(!day.length) h+='<div class="card small muted">Aucun passage attribué. Le coordinateur planifie depuis les Tournées.</div>';
+ var multi=myStructures().length>1;
+ if(multi) h+='<div class="card" style="background:#DCECEF;color:#1C6A72;display:flex;gap:8px;align-items:center"><div style="font-size:18px">🏢</div><div class="small" style="font-weight:800">Tu interviens pour plusieurs structures aujourd\u2019hui — chaque passage indique laquelle. Les structures ne voient jamais les données l\u2019une de l\u2019autre.</div></div>';
  var next=day.filter(function(x){return x.state!=='done';})[0];
- if(next){var na=patId(next.patientId);var nmaps='https://www.google.com/maps/search/?api=1&query='+encodeURIComponent(na.adr+', '+na.ville);
+ if(next){var na=patId(next.patientId);var nmaps=mapsUrl(na.adr,na.ville);
   var late=toMin(nowHM())-toMin(next.time);
   var retard=(next.state==='todo'&&late>0)?'<div class="xs" style="opacity:.95;margin-top:3px">'+(late<=45?'~'+late+' min de retard — pas de pression, avance à ton rythme.':'En retard sur l\u2019horaire prévu — avance à ton rythme.')+'</div>':'';
   h+='<div class="banner" style="background:var(--mauve);color:#fff;border-radius:16px;padding:12px 14px;display:flex;align-items:center;gap:10px"><button onclick="openPat(\''+next.id+'\')" style="background:none;color:#fff;text-align:left;flex:1;min-width:0;padding:0"><div class="xs" style="opacity:.85;font-weight:800;letter-spacing:.04em">PROCHAIN PASSAGE ›</div><div style="font-weight:900;font-size:16px">'+next.time+' · '+esc(next.name.split(' ')[0])+'</div><div class="xs" style="opacity:.9">'+esc(na.adr)+' · '+esc(na.ville)+'</div>'+retard+'</button><a class="btn ghost sm" style="background:rgba(255,255,255,.18);color:#fff;text-decoration:none;white-space:nowrap;flex:0 0 auto" href="'+nmaps+'" target="_blank" rel="noopener">Itinéraire</a></div>';}
  day.forEach(function(p){var cls='pass'+(p.state==='done'?' done':'');var a=patId(p.patientId);
-  h+='<div class="'+cls+'"><button onclick="openPat(\''+p.id+'\')" style="background:none;padding:0;width:100%;text-align:left"><div class="row"><span class="time">'+p.time+'</span><div class="grow"><div style="font-weight:900">'+esc(p.name)+' <span class="muted" style="font-weight:800">›</span></div><div class="small muted">'+esc(p.lien)+'</div><div class="xs muted" style="margin-top:2px">'+esc(a.adr)+' · '+esc(a.ville)+'</div></div></div></button>';
-  h+='<a class="btn ghost sm" style="margin-top:8px;display:inline-block;text-decoration:none" href="https://www.google.com/maps/search/?api=1&query='+encodeURIComponent(a.adr+', '+a.ville)+'" target="_blank" rel="noopener">Itinéraire</a>';
-  if(p.state==='todo'){var bn='<button class="btn terra sm grow" onclick="startPass(\''+p.id+'\')">Badger mon arrivée</button>',bq='<button class="btn ghost sm" onclick="badgeQR(\''+p.id+'\')">Scanner le QR</button>';h+='<div class="row" style="margin-top:8px;gap:8px">'+(cfg.badge==='qr'?'<button class="btn terra sm grow" onclick="badgeQR(\''+p.id+'\')">Scanner le QR du domicile</button>':cfg.badge==='numerique'?bn:bn+bq)+'</div>';}
+  h+='<div class="'+cls+'"><button onclick="openPat(\''+p.id+'\')" style="background:none;padding:0;width:100%;text-align:left"><div class="row"><span class="time">'+p.time+'</span><div class="grow"><div style="font-weight:900">'+esc(p.name)+' <span class="muted" style="font-weight:800">›</span></div><div class="small muted">'+esc(p.lien)+'</div><div class="xs muted" style="margin-top:2px">'+esc(a.adr)+' · '+esc(a.ville)+'</div></div>'+(multi?strChip2(p.str):'')+'</div></button>';
+  h+='<a class="btn ghost sm" style="margin-top:8px;display:inline-block;text-decoration:none" href="'+mapsUrl(a.adr,a.ville)+'" target="_blank" rel="noopener">Itinéraire</a>';
+  if(p.state==='todo'){var bn='<button class="btn terra sm" style="flex:1" onclick="startPass(\''+p.id+'\')">Badger mon arrivée</button>',bq='<button class="btn ghost sm" style="flex:1" onclick="badgeQR(\''+p.id+'\')">Badger par QR</button>';h+='<div class="row" style="margin-top:8px;gap:8px">'+(cfg.badge==='qr'?'<button class="btn terra sm" style="flex:1" onclick="badgeQR(\''+p.id+'\')">Badger par QR (domicile)</button>':cfg.badge==='numerique'?bn:bn+bq)+'</div>';}
   else if(p.state==='active') h+='<div style="margin-top:10px;display:flex;align-items:center;gap:12px"><div class="timer" id="tm_'+p.id+'">'+Math.floor(p.rem/60)+':'+('0'+(p.rem%60)).slice(-2)+'</div><div class="xs muted grow" id="stt_'+p.id+'">Arrivée '+p.realIn+' · prévu '+p.dur+' min</div></div><button class="btn green sm" style="margin-top:10px" onclick="endPass(\''+p.id+'\')">Badger la fin</button>';
   else h+='<div class="small" style="margin-top:8px;color:var(--green);font-weight:800"><span class="dot"></span>Passage terminé'+(p.realIn?' · arrivée '+p.realIn+(p.realOut?' → fin '+p.realOut:''):'')+'</div>';
   h+='</div>';
@@ -572,7 +740,8 @@ function badgeQR(id){toast('QR du domicile reconnu ✓');startPass(id);}
 function vMesPats(){
  var seen={},list=[];passages.filter(function(x){return x.to===ME;}).forEach(function(p){if(!seen[p.patientId]){seen[p.patientId]=1;list.push(p);}});
  var h='<div class="h2">'+T().mes+' · '+list.length+'</div><div class="small muted" style="margin-top:-4px">Les '+T().p+' qui me sont attribués</div>';
- list.forEach(function(a){h+='<button class="card row" style="width:100%;text-align:left;background:#fff" onclick="openPatFiche(\''+a.patientId+'\')"><div class="av">'+initials(a.name)+'</div><div class="grow"><div style="font-weight:900">'+esc(a.name)+' <span class="muted" style="font-weight:800">›</span></div><div class="small muted">'+esc(a.fiche)+'</div></div></button>';});
+ var multi=myStructures().length>1;
+ list.forEach(function(a){var pt=patId(a.patientId);h+='<button class="card row" style="width:100%;text-align:left;background:#fff" onclick="openPatFiche(\''+a.patientId+'\')"><div class="av">'+initials(a.name)+'</div><div class="grow"><div style="font-weight:900">'+esc(a.name)+' <span class="muted" style="font-weight:800">›</span></div><div class="small muted">'+esc(a.fiche)+'</div></div>'+(multi?strChip2(pt.str):'')+'</button>';});
  h+='<div class="card small muted" style="line-height:1.5">Je ne vois que mes '+T().p+' attribués. Retirés demain, ils disparaissent ; ré-attribués, ils reviennent.</div>';
  return h;
 }
@@ -597,7 +766,9 @@ function vMois(){
  if(mm.length){h+='<div class="card"><div class="lbl">Réunions & entretiens</div>';mm.forEach(function(x){h+='<div class="row small" style="padding:7px 0;border-top:1px solid var(--line)"><span class="time">'+x.time+'</span><div class="grow">'+esc(x.type)+'</div><span class="xs muted">'+fmtFR(x.date)+'</span></div>';});h+='</div>';}
  return h;
 }
-function openDayAction(iso){sheet='<div class="sheet" onclick="if(event.target===this)closeSheet()"><div class="inner"><div class="h2" style="text-transform:capitalize">'+frLong(iso)+'</div><button class="btn terra" onclick="openLeave(\''+iso+'\')">Demander un congé</button><button class="btn ghost" onclick="openIndispo(\''+iso+'\')">Signaler une indisponibilité</button><button class="btn ghost" onclick="closeSheet()">Fermer</button></div></div>';render();}
+function openDayAction(iso){sheet='<div class="sheet" onclick="if(event.target===this)closeSheet()"><div class="inner"><div class="h2" style="text-transform:capitalize">'+frLong(iso)+'</div><button class="btn terra" onclick="openLeave(\''+iso+'\')">Demander un congé</button><button class="btn ghost" onclick="openReserve(\''+iso+'\')">Réserver ce jour (RDV…)</button><button class="btn ghost" onclick="openIndispo(\''+iso+'\')">Signaler une indisponibilité</button><button class="btn ghost" onclick="closeSheet()">Fermer</button></div></div>';render();}
+function openReserve(iso){sheet='<div class="sheet" onclick="if(event.target===this)closeSheet()"><div class="inner"><div class="h2">Réserver un jour</div><div class="small muted" style="text-transform:capitalize">'+frLong(iso)+'</div><div class="small muted">Demande d\u2019absence planifiée (rendez-vous médical, démarche…), soumise à la coordination.</div><label class="lbl" for="rvm">Motif</label><input id="rvm" class="fld" placeholder="Ex. rendez-vous médical"><button class="btn" onclick="submitReserve(\''+iso+'\')">Envoyer la demande</button><button class="btn ghost" onclick="closeSheet()">Annuler</button></div></div>';render();}
+function submitReserve(iso){var r=(document.getElementById('rvm').value||'').trim();leaves.push({id:uid('l'),who:ME,from:iso,to:iso,reason:r||'Jour réservé',status:'pending',kind:'reservation'});sheet=null;toast('Demande de réservation envoyée à la structure');render();}
 function openIndispo(iso){sheet='<div class="sheet" onclick="if(event.target===this)closeSheet()"><div class="inner"><div class="h2">Indisponibilité</div><div class="small muted" style="text-transform:capitalize">'+frLong(iso)+'</div><div class="small muted">Signalée à la structure pour ne pas te placer ce jour-là. Le motif reste privé.</div><label class="lbl" for="inh">Créneau précis (facultatif)</label><input id="inh" class="fld" type="time"><button class="btn" onclick="submitIndispo(\''+iso+'\')">Signaler à la structure</button><button class="btn ghost" onclick="closeSheet()">Annuler</button></div></div>';render();}
 function submitIndispo(iso){var hh=document.getElementById('inh').value||'';indispos.push({id:uid('in'),who:ME,date:iso,time:hh});sheet=null;toast('Indisponibilité signalée à la structure');render();}
 function vMesConges(){
@@ -618,7 +789,7 @@ function endPass(id){var p=byId(id);p.state='done';p.realOut=nowHM();clearInterv
 function updTimer(id){var p=byId(id),el=document.getElementById('tm_'+id);if(!el)return;var over=p.rem<0,s=Math.abs(p.rem);el.textContent=(over?'+':'')+Math.floor(s/60)+':'+('0'+(s%60)).slice(-2);el.className='timer'+(over||p.rem<=0?' over':'');var st=document.getElementById('stt_'+id);if(st&&p.rem<=0)st.textContent='Temps d\u2019intervention écoulé';}
 
 /* ---------- Dossier (depuis un passage) ---------- */
-function openPat(id){detail={k:'pass',id:id};transMore=false;render();}
+function openPat(id){transMore=false;navDetail({k:'pass',id:id});}
 function dossierDetail(id){
  var p=byId(id);var a=patId(p.patientId);a.trans=a.trans||[];
  var tl=p.todos.map(function(t,i){var c=p.checked[i];return '<button onclick="toggleTodo(\''+id+'\','+i+')" style="background:none;padding:9px 0;width:100%;text-align:left;border-top:1px solid var(--line);display:flex;gap:10px;align-items:center"><span style="width:22px;height:22px;border-radius:7px;border:2px solid '+(c?'var(--green)':'var(--mauve)')+';background:'+(c?'var(--green)':'#fff')+';color:#fff;display:flex;align-items:center;justify-content:center;flex-shrink:0;font-weight:900;font-size:13px">'+(c?'✓':'')+'</span><span style="'+(c?'text-decoration:line-through;color:var(--muted)':'font-weight:700')+'">'+esc(t)+'</span></button>';}).join('');
@@ -626,15 +797,19 @@ function dossierDetail(id){
  return backBtn()
   +'<div class="row" style="margin-bottom:10px"><div class="grow"><div class="h2" style="margin-bottom:2px">'+esc(p.name)+(p.state==='active'?' <span class="chip m">en cours</span>':'')+'</div><div class="small muted">'+p.time+' · '+p.dur+' min · '+a.age+' ans</div></div><button class="btn ghost sm" onclick="openPatFiche(\''+p.patientId+'\')">Fiche '+T().s+'</button></div>'
   +'<div class="card"><div class="row"><div class="lbl grow">Interventions à faire</div><span class="chip m">'+doneN+'/'+p.todos.length+'</span></div>'+tl+'<div class="row" style="margin-top:10px;gap:6px"><input id="ac_'+id+'" class="fld" placeholder="Ajouter une action…"><button class="btn sm" onclick="addAction(\''+id+'\')">Ajouter</button></div></div>'
+  +dayTasksBlock(a)
   +'<div class="card"><div class="lbl">Repères</div><div style="margin-top:6px">'+esc(a.fiche)+'</div><div class="row" style="margin-top:10px;gap:6px"><span class="lbl" style="padding:0">Régime</span>'+regChip(a)+'</div></div>'
+  +famTasksBlock(a)
   +'<div class="card"><div class="lbl">Documents</div>'+docsList(a)+'</div>'
   +transBlock(a,id)
   +'<div class="card small muted" style="line-height:1.5">Accès limité à mes '+T().p+' attribués. Les autres dossiers me restent invisibles.</div>';
 }
 function toggleTodo(id,i){var p=byId(id);p.checked[i]=!p.checked[i];render();}
 function addAction(id){var p=byId(id),el=document.getElementById('ac_'+id),v=(el&&el.value||'').trim();if(!v)return;p.todos.push(v);p.checked[p.todos.length-1]=true;render();}
-function openTransBubble(id){var p=byId(id),a=patId(p.patientId);sheet='<div class="sheet" onclick="if(event.target===this)closeSheet()"><div class="inner"><div class="h2">Nouvelle transmission</div><div class="small muted">'+esc(a.name)+' · pour la prochaine intervenante, la structure et la famille</div><textarea id="trx" rows="4" class="fld" placeholder="Écrire une transmission…"></textarea><label class="ck small" style="margin-top:6px"><input type="checkbox" id="tsx"> <span><b>Information délicate</b> — à annoncer avec tact (ex. fin de vie). Ne masque rien.</span></label><button class="btn green" onclick="publishTrans(\''+id+'\')">Publier</button><button class="btn ghost" onclick="closeSheet()">Annuler</button></div></div>';render();}
-function publishTrans(id){var p=byId(id),a=patId(p.patientId),el=document.getElementById('trx'),v=(el&&el.value||'').trim();if(!v){toast('Écris la transmission.');return;}var s=document.getElementById('tsx');a.trans=a.trans||[];a.trans.unshift({by:interById(ME).name.split(' ')[0],at:nowHM(),text:v,sensible:!!(s&&s.checked)});sheet=null;toast('Transmission publiée');render();}
+function openTransBubble(id){var p=byId(id),a=patId(p.patientId);sheet='<div class="sheet" onclick="if(event.target===this)closeSheet()"><div class="inner"><div class="h2">Nouvelle transmission</div><div class="small muted">'+esc(a.name)+' · pour la prochaine intervenante, la structure et la famille</div><textarea id="trx" rows="4" class="fld" placeholder="Écrire une transmission…"></textarea><label class="ck small" style="margin-top:6px"><input type="checkbox" id="tsx"> <span><b>Information importante</b> — remonte en priorité et demande un accusé de lecture « Vu ».</span></label><label class="lbl" for="trp" style="margin-top:6px">Pièce jointe (photo : ordonnance, plaie…)</label><input type="file" accept="image/*" id="trp" class="fld"><button class="btn green" onclick="publishTrans(\''+id+'\')">Publier</button><button class="btn ghost" onclick="closeSheet()">Annuler</button></div></div>';render();}
+function publishTrans(id){var p=byId(id),a=patId(p.patientId),el=document.getElementById('trx'),v=(el&&el.value||'').trim();if(!v){toast('Écris la transmission.');return;}var s=document.getElementById('tsx'),f=document.getElementById('trp'),file=f&&f.files&&f.files[0];var sens=!!(s&&s.checked);
+ function done(photo){a.trans=a.trans||[];a.trans.unshift({id:uid('tr'),by:interById(ME).name.split(' ')[0],at:nowHM(),text:v,sensible:sens,seen:false,photo:photo||null});sheet=null;logAct('a écrit une transmission ('+a.name+')');toast('Transmission publiée');render();}
+ if(file){var fr=new FileReader();fr.onload=function(){done(fr.result);};fr.onerror=function(){done(null);};fr.readAsDataURL(file);}else done(null);}
 
 render();
 if('serviceWorker' in navigator) navigator.serviceWorker.register('sw.js').catch(function(){});
