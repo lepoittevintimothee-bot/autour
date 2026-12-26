@@ -2667,6 +2667,15 @@ const HAS_FCM = false;
       if (nPhotos.length) n.photos = nPhotos.map((src) => { const o = { kind: 'photo', label: 'Photo', src }; if (p.intime) o.intime = true; return o; });
       doc.notes.push(n);
     },
+    /* Ajout d'un document par la famille (photo d'ordonnance ou de résultats) — se range dans Documents */
+    addDoc(doc, p, actor, at) {
+      writable(doc); need(isId(p.id), 'id invalide'); if (doc.notes.some((n) => n.id === p.id)) return;
+      need(okPhoto(p.src), 'photo du document manquante');
+      if (doc.notes.length >= LIMITS.notes) doc.notes.shift();
+      const kind = p.docType === 'resultats' ? 'bilan' : 'ordo';
+      const label = p.docType === 'resultats' ? 'Résultats / compte-rendu' : 'Ordonnance';
+      doc.notes.push({ id: p.id, at, by: actor.name, role: actor.role, kind: kind, text: '', thanks: 0, photos: [{ kind: kind, label: label, src: p.src }] });
+    },
     /* Une transmission se corrige pendant 10 minutes, par son auteur seulement, puis elle est figée pour tout le monde */
     editNote(doc, p, actor, at) {
       writable(doc); const n = byId(doc.notes, p.noteId, 'transmission');
@@ -3339,7 +3348,7 @@ async function pushQueue(id) {
 /* Seule information donnée au serveur pour prévenir les autres membres : le genre d'événement, jamais son contenu */
 function pushHint(type, p) {
   if (type === 'proSubmit') return p && p.urg === 'urgent' ? 'urgent' : 'note';
-  if (type === 'addNote') return 'note';
+  if (type === 'addNote' || type === 'addDoc') return 'note';
   if (type === 'addEv') return 'rdv';
   if (type === 'unclaimEv' || type === 'unclaimOcc') return 'rdvfree';
   return undefined;
@@ -3843,20 +3852,22 @@ function vCahier() {
 /* ---------- Documents : toutes les photos, triées par date ---------- */
 function allDocs(p) {
   const out = [];
-  for (const x of p.notes) notePhotos(x).forEach((ph, i) => out.push({ id: x.id + ':' + i, src: ph.src, kind: ph.kind, label: ph.label, intime: ph.intime, by: x.by, role: x.role, at: x.at, loc: x.loc, cote: x.cote, cat: x.cat }));
+  /* Documents = ordonnances et résultats utiles aux intervenants. Les photos de plaies/sensibles restent dans les transmissions. */
+  for (const x of p.notes) notePhotos(x).forEach((ph, i) => { if (ph.kind !== 'ordo' && ph.kind !== 'bilan' && ph.kind !== 'resultats') return; out.push({ id: x.id + ':' + i, src: ph.src, kind: ph.kind, label: ph.label, intime: ph.intime, by: x.by, role: x.role, at: x.at, loc: x.loc, cote: x.cote, cat: x.cat }); });
   return out.sort((a, b) => b.at.localeCompare(a.at));
 }
-const DOC_TYPES = [['ordo', 'Ordonnances'], ['soin', 'Plaies et pansements'], ['photo', 'Autres photos']];
+const DOC_TYPES = [['ordo', 'Ordonnances'], ['bilan', 'Résultats / comptes-rendus']];
 function vDocuments() {
   if (!P()) return vNoCarnet();
   const p = P(); const f = U.dfilt || {}; const all = allDocs(p);
   const locs = Array.from(new Set(all.filter((d) => d.loc).map((d) => d.loc)));
   const list = all.filter((d) => (!f.type || d.kind === f.type) && (!f.loc || d.loc === f.loc));
   let h = '<div class="screen"><div class="top wide"><div class="grow"><div class="kicker">' + esc(p.label) + '</div><div class="h1">Documents</div></div></div><div class="scroll wide">' +
+    '<button class="btn" data-a="docAdd">' + I.camera + 'Ajouter un document (photo)</button>' +
     '<div class="grid2"><div class="col" style="gap:4px"><label class="lbl" for="dType">Type</label>' + selectField('dType', 'dType', DOC_TYPES, f.type || '', 'Tous') + '</div>' +
     (locs.length ? '<div class="col" style="gap:4px"><label class="lbl" for="dLoc">Localisation</label>' + selectField('dLoc', 'dLoc', locs, f.loc || '', 'Toutes') + '</div>' : '') + '</div>' +
     (f.loc ? '<div class="small muted">Suivi « ' + esc(f.loc.toLowerCase()) + ' » : du plus récent au plus ancien, pour voir l’évolution.</div>' : '');
-  if (!list.length) h += '<div class="card small muted">Aucun document' + (f.type || f.loc ? ' pour ces filtres.' : '. Les photos prises dans les transmissions (ordonnances, résultats, plaies…) se rangent ici automatiquement.') + '</div>';
+  if (!list.length) h += '<div class="card small muted">Aucun document' + (f.type || f.loc ? ' pour ces filtres.' : '. Ici, uniquement les ordonnances et résultats utiles aux intervenants. Ajoutes-en un en le prenant en photo. Les photos de plaies restent dans les transmissions.') + '</div>';
   else h += '<div class="grid2 docs">' + list.map((d) => { const rv = !d.intime || (U.reveal && U.reveal[d.id]); return '<button data-a="' + (rv ? 'zoomDoc' : 'reveal') + '" data-id="' + esc(d.id) + '" class="card" style="padding:8px;border:none;text-align:left;display:flex;flex-direction:column;gap:6px"><span style="position:relative;display:block"><img src="' + esc(d.src) + '" alt="' + (rv ? esc(d.label) : '') + '"' + (rv ? '' : ' aria-hidden="true"') + ' style="width:100%;aspect-ratio:3/4;object-fit:cover;border-radius:12px' + (rv ? '' : ';filter:blur(24px)') + '">' + (rv ? '' : '<span style="position:absolute;inset:0;display:flex;flex-direction:column;align-items:center;justify-content:center;background:rgba(20,26,34,.42);border-radius:12px;color:#fff"><b style="font-size:13px">Photo intime</b><span style="font-size:12px">Toucher</span></span>') + '</span><b style="font-size:13px">' + (rv ? esc(d.label) : 'Photo intime') + '</b><span class="xs muted">' + esc(relDay(d.at, now())) + ' · ' + esc(d.by) + '</span></button>'; }).join('') + '</div>';
   h += '</div>' + tabs('documents');
   const z = U.zoomDoc && all.find((d) => d.id === U.zoomDoc);
@@ -4438,9 +4449,14 @@ function vSheet() {
     h += '<div class="h2">Code de la famille</div><div class="small muted">' + esc(s.why || 'Ce changement est protégé par le mode sécurisé.') + '</div><input id="codeIn" class="field" data-f="codeIn" type="password" inputmode="numeric" maxlength="4" autocomplete="off" aria-label="Code à 4 chiffres" style="letter-spacing:10px;font-size:22px" value="' + esc(fv('codeIn')) + '"><button class="btn" data-a="codeOk">Confirmer</button>';
   } else if (s.type === 'setcode') {
     h += '<div class="h2">Choisir un code</div><div class="small muted">4 chiffres, à partager uniquement avec la famille.</div><input id="newCode" class="field" data-f="newCode" inputmode="numeric" maxlength="4" autocomplete="off" aria-label="Nouveau code" style="letter-spacing:10px;font-size:22px" value="' + esc(fv('newCode')) + '"><button class="btn" data-a="setCodeOk">Enregistrer</button>';
+  } else if (s.type === 'docAdd') {
+    h += '<div class="h2">Ajouter un document</div><div class="small muted">Une ordonnance, des résultats… La photo se range dans Documents, visible par la structure et les intervenants.</div>' +
+      (U.docSrc ? '<img src="' + esc(U.docSrc) + '" alt="Aperçu du document" style="width:100%;max-height:40vh;object-fit:contain;border-radius:12px;margin:8px 0">' : '') +
+      '<button class="btn ghost" data-a="camOpen" data-cam="docadd">' + I.camera + (U.docSrc ? 'Reprendre la photo' : 'Prendre en photo') + '</button>' +
+      (U.docSrc ? '<label class="lbl" for="docT">Type de document</label><select id="docT" class="field" data-f="docT"><option value="ordo">Ordonnance</option><option value="resultats">Résultats / compte-rendu</option></select><div class="row" style="margin-top:4px"><button class="btn ghost" style="width:auto;padding:0 18px" data-a="closeSheet">Annuler</button><button class="btn" data-a="docSave">Ajouter</button></div>' : '<div class="row"><button class="btn ghost" data-a="closeSheet">Fermer</button></div>');
   } else if (s.type === 'fiche') {
     const p = P(); const f = (k, l, v, ta) => '<label class="lbl" for="fi_' + k + '">' + l + '</label>' + (ta ? '<textarea id="fi_' + k + '" class="field" data-f="fi_' + k + '">' + esc(fv('fi_' + k, v)) + '</textarea>' : '<input id="fi_' + k + '" class="field" data-f="fi_' + k + '" value="' + esc(fv('fi_' + k, v)) + '">');
-    h += '<div class="h2">Modifier la fiche</div>' + f('antecedents', 'Antécédents / pathologies', p.antecedents || '', 1) + f('allergies', 'Allergies', p.allergies) + f('traitements', 'Traitements', p.traitements, 1) + f('habitudes', 'Habitudes et consignes', p.habitudes || '', 1) +
+    h += '<div class="h2">Modifier la fiche</div><div class="small muted">Les modifications sont partagées : la coordination et les intervenants voient aussitôt la fiche à jour, et inversement.</div>' + f('antecedents', 'Antécédents / pathologies', p.antecedents || '', 1) + f('allergies', 'Allergies', p.allergies) + f('traitements', 'Traitements', p.traitements, 1) + f('habitudes', 'Habitudes et consignes', p.habitudes || '', 1) +
       f('birth', 'Date de naissance', p.birth || '') + f('confiance', 'Personne de confiance', p.confiance.name) + f('confianceLien', 'Son lien avec la personne', p.confiance.lien || '') + f('confianceTel', 'Son téléphone', p.confiance.tel) + f('ordo', 'Fin d’ordonnance (AAAA-MM-JJ)', p.ordoEnd) +
       '<button class="btn" data-a="ficheSave">Enregistrer</button>';
   } else if (s.type === 'editNote') {
@@ -4796,6 +4812,8 @@ const A = {
   trCote(el) { U.form.trCote = U.form.trCote === el.dataset.v ? undefined : el.dataset.v; render(); },
   rmPhoto(el) { const cur = Object.assign({}, U.proPhotos); cur.extra = (cur.extra || []).filter((_, i) => i !== Number(el.dataset.i)); U.proPhotos = cur; render(); },
   reveal(el) { U.reveal = U.reveal || {}; U.reveal[el.dataset.id] = true; render(); },
+  docAdd() { U.docSrc = null; U.sheet = { type: 'docAdd' }; render(); },
+  docSave() { if (!U.docSrc) { toast('Prenez d’abord une photo.'); return; } const type = fv('docT', 'ordo'); const src = U.docSrc; askWho('Ajouter un document', 'Ajouter', (who) => { if (dispatch('addDoc', { id: 'n' + uid(), src, docType: type }, who)) { U.docSrc = null; U.sheet = null; toast('Document ajouté.'); } }); },
   async camOpen(el) {
     const target = el.dataset.cam || 'extra';
     if (navigator.mediaDevices && navigator.mediaDevices.getUserMedia && window.isSecureContext) {
@@ -4814,7 +4832,9 @@ const A = {
     const cv = document.createElement('canvas'); cv.width = Math.round(v.videoWidth * k); cv.height = Math.round(v.videoHeight * k);
     cv.getContext('2d').drawImage(v, 0, 0, cv.width, cv.height);
     let q = 0.75; let d = cv.toDataURL(imgType(), q); while (d.length > 850000 && q > 0.3) { q -= 0.15; d = cv.toDataURL(imgType(), q); }
-    const target = (U.cam || {}).target || 'extra'; const cur = Object.assign({}, U.proPhotos);
+    const target = (U.cam || {}).target || 'extra';
+    if (target === 'docadd') { U.docSrc = d; stopCam(); U.sheet = { type: 'docAdd' }; render(); return; }
+    const cur = Object.assign({}, U.proPhotos);
     if (target === 'extra') cur.extra = (cur.extra || []).concat([d]).slice(0, 3); else cur[target] = d;
     U.proPhotos = cur; stopCam(); render();
   },
