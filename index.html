@@ -24,9 +24,10 @@ input,select,textarea{font-family:inherit;font-size:15px}
 #app{max-width:1100px;margin:0 auto;min-height:100%;background:var(--cream);position:relative}
 .shell{display:flex;flex-direction:column;min-height:100%}
 .side{background:var(--mauve);color:#fff;display:flex;flex-direction:column}
-.hd{display:flex;align-items:center;gap:var(--s2);padding:var(--s3)}
-.hd .logo{width:40px;height:40px;border-radius:12px;background:#fff;display:flex;align-items:center;justify-content:center;flex-shrink:0}
-.hd .k{font-size:var(--t-xs);font-weight:800;color:#D9CEF0}.hd .t{font-size:var(--t-md);font-weight:900;line-height:1.1}
+.hd{display:block;padding:14px 15px 15px;margin:13px 13px 6px;background:linear-gradient(135deg,rgba(255,255,255,.14),rgba(255,255,255,.04));border:1px solid rgba(255,255,255,.14);border-radius:17px}
+.hd .hdtop{display:flex;align-items:center;justify-content:space-between;margin-bottom:11px}
+.hd .logo{width:44px;height:44px;border-radius:13px;background:#fff;display:flex;align-items:center;justify-content:center;flex-shrink:0;box-shadow:0 5px 14px rgba(0,0,0,.2)}
+.hd .k{font-size:10px;font-weight:800;color:#DACFF1;letter-spacing:1.4px;text-transform:uppercase;margin-bottom:2px;white-space:nowrap}.hd .t{font-size:18px;font-weight:900;line-height:1.1;white-space:nowrap;overflow:hidden;text-overflow:ellipsis}
 .navlbl{font-size:10px;font-weight:900;letter-spacing:.14em;text-transform:uppercase;color:#C3B6DE;padding:10px var(--s3) 5px}
 .seg{display:flex;gap:4px;margin:0 var(--s2) 2px;background:rgba(0,0,0,.16);padding:4px;border-radius:13px}
 .seg button{flex:1;background:transparent;color:#EADFF7;font-weight:800;font-size:11.5px;padding:8px 3px;border-radius:9px;display:flex;align-items:center;justify-content:center;gap:4px;white-space:nowrap;overflow:hidden}
@@ -42,7 +43,7 @@ input,select,textarea{font-family:inherit;font-size:15px}
  #app{max-width:none}
  .shell{flex-direction:row}
  .side{width:233px;flex:0 0 233px;min-height:100vh;position:sticky;top:26px;align-self:flex-start}
- .hd{padding:var(--s4) var(--s3) var(--s2)}
+ .hd{margin:16px 16px 6px}
  .seg{margin:0 var(--s3) 2px}
  .tabs{flex-direction:column;padding:4px var(--s3) 0;gap:3px}
  .tabs button{flex:none;min-width:0;text-align:left;background:transparent;color:#E7DEF5;border-radius:0 10px 10px 0;border-left:3px solid transparent;padding-left:11px}
@@ -69,14 +70,23 @@ input,select,textarea{font-family:inherit;font-size:15px}
 .note{position:fixed;left:0;right:0;top:0;background:var(--terra);color:#fff;text-align:center;font-size:12px;font-weight:800;padding:6px;z-index:9}
 .toast{position:fixed;left:50%;bottom:24px;transform:translateX(-50%);background:var(--mauve-d);color:#fff;padding:12px 18px;border-radius:14px;font-weight:800;font-size:14px;box-shadow:0 6px 20px rgba(0,0,0,.25);z-index:30;max-width:92%;text-align:center}
 .qr{width:150px;height:150px;margin:6px auto;border-radius:14px;background:repeating-linear-gradient(0deg,#1F2A37 0 8px,#fff 8px 16px),repeating-linear-gradient(90deg,#1F2A37 0 8px,transparent 8px 16px);background-blend-mode:screen;border:6px solid #fff;box-shadow:var(--shadow)}
+.qrcam{position:relative;width:100%;aspect-ratio:3/4;max-height:46vh;background:#1F2A37;border-radius:16px;overflow:hidden;margin:10px 0;display:flex;align-items:center;justify-content:center}
+.qrcam video{width:100%;height:100%;object-fit:cover}
+.qrframe{position:absolute;inset:16% 16%;border:3px solid rgba(255,255,255,.92);border-radius:16px;box-shadow:0 0 0 2000px rgba(0,0,0,.28)}
+.qrscanline{position:absolute;left:18%;right:18%;height:3px;background:var(--mauve);border-radius:3px;box-shadow:0 0 10px var(--mauve);animation:qrscan 1.5s ease-in-out infinite}
+@keyframes qrscan{0%,100%{top:20%}50%{top:78%}}
 .code{font-family:ui-monospace,Menlo,Consolas,monospace;font-weight:900;letter-spacing:.08em;background:var(--mauve-l);color:var(--mauve-d);border-radius:10px;padding:8px 12px;text-align:center;font-size:18px}
 .sheet{position:fixed;inset:0;background:rgba(31,26,45,.45);display:flex;align-items:flex-end;justify-content:center;z-index:25}
 .sheet .inner{background:var(--cream);width:100%;max-width:520px;border-radius:24px 24px 0 0;padding:20px 18px 26px;display:flex;flex-direction:column;gap:12px;max-height:90%;overflow-y:auto}
 .ov{position:fixed;inset:0;background:var(--cream);z-index:20;display:flex;flex-direction:column;max-width:1100px;margin:0 auto}
 .console{display:grid;grid-template-columns:1fr;gap:12px}
 @media(min-width:760px){.console{grid-template-columns:1.6fr 1fr}}
-.inter{background:#fff;border-radius:16px;box-shadow:var(--shadow);padding:12px;margin-bottom:10px;border:2px dashed transparent}
+.inter{background:#fff;border-radius:14px;box-shadow:var(--shadow);padding:10px 12px;margin-bottom:8px;border:2px dashed transparent}
 .inter.drop{border-color:var(--mauve);background:var(--mauve-l)}
+.inter.selmode{border-color:var(--mauve);cursor:pointer}
+.inter.selmode:hover{background:var(--mauve-l)}
+.ihead{display:flex;gap:10px;align-items:center;cursor:pointer}
+.ichev{flex:0 0 auto;color:var(--muted);font-weight:800;font-size:13px}
 .inter.conge{background:#F1EDF6;border-style:solid;border-color:#E2DAEE}
 .slot{display:flex;flex-wrap:wrap;gap:6px;margin-top:8px;min-height:28px}
 .pchip{background:var(--mauve-l);color:var(--mauve-d);border-radius:12px;padding:6px 10px;font-size:13px;font-weight:800;display:inline-flex;gap:6px;align-items:center}
@@ -96,8 +106,9 @@ label.ck{display:flex;gap:8px;align-items:center;cursor:pointer}label.ck input{w
 .seg3 button{flex:1;min-width:90px;background:var(--mauve-l);color:var(--mauve-d);font-weight:800;font-size:13px;padding:9px 6px;border-radius:10px}
 .seg3 button.on{background:var(--mauve);color:#fff}
 .nd{display:inline-block;width:8px;height:8px;border-radius:50%;background:var(--terra);margin-left:6px;vertical-align:middle}
-.bell{position:relative;background:rgba(255,255,255,.14);color:#fff;width:38px;height:38px;border-radius:12px;display:flex;align-items:center;justify-content:center;font-size:18px;flex:0 0 auto}
-.bell .cnt{position:absolute;top:-5px;right:-5px;background:var(--terra);color:#fff;font-size:10px;font-weight:900;min-width:17px;height:17px;border-radius:9px;display:flex;align-items:center;justify-content:center;padding:0 4px}
+.bell{position:relative;background:rgba(255,255,255,.18);color:#fff;width:40px;height:40px;border-radius:13px;display:flex;align-items:center;justify-content:center;font-size:18px;flex:0 0 auto;transition:background .15s}
+.bell:hover{background:rgba(255,255,255,.28)}
+.bell .cnt{position:absolute;top:-6px;right:-6px;background:var(--terra);color:#fff;font-size:10px;font-weight:900;min-width:18px;height:18px;border-radius:9px;display:flex;align-items:center;justify-content:center;padding:0 4px;box-shadow:0 2px 6px rgba(0,0,0,.25);border:2px solid var(--mauve)}
 </style>
 </head>
 <body>
@@ -179,6 +190,7 @@ var curDate='2026-12-25';           /* date affichée dans Tournées */
 var statDate='2026-12-25';          /* date affichée dans Statistiques */
 var planMonth='2026-12';            /* mois affiché dans Mon planning (intervenant) */
 var tourOnlyAssigned=false;         /* tournées : n'afficher que les intervenants avec passages */
+var tourOpen={},tourAllOpen=false;  /* tournées : lignes dépliées (vue compacte par défaut) */
 var MOIS=['janvier','février','mars','avril','mai','juin','juillet','août','septembre','octobre','novembre','décembre'];
 function shiftMonth(ym,delta){var y=+ym.slice(0,4),m=+ym.slice(5,7)-1+delta;y+=Math.floor(m/12);m=((m%12)+12)%12;return y+'-'+('0'+(m+1)).slice(-2);}
 function daysInMonth(ym){return new Date(+ym.slice(0,4),+ym.slice(5,7),0).getDate();}
@@ -227,6 +239,7 @@ function surn(name){var p=String(name||'').trim().split(' ');return p.length>1?p
 function adrLine(a){return esc(a.adr)+', '+(a.cp?esc(a.cp)+' ':'')+esc(a.ville);}
 function interShort(id){var m=interById(id);return m?surn(m.name):'';}
 function nameKey(name){var p=String(name||'').trim().split(' ');return (p.length>1?p[p.length-1]:p[0]).toLowerCase();} /* tri par nom de famille */
+function patName(name){var p=String(name||'').trim().split(' ');if(p.length<2)return p[0]||'';return p[p.length-1]+' '+p.slice(0,p.length-1).join(' ');} /* « Nom Prénom » pour les patients */
 function strChip(s){return '';}
 function strChip2(s){var c=s==='Les Lilas'?'background:#DCECEF;color:#1C6A72':'background:var(--mauve-l);color:var(--mauve-d)';return '<span class="chip" style="'+c+'">'+esc(s)+'</span>';}
 function myStructures(){var o={};mine().forEach(function(p){o[p.str]=1;});return Object.keys(o);}
@@ -273,7 +286,7 @@ function render(){
  }
  var nN=notifsList().length;
  var h='<div class="shell"><aside class="side">'
-  +'<div class="hd"><div class="logo">'+mark+'</div><div class="grow"><div class="k">AUTOUR PRO</div><div class="t">'+(view==='structure'?'Les Hirondelles':interById(ME).name.split(' ')[0])+'</div></div><button class="bell" onclick="openNotifs()" aria-label="Notifications">🔔'+(nN?'<span class="cnt">'+nN+'</span>':'')+'</button></div>'
+  +'<div class="hd"><div class="hdtop"><div class="logo">'+mark+'</div><button class="bell" onclick="openNotifs()" aria-label="Notifications">🔔'+(nN?'<span class="cnt">'+nN+'</span>':'')+'</button></div><div class="k">AUTOUR PRO</div><div class="t">'+(view==='structure'?'Les Hirondelles':interById(ME).name)+'</div></div>'
   +'<div class="navlbl">Espace</div>'
   +'<div class="seg"><button class="'+(view==='structure'?'on':'')+'" onclick="go(\'structure\')"><span class="sd">◆</span> Coordination</button><button class="'+(view==='intervenant'?'on':'')+'" onclick="go(\'intervenant\')"><span class="sd">●</span> Intervenant</button></div>'
   +'<div class="navlbl">'+(view==='structure'?'Administration':'Mon espace')+'</div>'
@@ -455,10 +468,10 @@ function dlHeuresCsv(){
 /* ---------- Patientèle + création client + liaison famille ---------- */
 function vPats(){
  var list=patients.filter(function(a){return a.str==='Hirondelles';}).sort(function(a,b){return nameKey(a.name).localeCompare(nameKey(b.name));});
- var h='<div class="row" style="flex-wrap:wrap;gap:8px"><div class="h2 grow" style="min-width:0">'+T().pat+' · '+list.length+'</div><button class="btn sm" style="flex:0 0 auto" onclick="addClient()">+ '+T().neuf+'</button></div>';
+ var h='<div class="row" style="flex-wrap:wrap;gap:8px"><div class="h2 grow" style="min-width:0">'+T().pat+' · '+list.length+'</div><button class="btn ghost sm" style="flex:0 0 auto" onclick="openPatelleMap()">🗺️ Carte</button><button class="btn sm" style="flex:0 0 auto" onclick="addClient()">+ '+T().neuf+'</button></div>';
  h+='<input class="fld" placeholder="Rechercher un '+T().s+'…" oninput="filterRows(\'patrow\',this.value)">';
  list.forEach(function(a){var who=passages.filter(function(x){return x.patientId===a.id&&x.to;}).map(function(x){return interById(x.to).name.split(' ')[0];});var uq=who.filter(function(v,i){return who.indexOf(v)===i;});
-  h+='<button class="card row patrow" data-name="'+esc(a.name.toLowerCase())+'" style="width:100%;text-align:left;background:#fff" onclick="openPatInfo(\''+a.id+'\')"><div class="av">'+initials(a.name)+'</div><div class="grow"><div style="font-weight:900">'+esc(a.name)+' <span class="muted small">· '+a.age+' ans</span></div><div class="small muted">'+esc(a.fiche)+'</div>'+(uq.length?'<div style="margin-top:6px;display:flex;gap:4px;flex-wrap:wrap">'+uq.map(function(n){return '<span class="chip m">'+esc(n)+'</span>';}).join('')+'</div>':'')+'</div></button>';});
+  h+='<button class="card row patrow" data-name="'+esc(a.name.toLowerCase())+'" style="width:100%;text-align:left;background:#fff" onclick="openPatInfo(\''+a.id+'\')"><div class="av">'+initials(a.name)+'</div><div class="grow"><div style="font-weight:900">'+esc(patName(a.name))+' <span class="muted small">· '+a.age+' ans</span></div><div class="small muted">'+esc(a.fiche)+'</div>'+(uq.length?'<div style="margin-top:6px;display:flex;gap:4px;flex-wrap:wrap">'+uq.map(function(n){return '<span class="chip m">'+esc(n)+'</span>';}).join('')+'</div>':'')+'</div></button>';});
  return h;
 }
 function filterRows(cls,q){q=(q||'').toLowerCase();document.querySelectorAll('.'+cls).forEach(function(el){el.style.display=(el.getAttribute('data-name')||'').indexOf(q)>=0?'':'none';});}
@@ -523,16 +536,16 @@ function transBlock(a,writeId){
  return h+'</div>';
 }
 function seenTrans(pid,trid){var a=patId(pid);(a.trans||[]).forEach(function(r){if(r.id===trid)r.seen=true;});toast('Transmission marquée comme vue');render();}
-function replyTrans(pid,trid){replyTo={pid:pid,trid:trid};var a=patId(pid);sheet='<div class="sheet" onclick="if(event.target===this)closeSheet()"><div class="inner"><div class="h2">Répondre à la transmission</div><div class="small muted">'+esc(a.name)+' · la réponse s\u2019ajoute au fil du même sujet</div><textarea id="rpx" rows="3" class="fld" placeholder="Votre réponse…"></textarea><button class="btn green" onclick="saveReply()">Envoyer</button><button class="btn ghost" onclick="closeSheet()">Annuler</button></div></div>';render();}
-function saveReply(){var el=document.getElementById('rpx'),v=(el&&el.value||'').trim();if(!v){toast('Écris une réponse.');return;}var a=patId(replyTo.pid);(a.trans||[]).forEach(function(r){if(r.id===replyTo.trid){r.replies=r.replies||[];r.replies.push({by:(view==='structure'?'Coordination':interById(ME).name.split(' ')[0]),at:nowHM(),text:v});}});sheet=null;logAct('a répondu à une transmission ('+a.name+')');toast('Réponse ajoutée au fil');render();}
-function closeTrans(pid,trid){var a=patId(pid);(a.trans||[]).forEach(function(r){if(r.id===trid)r.closed=true;});logAct('a clôturé une transmission ('+a.name+')');toast('Transmission clôturée');render();}
+function replyTrans(pid,trid){replyTo={pid:pid,trid:trid};var a=patId(pid);sheet='<div class="sheet" onclick="if(event.target===this)closeSheet()"><div class="inner"><div class="h2">Répondre à la transmission</div><div class="small muted">'+esc(patName(a.name))+' · la réponse s\u2019ajoute au fil du même sujet</div><textarea id="rpx" rows="3" class="fld" placeholder="Votre réponse…"></textarea><button class="btn green" onclick="saveReply()">Envoyer</button><button class="btn ghost" onclick="closeSheet()">Annuler</button></div></div>';render();}
+function saveReply(){var el=document.getElementById('rpx'),v=(el&&el.value||'').trim();if(!v){toast('Écris une réponse.');return;}var a=patId(replyTo.pid);(a.trans||[]).forEach(function(r){if(r.id===replyTo.trid){r.replies=r.replies||[];r.replies.push({by:(view==='structure'?'Coordination':interById(ME).name.split(' ')[0]),at:nowHM(),text:v});}});sheet=null;logAct('a répondu à une transmission ('+patName(a.name)+')');toast('Réponse ajoutée au fil');render();}
+function closeTrans(pid,trid){var a=patId(pid);(a.trans||[]).forEach(function(r){if(r.id===trid)r.closed=true;});logAct('a clôturé une transmission ('+patName(a.name)+')');toast('Transmission clôturée');render();}
 function reopenTrans(pid,trid){var a=patId(pid);(a.trans||[]).forEach(function(r){if(r.id===trid)r.closed=false;});toast('Transmission rouverte');render();}
 /* Fiche patient (identité, contacts, antécédents, urgences) */
 function openPatFiche(id){transMore=false;navDetail({k:'patfiche',id:id});}
 function call15(){if(confirm('Appeler le 15 (SAMU) ?\nÀ utiliser en cas d\u2019urgence vitale.')) location.href='tel:15';}
 function patientFiche(id){var a=patId(id);var pr=prosOf(id);var maps=mapsUrl(a.adr,a.ville);
  var h=backBtn()
-  +'<div class="h2" style="margin-bottom:2px">'+esc(a.name)+'</div><div class="small muted" style="margin-bottom:10px">'+a.age+' ans · né(e) le '+esc(a.dob)+'</div>'
+  +'<div class="h2" style="margin-bottom:2px">'+esc(patName(a.name))+'</div><div class="small muted" style="margin-bottom:10px">'+a.age+' ans · né(e) le '+esc(a.dob)+'</div>'
   +'<div class="card"><div class="lbl">Coordonnées</div><div style="margin-top:6px">'+esc(a.adr)+'<br>'+(a.cp?esc(a.cp)+' ':'')+esc(a.ville)+'</div><a class="btn ghost sm" style="margin-top:10px;display:inline-block;text-decoration:none" href="'+maps+'" target="_blank" rel="noopener">Itinéraire</a></div>'
   +'<div class="card"><div class="lbl">Repères</div><div style="margin-top:6px;line-height:1.5">'+esc(a.fiche)+'</div></div>'
   +'<div class="card"><div class="lbl">Besoins programmés</div>'+crenList(a)+'</div>'
@@ -550,7 +563,7 @@ function patientFiche(id){var a=patId(id);var pr=prosOf(id);var maps=mapsUrl(a.a
 }
 function clientDetail(id){var a=patId(id);var pr=prosOf(id);
  return backBtn()
-  +'<div class="row" style="margin-bottom:10px"><div class="grow"><div class="h2" style="margin-bottom:2px">'+esc(a.name)+'</div><div class="small muted">'+a.age+' ans · '+esc(a.dob)+' · '+esc(a.adr)+', '+(a.cp?esc(a.cp)+' ':'')+esc(a.ville)+'</div></div><button class="btn ghost sm" onclick="editFiche(\''+a.id+'\')">Modifier</button></div>'
+  +'<div class="row" style="margin-bottom:10px"><div class="grow"><div class="h2" style="margin-bottom:2px">'+esc(patName(a.name))+'</div><div class="small muted">'+a.age+' ans · '+esc(a.dob)+' · '+esc(a.adr)+', '+(a.cp?esc(a.cp)+' ':'')+esc(a.ville)+'</div></div><button class="btn ghost sm" onclick="editFiche(\''+a.id+'\')">Modifier</button></div>'
   +'<div class="card"><div class="lbl">Repères</div><div style="margin-top:6px">'+esc(a.fiche)+'</div><div class="row" style="margin-top:10px;gap:6px"><span class="lbl" style="padding:0">Régime</span>'+regChip(a)+'</div></div>'
   +'<div class="card"><div class="row" style="flex-wrap:wrap;gap:8px"><div class="lbl grow" style="min-width:0">Antécédents / pathologies</div><button class="btn ghost sm" style="width:auto;flex:0 0 auto" onclick="editAnt(\''+a.id+'\')">Modifier</button></div><div style="margin-top:6px;line-height:1.5">'+esc(a.antecedents||'À compléter')+'</div></div>'
   +'<div class="card"><div class="row" style="flex-wrap:wrap;gap:8px"><div class="lbl grow" style="min-width:0">Besoins programmés</div><button class="btn sm" style="width:auto;flex:0 0 auto" onclick="addSlot(\''+a.id+'\')">+ Créneau</button></div><div class="small muted" style="margin:4px 0">Passages récurrents (horaires et jours), sans intervenant : l\u2019affectation se fait dans Tournées</div>'+crenList(a)+'</div>'
@@ -570,13 +583,13 @@ function clientDetail(id){var a=patId(id);var pr=prosOf(id);
 }
 function editFiche(id){var a=patId(id);sheet='<div class="sheet" onclick="if(event.target===this)closeSheet()"><div class="inner"><div class="h2">Modifier la fiche</div><label class="lbl" for="efn">Nom et prénom</label><input id="efn" class="fld" value="'+esc(a.name)+'"><div class="row" style="gap:8px"><div class="grow"><label class="lbl" for="efa">Âge</label><input id="efa" class="fld" type="number" value="'+a.age+'"></div><div class="grow"><label class="lbl" for="efv">Ville</label><input id="efv" class="fld" value="'+esc(a.ville)+'"></div></div><label class="lbl" for="efad">Adresse</label><input id="efad" class="fld" value="'+esc(a.adr)+'"><label class="lbl" for="efcp">Code postal</label><input id="efcp" class="fld" value="'+esc(a.cp||'')+'"><label class="lbl" for="eff">Repères</label><input id="eff" class="fld" value="'+esc(a.fiche)+'"><label class="lbl" for="efr">Régime</label><input id="efr" class="fld" value="'+esc(a.regime||'')+'"><button class="btn" onclick="saveFiche(\''+id+'\')">Enregistrer</button><button class="btn ghost" onclick="closeSheet()">Annuler</button></div></div>';render();}
 function saveFiche(id){var a=patId(id);a.name=(document.getElementById('efn').value||a.name).trim();a.age=+document.getElementById('efa').value||a.age;a.ville=(document.getElementById('efv').value||a.ville).trim();a.adr=(document.getElementById('efad').value||a.adr).trim();a.cp=(document.getElementById('efcp').value||a.cp||'').trim();a.fiche=(document.getElementById('eff').value||a.fiche).trim();a.regime=(document.getElementById('efr').value||'Normal').trim();sheet=null;toast('Fiche mise à jour');render();}
-function inviteFamily(id){var a=patId(id);var c=code();sheet='<div class="sheet" onclick="if(event.target===this)closeSheet()"><div class="inner"><div class="h2">Inviter la famille</div><div class="small muted">Envoie ce code (mail, SMS…) à la famille de '+esc(a.name)+'. Elle crée un compte et accède directement au journal de son proche, en vue famille.</div><div class="qr"></div><div class="code">'+c+'</div><button class="btn ghost" onclick="closeSheet()">Fermer</button></div></div>';render();}
+function inviteFamily(id){var a=patId(id);var c=code();sheet='<div class="sheet" onclick="if(event.target===this)closeSheet()"><div class="inner"><div class="h2">Inviter la famille</div><div class="small muted">Envoie ce code (mail, SMS…) à la famille de '+esc(patName(a.name))+'. Elle crée un compte et accède directement au journal de son proche, en vue famille.</div><div class="qr"></div><div class="code">'+c+'</div><button class="btn ghost" onclick="closeSheet()">Fermer</button></div></div>';render();}
 
 function editEntourage(id){var a=patId(id);var c=a.confiance||{},tu=a.tutelle||{};sheet='<div class="sheet" onclick="if(event.target===this)closeSheet()"><div class="inner"><div class="h2">Entourage</div><div class="lbl" style="margin-top:4px">Personne de confiance</div><label class="lbl" for="ecn">Nom</label><input id="ecn" class="fld" value="'+esc(c.name||'')+'" placeholder="Prénom Nom"><div class="row" style="gap:8px"><div class="grow"><label class="lbl" for="ecl">Lien</label><input id="ecl" class="fld" value="'+esc(c.lien||'')+'" placeholder="sa fille…"></div><div class="grow"><label class="lbl" for="ect">Téléphone</label><input id="ect" class="fld" value="'+esc(c.tel||'')+'" placeholder="06…"></div></div><div class="lbl" style="margin-top:10px">Mesure de protection (tutelle)</div><label class="lbl" for="etn">Nom</label><input id="etn" class="fld" value="'+esc(tu.name||'')+'" placeholder="UDAF…"><label class="lbl" for="ett">Téléphone</label><input id="ett" class="fld" value="'+esc(tu.tel||'')+'" placeholder="02…"><button class="btn" onclick="saveEntourage(\''+id+'\')">Enregistrer</button><button class="btn ghost" onclick="closeSheet()">Annuler</button></div></div>';render();}
 function saveEntourage(id){var a=patId(id);var cn=(document.getElementById('ecn').value||'').trim();a.confiance=cn?{name:cn,lien:(document.getElementById('ecl').value||'').trim(),tel:(document.getElementById('ect').value||'').trim()}:null;var tn=(document.getElementById('etn').value||'').trim();a.tutelle=tn?{name:tn,tel:(document.getElementById('ett').value||'').trim()}:null;sheet=null;logAct('a mis à jour l\u2019entourage de '+a.name);toast('Entourage mis à jour');render();}
-function managePros(id){var a=patId(id);var list=pros.map(function(pr){var on=(pr.pats||[]).indexOf(id)>=0;return '<label class="ck small" style="display:flex;gap:8px;padding:6px 0;border-top:1px solid var(--line)"><input type="checkbox" '+(on?'checked':'')+' onchange="toggleProPat(\''+pr.id+'\',\''+id+'\',this.checked)"> <span><b>'+esc(pr.name)+'</b> <span class="muted">· '+esc(pr.role)+'</span></span></label>';}).join('');sheet='<div class="sheet" onclick="if(event.target===this)closeSheet()"><div class="inner"><div class="h2">Professionnels de '+esc(a.name)+'</div><div class="small muted">Coche les professionnels qui suivent ce '+T().s+'. Ils apparaissent aussi dans « Liaison santé », et inversement.</div><div class="card" style="box-shadow:none">'+(list||'<div class="small muted">Aucun professionnel enregistré.</div>')+'</div><div class="lbl">Ajouter un nouveau professionnel</div><input id="mpn" class="fld" placeholder="Dr Prénom Nom"><div class="row" style="gap:8px"><div class="grow"><input id="mpr" class="fld" placeholder="Rôle (IDE, médecin…)"></div><div class="grow"><input id="mpt" class="fld" placeholder="Téléphone"></div></div><button class="btn ghost" onclick="addProFor(\''+id+'\')">Ajouter et lier</button><button class="btn" onclick="closeSheet()">Terminer</button></div></div>';render();}
+function managePros(id){var a=patId(id);var list=pros.map(function(pr){var on=(pr.pats||[]).indexOf(id)>=0;return '<label class="ck small" style="display:flex;gap:8px;padding:6px 0;border-top:1px solid var(--line)"><input type="checkbox" '+(on?'checked':'')+' onchange="toggleProPat(\''+pr.id+'\',\''+id+'\',this.checked)"> <span><b>'+esc(pr.name)+'</b> <span class="muted">· '+esc(pr.role)+'</span></span></label>';}).join('');sheet='<div class="sheet" onclick="if(event.target===this)closeSheet()"><div class="inner"><div class="h2">Professionnels de '+esc(patName(a.name))+'</div><div class="small muted">Coche les professionnels qui suivent ce '+T().s+'. Ils apparaissent aussi dans « Liaison santé », et inversement.</div><div class="card" style="box-shadow:none">'+(list||'<div class="small muted">Aucun professionnel enregistré.</div>')+'</div><div class="lbl">Ajouter un nouveau professionnel</div><input id="mpn" class="fld" placeholder="Dr Prénom Nom"><div class="row" style="gap:8px"><div class="grow"><input id="mpr" class="fld" placeholder="Rôle (IDE, médecin…)"></div><div class="grow"><input id="mpt" class="fld" placeholder="Téléphone"></div></div><button class="btn ghost" onclick="addProFor(\''+id+'\')">Ajouter et lier</button><button class="btn" onclick="closeSheet()">Terminer</button></div></div>';render();}
 function toggleProPat(prid,pid,on){var pr=pros.filter(function(x){return x.id===prid;})[0];if(!pr)return;pr.pats=pr.pats||[];var i=pr.pats.indexOf(pid);if(on&&i<0)pr.pats.push(pid);if(!on&&i>=0)pr.pats.splice(i,1);managePros(pid);}
-function addProFor(id){var n=(document.getElementById('mpn').value||'').trim();if(!n){toast('Indique un nom.');return;}pros.push({id:uid('ps'),name:n,role:(document.getElementById('mpr').value||'Professionnel de santé').trim(),tel:(document.getElementById('mpt').value||'—').trim(),pats:[id]});logAct('a lié un professionnel à '+patId(id).name);toast('Professionnel ajouté et lié');managePros(id);}
+function addProFor(id){var n=(document.getElementById('mpn').value||'').trim();if(!n){toast('Indique un nom.');return;}pros.push({id:uid('ps'),name:n,role:(document.getElementById('mpr').value||'Professionnel de santé').trim(),tel:(document.getElementById('mpt').value||'—').trim(),pats:[id]});logAct('a lié un professionnel à '+patName(patId(id).name));toast('Professionnel ajouté et lié');managePros(id);}
 /* ---------- Messagerie interne (coordination ↔ intervenant, jamais la famille) ---------- */
 function msgThread(tid){return msgs.filter(function(m){return m.thread===tid;});}
 function vMessages(){ /* côté coordination : liste des intervenants */
@@ -643,7 +656,7 @@ function vImportantes(){
  var h=backBtn()+'<div class="h2" style="margin-bottom:2px">Transmissions importantes</div><div class="small muted" style="margin-bottom:10px">Événements médicaux à lire en priorité — rien n\u2019est masqué à la famille.</div>';
  if(!list.length) h+='<div class="card small muted">Aucune transmission importante en cours.</div>';
  list.forEach(function(it){var a=it.a,r=it.r;
-  h+='<div class="card"'+(!r.seen?' style="background:#FBF2EA"':'')+'><div class="row" style="flex-wrap:wrap;gap:6px"><div class="grow" style="min-width:0"><b>'+esc(a.name)+'</b> <span class="chip" style="background:var(--terra-l);color:var(--admr-tx)">Important</span><div class="xs muted">'+esc(r.by)+' · '+esc(r.at)+'</div></div>'+(r.seen?'<span class="xs" style="color:var(--green);font-weight:800;align-self:center">✓ Vu</span>':'<button class="btn ghost sm" style="flex:0 0 auto" onclick="seenTrans(\''+a.id+'\',\''+r.id+'\')">Marquer vue</button>')+'</div>';
+  h+='<div class="card"'+(!r.seen?' style="background:#FBF2EA"':'')+'><div class="row" style="flex-wrap:wrap;gap:6px"><div class="grow" style="min-width:0"><b>'+esc(patName(a.name))+'</b> <span class="chip" style="background:var(--terra-l);color:var(--admr-tx)">Important</span><div class="xs muted">'+esc(r.by)+' · '+esc(r.at)+'</div></div>'+(r.seen?'<span class="xs" style="color:var(--green);font-weight:800;align-self:center">✓ Vu</span>':'<button class="btn ghost sm" style="flex:0 0 auto" onclick="seenTrans(\''+a.id+'\',\''+r.id+'\')">Marquer vue</button>')+'</div>';
   h+='<div class="small" style="margin-top:6px;line-height:1.4">'+esc(r.text)+'</div>'+(r.photo?'<img src="'+r.photo+'" alt="pièce jointe" style="margin-top:6px;width:72px;height:72px;object-fit:cover;border-radius:10px">':'');
   h+='<div class="row" style="gap:8px;flex-wrap:wrap;margin-top:10px"><button class="btn ghost sm" onclick="openPatInfo(\''+a.id+'\')">Dossier '+T().s+' ›</button><button class="btn ghost sm" onclick="replyTrans(\''+a.id+'\',\''+r.id+'\')">Répondre</button><button class="btn ghost sm" onclick="closeTrans(\''+a.id+'\',\''+r.id+'\')">Clôturer</button></div></div>';
  });
@@ -689,24 +702,24 @@ function vLiaison(){
  var h='<div class="row" style="flex-wrap:wrap;gap:8px"><div class="grow" style="min-width:0"><div class="h2">Liaison santé</div><div class="small muted">Médecins, IDE, pharmacie… rattachés à vos '+T().p+'</div></div><button class="btn sm" style="flex:0 0 auto" onclick="addPro()">+ Professionnel</button></div>';
  var mets={};pros.forEach(function(pr){proMetiers(pr).forEach(function(mm){mets[mm]=1;});});var metList=Object.keys(mets).sort(function(a,b){return a.localeCompare(b);});
  var proOpts='<option value="tous">Tous les professionnels…</option>'+metList.map(function(mm){return '<option value="'+esc(mm)+'"'+(liaisonPro===mm?' selected':'')+'>'+esc(mm)+'</option>';}).join('');
- var patOpts='<option value="tous">Tous les '+T().p+'…</option>'+patients.filter(function(a){return a.str==='Hirondelles';}).slice().sort(function(a,b){return a.name.localeCompare(b.name);}).map(function(a){return '<option value="'+a.id+'"'+(liaisonPat===a.id?' selected':'')+'>'+esc(a.name)+'</option>';}).join('');
+ var patOpts='<option value="tous">Tous les '+T().p+'…</option>'+patients.filter(function(a){return a.str==='Hirondelles';}).slice().sort(function(a,b){return nameKey(a.name).localeCompare(nameKey(b.name));}).map(function(a){return '<option value="'+a.id+'"'+(liaisonPat===a.id?' selected':'')+'>'+esc(patName(a.name))+'</option>';}).join('');
  h+='<div class="row" style="gap:8px;flex-wrap:wrap"><select class="fld grow" onchange="liaisonPro=this.value;render()">'+proOpts+'</select><select class="fld grow" onchange="liaisonPat=this.value;render()">'+patOpts+'</select></div>';
  var list=pros.slice().sort(function(a,b){return proKey(a.name).localeCompare(proKey(b.name));});
  if(liaisonPro!=='tous')list=list.filter(function(pr){return proMetiers(pr).indexOf(liaisonPro)>=0;});
  if(liaisonPat!=='tous')list=list.filter(function(pr){return (pr.pats||[]).indexOf(liaisonPat)>=0;});
  if(!list.length) h+='<div class="card small muted">Aucun professionnel pour ce filtre.</div>';
  list.forEach(function(pr){
-  var chips=(pr.pats||[]).map(function(id){var a=patId(id);if(!a)return '';return '<button class="chip m" onclick="openPatInfo(\''+a.id+'\')" style="cursor:pointer">'+esc(a.name)+'</button>';}).filter(Boolean);
+  var chips=(pr.pats||[]).map(function(id){var a=patId(id);if(!a)return '';return '<button class="chip m" onclick="openPatInfo(\''+a.id+'\')" style="cursor:pointer">'+esc(patName(a.name))+'</button>';}).filter(Boolean);
   var metChips=(pr.metiers||[]).map(function(mm){return '<span class="chip m">'+esc(mm)+'</span>';}).join('');
   h+='<div class="card"><div class="row"><button onclick="editPro(\''+pr.id+'\')" style="background:none;padding:0;text-align:left;flex:1;min-width:0;display:flex;gap:10px;align-items:center"><div class="av">'+initials(pr.name.replace(/^(Dr|M\.|Mme)\s/,''))+'</div><div class="grow" style="min-width:0"><div style="font-weight:900">'+esc(pr.name)+' <span class="muted" style="font-weight:800">›</span></div><div class="small muted">'+esc(pr.role)+'</div></div></button><a class="icon-btn" href="tel:'+telDigits(pr.tel)+'" style="background:var(--mauve);color:#fff;width:40px;height:40px;border-radius:12px;display:flex;align-items:center;justify-content:center;text-decoration:none;flex:0 0 auto" aria-label="Appeler '+esc(pr.name)+'">✆</a></div>'+(metChips?'<div style="margin-top:8px;display:flex;gap:4px;flex-wrap:wrap">'+metChips+'</div>':'')+'<div class="small muted" style="margin-top:8px">'+T().p.charAt(0).toUpperCase()+T().p.slice(1)+' suivis — touchez un nom pour la fiche</div><div style="margin-top:4px;display:flex;gap:4px;flex-wrap:wrap">'+(chips.length?chips.join(''):'<span class="xs muted">Aucun</span>')+'</div></div>';
  });
  h+='<div class="card small muted" style="line-height:1.5">Carnet de liaison — pas un dossier de soins. Touchez un professionnel pour le modifier, ajouter un métier ou gérer ses '+T().p+'. Les liens sont partagés avec les dossiers '+T().p+'.</div>';
  return h;
 }
-function addPro(){var opts=patients.filter(function(a){return a.str==='Hirondelles';}).map(function(a){return '<label class="ck small" style="display:flex;gap:8px;padding:4px 0"><input type="checkbox" value="'+a.id+'" class="prp"> '+esc(a.name)+'</label>';}).join('');sheet='<div class="sheet" onclick="if(event.target===this)closeSheet()"><div class="inner"><div class="h2">Nouveau professionnel</div><label class="lbl" for="prn">Nom</label><input id="prn" class="fld" placeholder="Dr Prénom Nom"><label class="lbl" for="prr">Métier / rôle</label><input id="prr" class="fld" placeholder="Médecin traitant, IDE, kiné…"><label class="lbl" for="prt">Téléphone</label><input id="prt" class="fld" placeholder="02 •• •• •• ••"><div class="lbl" style="margin-top:8px">'+T().p.charAt(0).toUpperCase()+T().p.slice(1)+' suivis</div><div class="card" style="box-shadow:none;max-height:150px;overflow:auto">'+opts+'</div><button class="btn" onclick="savePro()">Ajouter</button><button class="btn ghost" onclick="closeSheet()">Annuler</button></div></div>';render();}
+function addPro(){var opts=patients.filter(function(a){return a.str==='Hirondelles';}).slice().sort(function(a,b){return nameKey(a.name).localeCompare(nameKey(b.name));}).map(function(a){return '<label class="ck small" style="display:flex;gap:8px;padding:4px 0"><input type="checkbox" value="'+a.id+'" class="prp"> '+esc(patName(a.name))+'</label>';}).join('');sheet='<div class="sheet" onclick="if(event.target===this)closeSheet()"><div class="inner"><div class="h2">Nouveau professionnel</div><label class="lbl" for="prn">Nom</label><input id="prn" class="fld" placeholder="Dr Prénom Nom"><label class="lbl" for="prr">Métier / rôle</label><input id="prr" class="fld" placeholder="Médecin traitant, IDE, kiné…"><label class="lbl" for="prt">Téléphone</label><input id="prt" class="fld" placeholder="02 •• •• •• ••"><div class="lbl" style="margin-top:8px">'+T().p.charAt(0).toUpperCase()+T().p.slice(1)+' suivis</div><div class="card" style="box-shadow:none;max-height:150px;overflow:auto">'+opts+'</div><button class="btn" onclick="savePro()">Ajouter</button><button class="btn ghost" onclick="closeSheet()">Annuler</button></div></div>';render();}
 function savePro(){var n=(document.getElementById('prn').value||'').trim();if(!n){toast('Indique un nom.');return;}var pats=[];document.querySelectorAll('.prp:checked').forEach(function(c){pats.push(c.value);});pros.push({id:uid('ps'),name:n,role:(document.getElementById('prr').value||'Professionnel de santé').trim(),tel:(document.getElementById('prt').value||'—').trim(),metiers:[],pats:pats});sheet=null;logAct('a ajouté un professionnel : '+n);toast('Professionnel ajouté : '+n);render();}
 function editPro(id){var pr=pros.filter(function(x){return x.id===id;})[0];if(!pr)return;
- var patCk=patients.filter(function(a){return a.str==='Hirondelles';}).map(function(a){var on=(pr.pats||[]).indexOf(a.id)>=0;return '<label class="ck small" style="display:flex;gap:8px;padding:5px 0;border-top:1px solid var(--line)"><input type="checkbox" '+(on?'checked':'')+' onchange="toggleProE(\''+pr.id+'\',\''+a.id+'\',this.checked)"> '+esc(a.name)+'</label>';}).join('');
+ var patCk=patients.filter(function(a){return a.str==='Hirondelles';}).slice().sort(function(a,b){return nameKey(a.name).localeCompare(nameKey(b.name));}).map(function(a){var on=(pr.pats||[]).indexOf(a.id)>=0;return '<label class="ck small" style="display:flex;gap:8px;padding:5px 0;border-top:1px solid var(--line)"><input type="checkbox" '+(on?'checked':'')+' onchange="toggleProE(\''+pr.id+'\',\''+a.id+'\',this.checked)"> '+esc(patName(a.name))+'</label>';}).join('');
  var mets=(pr.metiers||[]).map(function(mm,i){return '<span class="chip m" style="gap:6px">'+esc(mm)+' <button class="x" onclick="delMetier(\''+pr.id+'\','+i+')" aria-label="Retirer">×</button></span>';}).join('');
  sheet='<div class="sheet" onclick="if(event.target===this)closeSheet()"><div class="inner"><div class="h2">Professionnel</div><label class="lbl" for="epn">Nom</label><input id="epn" class="fld" value="'+esc(pr.name)+'"><label class="lbl" for="epr">Métier principal</label><input id="epr" class="fld" value="'+esc(pr.role)+'"><label class="lbl" for="ept">Téléphone</label><input id="ept" class="fld" value="'+esc(pr.tel)+'"><button class="btn ghost sm" style="margin-top:8px;width:auto" onclick="saveProEdit(\''+pr.id+'\')">Enregistrer les coordonnées</button><div class="lbl" style="margin-top:12px">Autres métiers</div><div style="display:flex;gap:4px;flex-wrap:wrap;margin:6px 0">'+(mets||'<span class="xs muted">Aucun</span>')+'</div><div class="row" style="gap:8px"><input id="epm" class="fld grow" placeholder="Kiné, IDE, ostéo…"><button class="btn ghost sm" style="flex:0 0 auto" onclick="addMetier(\''+pr.id+'\')">+ Métier</button></div><div class="lbl" style="margin-top:12px">'+T().p.charAt(0).toUpperCase()+T().p.slice(1)+' suivis</div><div class="card" style="box-shadow:none;max-height:160px;overflow:auto">'+patCk+'</div><button class="btn" onclick="closeSheet()">Terminer</button></div></div>';render();}
 function saveProEdit(id){var pr=pros.filter(function(x){return x.id===id;})[0];pr.name=(document.getElementById('epn').value||pr.name).trim();pr.role=(document.getElementById('epr').value||pr.role).trim();pr.tel=(document.getElementById('ept').value||pr.tel).trim();toast('Coordonnées mises à jour');editPro(id);}
@@ -715,7 +728,7 @@ function delMetier(id,i){var pr=pros.filter(function(x){return x.id===id;})[0];(
 function toggleProE(prid,pid,on){var pr=pros.filter(function(x){return x.id===prid;})[0];if(!pr)return;pr.pats=pr.pats||[];var i=pr.pats.indexOf(pid);if(on&&i<0)pr.pats.push(pid);if(!on&&i>=0)pr.pats.splice(i,1);editPro(prid);}
 
 /* ---------- Planning : création de créneau + glisser-déposer + dispo inter-structures ---------- */
-function pchip(p){return '<span class="pchip"><button onclick="event.stopPropagation();openPassageEdit(\''+p.id+'\')" style="background:none;border:none;padding:0;font:inherit;color:inherit;cursor:pointer">'+p.time+' '+esc(surn(p.name))+(p.realOut?' ✓':p.realIn?' ⏱':'')+'</button> <button class="x" onclick="event.stopPropagation();unassign(\''+p.id+'\')" aria-label="Retirer">×</button></span>';}
+function pchip(p){return '<span class="pchip"><button onclick="event.stopPropagation();openPassageEdit(\''+p.id+'\')" style="background:none;border:none;padding:0;font:inherit;color:inherit;cursor:pointer">'+p.time+' '+esc(patName(p.name))+(p.realOut?' ✓':p.realIn?' ⏱':'')+'</button> <button class="x" onclick="event.stopPropagation();unassign(\''+p.id+'\')" aria-label="Retirer">×</button></span>';}
 /* Récurrence : un autre jour fait réapparaître les créneaux récurrents « à attribuer » (jamais réaffectés automatiquement) */
 var dayGen={};
 function ensureDay(iso){
@@ -734,10 +747,13 @@ function vConsole(){
  var isToday=curDate===TODAY, nChg=Object.keys(planChanged).length;
  var h='<div class="row" style="flex-wrap:wrap;gap:8px"><div class="grow" style="min-width:0"><div class="h2">Tournées</div><div class="small muted">Crée un besoin, puis glisse-le (ou touche) sur un intervenant.</div></div><button class="btn sm" style="flex:0 0 auto" onclick="addSlot()">+ Créneau</button></div>';
  h+='<div class="card row" style="justify-content:space-between;padding:10px 12px"><button class="btn ghost sm" onclick="curDate=shiftDate(curDate,-1);render()" aria-label="Jour précédent">‹</button><div style="text-align:center"><button onclick="openDatePicker()" style="background:none;font-weight:900;text-transform:capitalize;font-size:15px;color:var(--ink)">📅 '+frLong(curDate)+'</button>'+(isToday?'<div class="xs muted">Aujourd\u2019hui · touche la date pour un calendrier</div>':'<button class="xs" style="background:none;color:var(--mauve);font-weight:800;padding:0" onclick="curDate=TODAY;render()">Revenir à aujourd\u2019hui</button>')+'</div><button class="btn ghost sm" onclick="curDate=shiftDate(curDate,1);render()" aria-label="Jour suivant">›</button></div>';
- h+='<input class="fld" placeholder="Rechercher un intervenant…" oninput="filterRows(\'interrow\',this.value)">';
  var teamSorted=unaTeam().slice().sort(function(a,b){return nameKey(a.name).localeCompare(nameKey(b.name));});
  var withP=teamSorted.filter(function(m){return passages.some(function(x){return x.to===m.id&&x.str==='Hirondelles'&&x.date===curDate;});}).length;
+ var affN=passages.filter(function(x){return x.to&&x.str==='Hirondelles'&&x.date===curDate;}).length;
+ h+='<div class="card row" style="gap:8px;flex-wrap:wrap;padding:9px 12px;align-items:center"><div class="grow small" style="min-width:0"><b>'+teamSorted.length+'</b> intervenants · <b>'+affN+'</b> passage'+(affN>1?'s':'')+' affecté'+(affN>1?'s':'')+' · <b style="color:'+(pool.length?'var(--terra)':'var(--green)')+'">'+pool.length+'</b> à affecter</div><button class="btn ghost sm" style="flex:0 0 auto" onclick="openDayMap()">🗺️ Carte du jour</button><button class="btn ghost sm" style="flex:0 0 auto" onclick="tourAllOpen=!tourAllOpen;tourOpen={};render()">'+(tourAllOpen?'Tout replier':'Tout déplier')+'</button></div>';
+ h+='<input class="fld" placeholder="Rechercher un intervenant…" oninput="filterRows(\'interrow\',this.value)">';
  h+='<label class="ck" style="margin:2px 0 6px"><input type="checkbox" '+(tourOnlyAssigned?'checked':'')+' onclick="tourOnlyAssigned=!tourOnlyAssigned;render()"> N\u2019afficher que les intervenants en tournée ('+withP+'/'+teamSorted.length+')</label>';
+ if(sel){var sp=byId(sel);if(sp)h+='<div class="card" style="background:var(--mauve-l);border:1px dashed var(--mauve);padding:10px 12px"><div class="row" style="gap:8px;align-items:center"><div class="grow small" style="color:var(--mauve-d);font-weight:800;min-width:0">Affecter « '+sp.time+' '+esc(patName(sp.name))+' » → touche un intervenant.</div><button class="btn ghost sm" style="flex:0 0 auto" onclick="poolTap(\''+sel+'\')">Annuler</button></div></div>';}
  h+='<div class="console"><div>';
  teamSorted.forEach(function(m){
   var cg=onLeave(m.id,curDate);
@@ -746,29 +762,36 @@ function vConsole(){
   var mn=0;ps.forEach(function(x){mn+=x.dur;});
   if(cg){
    h+='<div class="inter conge interrow" data-name="'+esc(m.name.toLowerCase())+'"><div class="row"><div class="av" style="background:#E6E1EC;color:#8A8296">'+initials(m.name)+'</div><div class="grow"><div style="font-weight:900;color:#8A8296">'+esc(m.name)+'</div><div class="xs" style="color:var(--admr-tx);font-weight:800">'+leaveLabel(cg)+' · '+fmtFR(cg.from)+'→'+fmtFR(cg.to)+'</div></div><span class="chip busy">indisponible</span></div>';
-   if(ps.length) h+='<div class="slot" style="margin-top:8px">'+ps.map(function(p){return '<span class="pchip" style="opacity:.55">'+p.time+' '+esc(surn(p.name))+' <button class="x" onclick="event.stopPropagation();unassign(\''+p.id+'\')" aria-label="Retirer">×</button></span>';}).join('')+'<div class="xs" style="color:var(--red);font-weight:800;width:100%;margin-top:6px">⚠ '+ps.length+' passage'+(ps.length>1?'s':'')+' à réaffecter — retire-les et glisse-les sur un autre intervenant.</div></div>';
+   if(ps.length) h+='<div class="slot" style="margin-top:8px">'+ps.map(function(p){return '<span class="pchip" style="opacity:.55">'+p.time+' '+esc(patName(p.name))+' <button class="x" onclick="event.stopPropagation();unassign(\''+p.id+'\')" aria-label="Retirer">×</button></span>';}).join('')+'<div class="xs" style="color:var(--red);font-weight:800;width:100%;margin-top:6px">⚠ '+ps.length+' passage'+(ps.length>1?'s':'')+' à réaffecter — retire-les et glisse-les sur un autre intervenant.</div></div>';
    h+='</div>';return;
   }
   var ind=indispoOf(m.id,curDate);
-  h+='<div class="inter interrow" data-name="'+esc(m.name.toLowerCase())+'" data-drop="'+m.id+'" onclick="rowTap(\''+m.id+'\')"><div class="row"><div class="av">'+initials(m.name)+'</div><div class="grow"><div style="font-weight:900">'+esc(m.name)+'</div><div class="xs muted">'+ps.length+' passage'+(ps.length>1?'s':'')+(mn?' · '+durHM(mn)+' de tournée':'')+'</div></div></div>';
-  h+='<div class="slot">'+(ps.length?ps.map(pchip).join(''):'<span class="xs muted">Dépose un créneau ici</span>')+'</div>';
-  if(ind.length) h+='<div class="slot" style="margin-top:4px">'+ind.map(function(x){return '<span class="chip busy" title="Indisponibilité signalée par l\u2019intervenant">indisponible'+(x.time?' '+x.time:'')+'</span>';}).join('')+'</div>';
+  var open=tourAllOpen||tourOpen[m.id];
+  h+='<div class="inter interrow'+(sel?' selmode':'')+'" data-name="'+esc(m.name.toLowerCase())+'" data-drop="'+m.id+'" onclick="tourRowClick(\''+m.id+'\')">';
+  h+='<div class="ihead"><div class="av">'+initials(m.name)+'</div><div class="grow" style="min-width:0"><div style="font-weight:900">'+esc(m.name)+'</div><div class="xs muted" style="white-space:nowrap;overflow:hidden;text-overflow:ellipsis">'+(ps.length?ps.map(function(p){return p.time;}).join(' · ')+(mn?' · '+durHM(mn):''):'Aucun passage')+'</div></div>'+(ind.length?'<span class="chip busy" style="flex:0 0 auto" title="Indisponibilité signalée">indispo</span>':'')+'<span class="chip m" style="flex:0 0 auto">'+ps.length+'</span><span class="ichev">'+(open?'▾':'▸')+'</span></div>';
+  if(open){
+   if(ps.length) h+='<div class="xs muted" style="margin-top:6px">'+durHM(mn)+' d\u2019intervention hors trajets</div>';
+   h+='<div class="slot">'+(ps.length?ps.map(pchip).join(''):'<span class="xs muted">Dépose un créneau ici (ou touche un créneau, puis cette ligne)</span>')+'</div>';
+   if(ind.length) h+='<div class="slot" style="margin-top:4px">'+ind.map(function(x){return '<span class="chip busy" title="Indisponibilité signalée par l\u2019intervenant">indisponible'+(x.time?' '+x.time:'')+'</span>';}).join('')+'</div>';
+   if(ps.length) h+='<button class="btn ghost sm" style="margin-top:8px;width:auto" onclick="event.stopPropagation();openTourMap(\''+m.id+'\')">🗺️ Voir la carte de la tournée</button>';
+  }
   h+='</div>';
  });
  h+='</div><div><div class="lbl" style="margin-bottom:6px">Créneaux à affecter · '+pool.length+'</div>';
- h+=pool.length?pool.map(function(p){return '<div class="pcard '+(sel===p.id?' sel':'')+'" draggable="true" data-drag="'+p.id+'" onclick="poolTap(\''+p.id+'\')"><span class="time">'+p.time+'</span><div class="grow"><div style="font-weight:900">'+esc(p.name)+'</div><div class="xs muted">'+p.dur+' min · '+esc(p.lien)+'</div></div></div>';}).join(''):'<div class="card small muted">Tous les créneaux sont affectés.</div>';
+ h+=pool.length?pool.map(function(p){return '<div class="pcard '+(sel===p.id?' sel':'')+'" draggable="true" data-drag="'+p.id+'" onclick="poolTap(\''+p.id+'\')"><span class="time">'+p.time+'</span><div class="grow"><div style="font-weight:900">'+esc(patName(p.name))+'</div><div class="xs muted">'+p.dur+' min · '+esc(p.lien)+'</div></div></div>';}).join(''):'<div class="card small muted">Tous les créneaux sont affectés.</div>';
  h+='<button class="btn green" style="margin-top:10px" onclick="savePlan()">Enregistrer les tournées</button>';
  if(planSaved&&nChg) h+='<button class="btn terra" style="margin-top:8px" onclick="notifyPlan()">Notifier les intervenants concernés · '+nChg+'</button>';
  h+='</div></div>';
  h+='<div class="card small muted" style="line-height:1.5">Une ligne grisée = intervenant en congé ou arrêt maladie ce jour-là : ses passages sont à réaffecter (jamais automatiquement). « indisponible » = créneau signalé par l\u2019intervenant. Après enregistrement, un bouton permet de notifier les intervenants dont la tournée a changé.</div>';
  return h;
 }
-function addSlot(prePid){var opts=patients.filter(function(a){return a.str==='Hirondelles';}).map(function(a){return '<option value="'+a.id+'"'+(a.id===prePid?' selected':'')+'>'+esc(a.name)+'</option>';}).join('');
+function addSlot(prePid){var opts=patients.filter(function(a){return a.str==='Hirondelles';}).slice().sort(function(a,b){return nameKey(a.name).localeCompare(nameKey(b.name));}).map(function(a){return '<option value="'+a.id+'"'+(a.id===prePid?' selected':'')+'>'+esc(patName(a.name))+'</option>';}).join('');
  var dayCk=[1,2,3,4,5,6,0].map(function(d){return '<label class="ck" style="flex-direction:column;gap:3px;font-size:11px"><input type="checkbox" class="slday" value="'+d+'">'+JSHORT[d]+'</label>';}).join('');
  sheet='<div class="sheet" onclick="if(event.target===this)closeSheet()"><div class="inner"><div class="h2">Nouveau besoin de passage</div><div class="small muted">Un besoin = un horaire + des jours. L\u2019intervenant est affecté ensuite dans Tournées.</div><label class="lbl" for="sp">'+T().s.charAt(0).toUpperCase()+T().s.slice(1)+'</label><select id="sp" class="fld">'+opts+'</select><div class="row" style="gap:8px"><div class="grow"><label class="lbl" for="sh">Horaire</label><input id="sh" class="fld" type="time" value="08:00"></div><div class="grow"><label class="lbl" for="sd">Durée (min)</label><input id="sd" class="fld" type="number" value="45"></div></div><label class="lbl" for="sr">Périodicité</label><select id="sr" class="fld" onchange="document.getElementById(\'sldays\').style.display=this.value===\'days\'?\'flex\':\'none\'"><option value="daily">Tous les jours</option><option value="days">Certains jours</option><option value="weekly">Chaque semaine (ce jour)</option><option value="">Ponctuel</option></select><div id="sldays" class="row" style="gap:6px;margin-top:8px;display:none;justify-content:space-between">'+dayCk+'</div><button class="btn" onclick="saveSlot()">Créer le besoin</button><button class="btn ghost" onclick="closeSheet()">Annuler</button></div></div>';render();}
-function saveSlot(){var pid=document.getElementById('sp').value,t=document.getElementById('sh').value||'08:00',d=+document.getElementById('sd').value||45,rec=document.getElementById('sr').value;var days=null;if(rec==='days'){days=[];document.querySelectorAll('.slday:checked').forEach(function(c){days.push(+c.value);});if(!days.length){toast('Choisis au moins un jour.');return;}}var a=patId(pid);passages.push({id:uid('pg'),patientId:pid,name:a.name,age:a.age,lien:a.fiche,str:a.str,date:curDate,time:t,dur:d,recur:rec,days:days,to:null,fiche:a.fiche,todos:defTodos(a).slice(),state:'todo',rem:0,checked:{},trans:[]});sheet=null;logAct('a programmé un besoin pour '+a.name+' à '+t);toast('Besoin créé pour '+surn(a.name)+' à '+t);render();}
+function saveSlot(){var pid=document.getElementById('sp').value,t=document.getElementById('sh').value||'08:00',d=+document.getElementById('sd').value||45,rec=document.getElementById('sr').value;var days=null;if(rec==='days'){days=[];document.querySelectorAll('.slday:checked').forEach(function(c){days.push(+c.value);});if(!days.length){toast('Choisis au moins un jour.');return;}}var a=patId(pid);passages.push({id:uid('pg'),patientId:pid,name:a.name,age:a.age,lien:a.fiche,str:a.str,date:curDate,time:t,dur:d,recur:rec,days:days,to:null,fiche:a.fiche,todos:defTodos(a).slice(),state:'todo',rem:0,checked:{},trans:[]});sheet=null;logAct('a programmé un besoin pour '+patName(a.name)+' à '+t);toast('Besoin créé pour '+patName(a.name)+' à '+t);render();}
 function poolTap(id){sel=sel===id?null:id;render();}
 function rowTap(mid){if(sel){assign(sel,mid);sel=null;}}
+function tourRowClick(mid){if(sel){assign(sel,mid);sel=null;render();}else{tourOpen[mid]=!tourOpen[mid];render();}}
 function assign(pid,mid){var p=byId(pid);if(p){if(onLeave(mid,curDate)){toast('Intervenant en congé ce jour-là.');return;}if(p.to&&p.to!==mid)planChanged[p.to]=1;p.to=mid;planChanged[mid]=1;planSaved=false;
  var m=interById(mid),a=patId(p.patientId),comp=(m.competences||[]),miss=besoinsOf(a).filter(function(b){return comp.indexOf(b)<0;});
  render();
@@ -783,7 +806,7 @@ function openBadgeFor(id){
  var st=p.realOut?('Terminé · arrivée '+p.realIn+' → fin '+p.realOut):p.realIn?('Arrivée pointée à '+p.realIn):'Pas encore pointé';
  sheet='<div class="sheet" onclick="if(event.target===this)closeSheet()"><div class="inner">'
   +'<div class="h2">Pointer pour '+esc(nom)+'</div>'
-  +'<div class="small muted">'+esc(p.name)+' · '+p.time+' ('+p.dur+' min)</div>'
+  +'<div class="small muted">'+esc(patName(p.name))+' · '+p.time+' ('+p.dur+' min)</div>'
   +'<div class="card" style="box-shadow:none;background:var(--mauve-l);color:var(--mauve-d);font-weight:800">'+st+'</div>'
   +(!p.realIn?'<button class="btn terra" onclick="badgeFor(\''+id+'\',\'in\')">Badger l\u2019arrivée de '+esc(nom)+'</button>':'')
   +(p.realIn&&!p.realOut?'<button class="btn green" onclick="badgeFor(\''+id+'\',\'out\')">Badger la fin pour '+esc(nom)+'</button>':'')
@@ -798,13 +821,13 @@ function openPassageEdit(id){var p=byId(id);var w=p.to?interById(p.to):null;
  var ho='';for(i=0;i<24;i++){v=('0'+i).slice(-2);ho+='<option value="'+v+'"'+(v===hh?' selected':'')+'>'+v+'</option>';}
  var mo='';for(i=0;i<60;i++){v=('0'+i).slice(-2);mo+='<option value="'+v+'"'+(v===mm?' selected':'')+'>'+v+'</option>';}
  var st=p.realOut?('Terminé · '+p.realIn+'→'+p.realOut):p.realIn?('Arrivée badgée à '+p.realIn):'Pas encore badgé';
- sheet='<div class="sheet" onclick="if(event.target===this)closeSheet()"><div class="inner"><div class="h2">'+esc(p.name)+'</div><div class="small muted">'+p.dur+' min'+(w?' · '+esc(surn(w.name)):' · à affecter')+'</div>'
+ sheet='<div class="sheet" onclick="if(event.target===this)closeSheet()"><div class="inner"><div class="h2">'+esc(patName(p.name))+'</div><div class="small muted">'+p.dur+' min'+(w?' · '+esc(surn(w.name)):' · à affecter')+'</div>'
   +'<label class="lbl">Horaire du passage</label><div class="row" style="gap:8px;align-items:center"><select id="pgh" class="fld grow" style="font-size:20px;text-align:center">'+ho+'</select><span style="font-weight:900;font-size:20px">:</span><select id="pgm" class="fld grow" style="font-size:20px;text-align:center">'+mo+'</select></div><button class="btn" onclick="savePassageTime(\''+id+'\')">Enregistrer l\u2019horaire</button>'
   +'<div class="card" style="box-shadow:none;background:var(--mauve-l);color:var(--mauve-d);font-weight:800;text-align:center">'+st+'</div>'
   +(w?((!p.realIn?'<button class="btn terra" onclick="badgeFor(\''+id+'\',\'in\')">Badger l\u2019arrivée pour '+esc(surn(w.name))+'</button>':'')+(p.realIn&&!p.realOut?'<button class="btn green" onclick="badgeFor(\''+id+'\',\'out\')">Badger la fin</button>':''))+'<div class="xs muted" style="line-height:1.4">Correction coordinateur — si l\u2019intervenant n\u2019a pas pu badger lui-même.</div>':'<div class="xs muted">Affecte un intervenant pour pouvoir badger.</div>')
   +'<button class="btn ghost" onclick="unassign(\''+id+'\');closeSheet()">Retirer de la tournée</button><button class="btn ghost" onclick="closeSheet()">Fermer</button></div></div>';
  render();}
-function savePassageTime(id){var p=byId(id);var nt=document.getElementById('pgh').value+':'+document.getElementById('pgm').value;p.time=nt;if(p.to)planChanged[p.to]=1;planSaved=false;sheet=null;logAct('a modifié l\u2019horaire d\u2019un passage ('+p.name+')');toast('Horaire modifié : '+nt);render();}
+function savePassageTime(id){var p=byId(id);var nt=document.getElementById('pgh').value+':'+document.getElementById('pgm').value;p.time=nt;if(p.to)planChanged[p.to]=1;planSaved=false;sheet=null;logAct('a modifié l\u2019horaire d\u2019un passage ('+patName(p.name)+')');toast('Horaire modifié : '+nt);render();}
 function wireDnD(){
  document.querySelectorAll('[data-drag]').forEach(function(el){el.addEventListener('dragstart',function(e){dragId=el.getAttribute('data-drag');try{e.dataTransfer.setData('text',dragId);}catch(x){}});});
  document.querySelectorAll('[data-drop]').forEach(function(el){el.addEventListener('dragover',function(e){e.preventDefault();el.classList.add('drop');});el.addEventListener('dragleave',function(){el.classList.remove('drop');});el.addEventListener('drop',function(e){e.preventDefault();el.classList.remove('drop');if(dragId){assign(dragId,el.getAttribute('data-drop'));dragId=null;}});});
@@ -845,6 +868,7 @@ function vJour(){
  var day=mine(),done=day.filter(function(x){return x.state==='done';}).length;
  var h='<div class="row"><div class="h2 grow">Ma journée</div><span class="chip m">'+done+'/'+day.length+' faits</span></div>';
  h+='<div class="small muted" style="margin-top:-4px"><span style="text-transform:capitalize">'+frLong(TODAY)+'</span> · tes passages de la journée</div>';
+ if(day.length) h+='<button class="btn ghost sm" style="width:auto;margin-top:8px" onclick="openMyTourMap()">🗺️ Voir la carte de ma tournée</button>';
  if(astreinte&&astreinte.who&&TODAY>=astreinte.from&&TODAY<=astreinte.to){var astMe=astreinte.who===ME;h+='<div class="card" style="background:'+(astMe?'var(--terra-l)':'var(--mauve-l)')+';display:flex;align-items:center;gap:10px"><div style="font-size:20px">🔔</div><div class="small" style="font-weight:800;color:'+(astMe?'var(--admr-tx)':'var(--mauve-d)')+'">'+(astMe?'Tu es d\u2019astreinte aujourd\u2019hui':'Astreinte : '+esc(interById(astreinte.who).name.split(' ')[0]))+'</div></div>';}
  if(!day.length) h+='<div class="card small muted">Aucun passage attribué. Le coordinateur planifie depuis les Tournées.</div>';
  var multi=myStructures().length>1;
@@ -855,7 +879,7 @@ function vJour(){
   var retard=(next.state==='todo'&&late>0)?'<div class="xs" style="opacity:.95;margin-top:3px">'+(late<=45?'~'+late+' min de retard — pas de pression, avance à ton rythme.':'En retard sur l\u2019horaire prévu — avance à ton rythme.')+'</div>':'';
   h+='<div class="banner" style="background:var(--mauve);color:#fff;border-radius:16px;padding:12px 14px;display:flex;align-items:center;gap:10px"><button onclick="openPat(\''+next.id+'\')" style="background:none;color:#fff;text-align:left;flex:1;min-width:0;padding:0"><div class="xs" style="opacity:.85;font-weight:800;letter-spacing:.04em">PROCHAIN PASSAGE ›</div><div style="font-weight:900;font-size:16px">'+next.time+' · '+esc(next.name.split(' ')[0])+'</div><div class="xs" style="opacity:.9">'+adrLine(na)+'</div>'+retard+'</button><a class="btn ghost sm" style="background:rgba(255,255,255,.18);color:#fff;text-decoration:none;white-space:nowrap;flex:0 0 auto" href="'+nmaps+'" target="_blank" rel="noopener">Itinéraire</a></div>';}
  day.forEach(function(p){var cls='pass'+(p.state==='done'?' done':'');var a=patId(p.patientId);
-  h+='<div class="'+cls+'"><button onclick="openPat(\''+p.id+'\')" style="background:none;padding:0;width:100%;text-align:left"><div class="row"><span class="time">'+p.time+'</span><div class="grow"><div style="font-weight:900">'+esc(p.name)+' <span class="muted" style="font-weight:800">›</span></div><div class="small muted">'+esc(p.lien)+'</div><div class="xs muted" style="margin-top:2px">'+adrLine(a)+'</div></div>'+(multi?strChip2(p.str):'')+'</div></button>';
+  h+='<div class="'+cls+'"><button onclick="openPat(\''+p.id+'\')" style="background:none;padding:0;width:100%;text-align:left"><div class="row"><span class="time">'+p.time+'</span><div class="grow"><div style="font-weight:900">'+esc(patName(p.name))+' <span class="muted" style="font-weight:800">›</span></div><div class="small muted">'+esc(p.lien)+'</div><div class="xs muted" style="margin-top:2px">'+adrLine(a)+'</div></div>'+(multi?strChip2(p.str):'')+'</div></button>';
   h+='<a class="btn ghost sm" style="margin-top:8px;display:inline-block;text-decoration:none" href="'+mapsUrl(a.adr,a.ville)+'" target="_blank" rel="noopener">Itinéraire</a>';
   if(p.state==='todo'){var bn='<button class="btn terra sm" style="flex:1" onclick="startPass(\''+p.id+'\')">Badger mon arrivée</button>',bq='<button class="btn ghost sm" style="flex:1" onclick="badgeQR(\''+p.id+'\')">Badger par QR code</button>';h+='<div class="row" style="margin-top:8px;gap:8px">'+(cfg.badge==='qr'?'<button class="btn terra sm" style="flex:1" onclick="badgeQR(\''+p.id+'\')">Badger par QR code (domicile)</button>':cfg.badge==='numerique'?bn:bn+bq)+'</div>';}
   else if(p.state==='active') h+='<div style="margin-top:10px;display:flex;align-items:center;gap:12px"><div class="timer" id="tm_'+p.id+'">'+Math.floor(p.rem/60)+':'+('0'+(p.rem%60)).slice(-2)+'</div><div class="xs muted grow" id="stt_'+p.id+'">Arrivée '+p.realIn+' · prévu '+p.dur+' min</div></div><button class="btn green sm" style="margin-top:10px" onclick="endPass(\''+p.id+'\')">Badger la fin</button>';
@@ -866,13 +890,76 @@ function vJour(){
  h+='<div class="card small muted" style="line-height:1.5">Badgeage au choix : bouton <b>ou</b> <b>scan du QR code</b> au domicile. Le minuteur sonne doucement en fin de temps prévu — un repère, pas une pression. Les heures badgées sont les heures réelles. (Démo : compte à rebours accéléré.)</div>';
  return h;
 }
-function badgeQR(id){toast('QR du domicile reconnu ✓');startPass(id);}
+var qrStream=null,qrTimer=null;
+function badgeQR(id){var p=byId(id),a=patId(p.patientId);
+ sheet='<div class="sheet" onclick="if(event.target===this)qrCancel()"><div class="inner"><div class="h2">Scanner le QR du domicile</div><div class="small muted">Vise le QR code affiché chez '+esc(patName(a.name))+' pour badger ton arrivée.</div>'
+  +'<div class="qrcam"><video id="qrvid" autoplay playsinline muted></video><div class="qrframe"></div><div class="qrscanline"></div></div>'
+  +'<div class="xs muted" id="qrhint" style="text-align:center;margin-bottom:8px">📷 Recherche du QR code…</div>'
+  +'<button class="btn ghost" onclick="qrCancel()">Annuler</button></div></div>';
+ render();startQRCam(id);}
+function startQRCam(id){var v=document.getElementById('qrvid');if(!v)return;
+ if(navigator.mediaDevices&&navigator.mediaDevices.getUserMedia){
+  navigator.mediaDevices.getUserMedia({video:{facingMode:{ideal:'environment'}}}).then(function(s){qrStream=s;try{v.srcObject=s;}catch(e){}}).catch(function(){var hh=document.getElementById('qrhint');if(hh)hh.textContent='Caméra non autorisée — scan simulé (démo).';});
+ }else{var hh=document.getElementById('qrhint');if(hh)hh.textContent='Caméra indisponible ici — scan simulé (démo).';}
+ clearTimeout(qrTimer);qrTimer=setTimeout(function(){qrDetected(id);},2200);}
+function stopQRCam(){if(qrStream){try{qrStream.getTracks().forEach(function(t){t.stop();});}catch(e){}qrStream=null;}clearTimeout(qrTimer);qrTimer=null;}
+function qrCancel(){stopQRCam();sheet=null;render();}
+function qrDetected(id){stopQRCam();var p=byId(id);if(!p)return;sheet=null;toast('QR du domicile reconnu ✓');startPass(id);}
+/* ---- Carte des interventions (repères schématiques, pas de géocodage réel) ---- */
+function mapHash(s){var h=5381;s=String(s||'');for(var i=0;i<s.length;i++){h=((h*33)^s.charCodeAt(i))>>>0;}return h;}
+function mapPos(id){var h=mapHash(id);return {x:11+(h%78),y:11+((h>>9)%78)};}
+/* Coordonnées approximatives des communes du secteur (en production : géocodage réel des adresses + fond OpenStreetMap) */
+var COMMLL={'Cherbourg-en-Cotentin':[49.639,-1.616],'Tourlaville':[49.636,-1.566],'Équeurdreville':[49.648,-1.656],'Octeville':[49.625,-1.635],'La Glacerie':[49.606,-1.588],'Querqueville':[49.665,-1.693]};
+var MAPC=[49.637,-1.626]; /* centre du secteur — on zoome sur le local */
+function geoPos(s){var a=s.patientId?patId(s.patientId):null;var ll=a&&COMMLL[a.ville];if(!ll)return mapPos(s.patientId||s.name);
+ var x=50+(ll[1]-MAPC[1])*560, y=39-(ll[0]-MAPC[0])*920; /* écarts amplifiés : géographie conservée, points bien séparés */
+ var h=mapHash((s.patientId||s.name)+'j');var jx=((h%100)/100-0.5)*13, jy=(((h>>7)%100)/100-0.5)*13;
+ return {x:Math.max(7,Math.min(93,x+jx)),y:Math.max(7,Math.min(71,y+jy))};}
+function mapSVG(stops,color,route){
+ var pts=stops.map(function(s,i){var p=geoPos(s);return {x:p.x,y:p.y,i:i+1,s:s};});
+ var inner='<path d="M-2,18 C20,26 34,9 54,21 C71,31 85,19 102,29 L102,39 C85,29 71,41 54,31 C34,19 20,36 -2,28 Z" fill="#CBDFEC"/>';
+ var k;for(k=1;k<5;k++)inner+='<line x1="'+(k*20)+'" y1="0" x2="'+(k*20)+'" y2="78" stroke="#D7DED0" stroke-width="0.7"/>';
+ for(k=1;k<4;k++)inner+='<line x1="0" y1="'+(k*20)+'" x2="100" y2="'+(k*20)+'" stroke="#D7DED0" stroke-width="0.7"/>';
+ if(route&&pts.length>1){inner+='<path d="M'+pts.map(function(p){return p.x+','+p.y;}).join(' L')+'" fill="none" stroke="'+color+'" stroke-width="1.3" stroke-dasharray="2.5 2" opacity=".65" stroke-linecap="round"/>';}
+ pts.forEach(function(p){inner+='<circle cx="'+p.x+'" cy="'+p.y+'" r="4.1" fill="'+color+'" stroke="#fff" stroke-width="1.2"/><text x="'+p.x+'" y="'+(p.y+1.5)+'" text-anchor="middle" font-size="4.6" font-weight="800" fill="#fff" font-family="sans-serif">'+p.i+'</text>';});
+ var wrap='<div class="mapwrap" style="position:relative;margin-top:10px">';
+ wrap+='<svg id="mapsvg" viewBox="0 0 100 78" style="width:100%;height:auto;display:block;border-radius:14px;box-shadow:var(--shadow);background:#E9EFE4;touch-action:none;cursor:grab"><g id="mapz">'+inner+'</g></svg>';
+ wrap+='<div style="position:absolute;top:8px;right:8px;display:flex;flex-direction:column;gap:5px">'
+  +'<button onclick="_mapZoom(1.35)" aria-label="Zoomer" style="width:34px;height:34px;border-radius:9px;background:#fff;box-shadow:var(--shadow);font-size:20px;font-weight:800;color:var(--ink);line-height:1">+</button>'
+  +'<button onclick="_mapZoom(0.74)" aria-label="Dézoomer" style="width:34px;height:34px;border-radius:9px;background:#fff;box-shadow:var(--shadow);font-size:22px;font-weight:800;color:var(--ink);line-height:1">−</button>'
+  +'<button onclick="_mapReset()" aria-label="Tout voir" title="Tout voir" style="width:34px;height:34px;border-radius:9px;background:#fff;box-shadow:var(--shadow);font-size:15px;line-height:1">⤢</button></div>';
+ wrap+='<div class="xs muted" style="position:absolute;left:8px;bottom:7px;background:rgba(255,255,255,.82);padding:2px 7px;border-radius:7px">Molette / pincer pour zoomer · glisser pour déplacer</div>';
+ wrap+='</div>';
+ return wrap;
+}
+function initMapZoom(){var svg=document.getElementById('mapsvg');if(!svg)return;var g=document.getElementById('mapz');var k=1,tx=0,ty=0;
+ function apply(){g.setAttribute('transform','translate('+tx.toFixed(2)+' '+ty.toFixed(2)+') scale('+k.toFixed(3)+')');}
+ function zoomAt(mx,my,f){var nk=Math.max(1,Math.min(7,k*f));tx=mx-(mx-tx)*(nk/k);ty=my-(my-ty)*(nk/k);k=nk;if(k<=1.001){k=1;tx=0;ty=0;}apply();}
+ window._mapZoom=function(f){zoomAt(50,39,f);};
+ window._mapReset=function(){k=1;tx=0;ty=0;apply();};
+ svg.onwheel=function(e){e.preventDefault();var r=svg.getBoundingClientRect();zoomAt((e.clientX-r.left)/r.width*100,(e.clientY-r.top)/r.height*78,e.deltaY<0?1.15:1/1.15);};
+ var drag=false,px,py;
+ svg.onpointerdown=function(e){drag=true;px=e.clientX;py=e.clientY;svg.style.cursor='grabbing';try{svg.setPointerCapture(e.pointerId);}catch(x){}};
+ svg.onpointermove=function(e){if(!drag)return;var r=svg.getBoundingClientRect();tx+=(e.clientX-px)/r.width*100;ty+=(e.clientY-py)/r.height*78;px=e.clientX;py=e.clientY;apply();};
+ svg.onpointerup=function(e){drag=false;svg.style.cursor='grab';};
+ svg.onpointercancel=function(){drag=false;svg.style.cursor='grab';};
+}
+function openMapSheet(stops,title,color,route){color=color||'#6C5A94';if(route===undefined)route=true;
+ if(route)stops=stops.slice().sort(function(a,b){return (a.time||'')<(b.time||'')?-1:1;});else stops=stops.slice();
+ var hint=route?'Vue d\u2019ensemble des passages, dans l\u2019ordre des horaires. Repères indicatifs (démo).':'Tous les '+T().p+' suivis, répartis sur le secteur. Repères indicatifs (démo).';
+ var list=stops.map(function(s,i){var a=s.patientId?patId(s.patientId):null;var adr=a?(esc(a.adr)+', '+(a.cp?esc(a.cp)+' ':'')+esc(a.ville)):'';return '<div class="row small" style="padding:7px 0;border-top:1px solid var(--line);gap:9px;align-items:flex-start"><span style="flex:0 0 auto;width:22px;height:22px;border-radius:11px;background:'+color+';color:#fff;font-weight:800;display:flex;align-items:center;justify-content:center;font-size:12px;margin-top:1px">'+(i+1)+'</span><div class="grow" style="min-width:0"><b>'+(route&&s.time?esc(s.time)+' · ':'')+esc(patName(s.name))+'</b><div class="xs muted">'+adr+'</div></div></div>';}).join('');
+ sheet='<div class="sheet" onclick="if(event.target===this)closeSheet()"><div class="inner"><div class="h2">'+esc(title)+'</div><div class="small muted">'+hint+'</div>'+(stops.length?mapSVG(stops,color,route)+'<div style="margin-top:6px">'+list+'</div>':'<div class="card small muted" style="margin-top:8px">Aucun point à afficher.</div>')+'<button class="btn ghost" style="margin-top:12px" onclick="closeSheet()">Fermer</button></div></div>';render();if(stops.length)setTimeout(initMapZoom,0);
+}
+function openPatelleMap(){var ps=patients.filter(function(a){return a.str==='Hirondelles';}).slice().sort(function(a,b){return nameKey(a.name).localeCompare(nameKey(b.name));}).map(function(a){return {patientId:a.id,name:a.name,time:''};});openMapSheet(ps,'Carte de la patientèle','#6C5A94',false);}
+function openTourMap(mid){var m=interById(mid);var ps=passages.filter(function(x){return x.to===mid&&x.str==='Hirondelles'&&x.date===curDate;});openMapSheet(ps,'Carte — tournée de '+surn(m.name),'#6C5A94');}
+function openDayMap(){var ps=passages.filter(function(x){return x.to&&x.str==='Hirondelles'&&x.date===curDate;});openMapSheet(ps,'Carte des interventions du jour','#6C5A94');}
+function openMyTourMap(){var ps=passages.filter(function(x){return x.to===ME&&x.str==='Hirondelles'&&x.date===TODAY;});openMapSheet(ps,'Carte de ma tournée','#B8683E');}
 function vMesPats(){
  var seen={},list=[];passages.filter(function(x){return x.to===ME;}).forEach(function(p){if(!seen[p.patientId]){seen[p.patientId]=1;list.push(p);}});
  list.sort(function(a,b){return nameKey(a.name).localeCompare(nameKey(b.name));});
  var h='<div class="h2">'+T().mes+' · '+list.length+'</div><div class="small muted" style="margin-top:-4px">Les '+T().p+' qui me sont attribués</div>';
  var multi=myStructures().length>1;
- list.forEach(function(a){var pt=patId(a.patientId);h+='<button class="card row" style="width:100%;text-align:left;background:#fff" onclick="openPatFiche(\''+a.patientId+'\')"><div class="av">'+initials(a.name)+'</div><div class="grow"><div style="font-weight:900">'+esc(a.name)+' <span class="muted" style="font-weight:800">›</span></div><div class="small muted">'+esc(a.fiche)+'</div></div>'+(multi?strChip2(pt.str):'')+'</button>';});
+ list.forEach(function(a){var pt=patId(a.patientId);h+='<button class="card row" style="width:100%;text-align:left;background:#fff" onclick="openPatFiche(\''+a.patientId+'\')"><div class="av">'+initials(a.name)+'</div><div class="grow"><div style="font-weight:900">'+esc(patName(a.name))+' <span class="muted" style="font-weight:800">›</span></div><div class="small muted">'+esc(a.fiche)+'</div></div>'+(multi?strChip2(pt.str):'')+'</button>';});
  h+='<div class="card small muted" style="line-height:1.5">Je ne vois que mes '+T().p+' attribués. Retirés demain, ils disparaissent ; ré-attribués, ils reviennent.</div>';
  return h;
 }
@@ -931,7 +1018,7 @@ function dossierDetail(id){
  var tl=p.todos.map(function(t,i){var c=p.checked[i];return '<button onclick="toggleTodo(\''+id+'\','+i+')" style="background:none;padding:9px 0;width:100%;text-align:left;border-top:1px solid var(--line);display:flex;gap:10px;align-items:center"><span style="width:22px;height:22px;border-radius:7px;border:2px solid '+(c?'var(--green)':'var(--mauve)')+';background:'+(c?'var(--green)':'#fff')+';color:#fff;display:flex;align-items:center;justify-content:center;flex-shrink:0;font-weight:900;font-size:13px">'+(c?'✓':'')+'</span><span style="'+(c?'text-decoration:line-through;color:var(--muted)':'font-weight:700')+'">'+esc(t)+'</span></button>';}).join('');
  var doneN=p.todos.filter(function(_,i){return p.checked[i];}).length;
  return backBtn()
-  +'<div class="row" style="margin-bottom:10px"><div class="grow"><div class="h2" style="margin-bottom:2px">'+esc(p.name)+(p.state==='active'?' <span class="chip m">en cours</span>':'')+'</div><div class="small muted">'+p.time+' · '+p.dur+' min · '+a.age+' ans</div></div><button class="btn ghost sm" onclick="openPatFiche(\''+p.patientId+'\')">Fiche '+T().s+'</button></div>'
+  +'<div class="row" style="margin-bottom:10px"><div class="grow"><div class="h2" style="margin-bottom:2px">'+esc(patName(p.name))+(p.state==='active'?' <span class="chip m">en cours</span>':'')+'</div><div class="small muted">'+p.time+' · '+p.dur+' min · '+a.age+' ans</div></div><button class="btn ghost sm" onclick="openPatFiche(\''+p.patientId+'\')">Fiche '+T().s+'</button></div>'
   +'<div class="card"><div class="row"><div class="lbl grow">Interventions à faire</div><span class="chip m">'+doneN+'/'+p.todos.length+'</span></div>'+tl+'<div class="row" style="margin-top:10px;gap:6px"><input id="ac_'+id+'" class="fld" style="min-width:0" placeholder="Ajouter une action…"><button class="btn sm" style="flex:0 0 auto" onclick="addAction(\''+id+'\')">Ajouter</button></div></div>'
   +dayTasksBlock(a)
   +'<div class="card"><div class="lbl">Repères</div><div style="margin-top:6px">'+esc(a.fiche)+'</div><div class="row" style="margin-top:10px;gap:6px"><span class="lbl" style="padding:0">Régime</span>'+regChip(a)+'</div></div>'
@@ -942,9 +1029,9 @@ function dossierDetail(id){
 }
 function toggleTodo(id,i){var p=byId(id);p.checked[i]=!p.checked[i];render();}
 function addAction(id){var p=byId(id),el=document.getElementById('ac_'+id),v=(el&&el.value||'').trim();if(!v)return;p.todos.push(v);p.checked[p.todos.length-1]=true;render();}
-function openTransBubble(id){var p=byId(id),a=patId(p.patientId);sheet='<div class="sheet" onclick="if(event.target===this)closeSheet()"><div class="inner"><div class="h2">Nouvelle transmission</div><div class="small muted">'+esc(a.name)+' · pour la prochaine intervenante, la structure et la famille</div><textarea id="trx" rows="4" class="fld" placeholder="Écrire une transmission…"></textarea><label class="ck small" style="margin-top:6px"><input type="checkbox" id="tsx"> <span><b>Information importante</b> (événement médical : chute, plaie, douleur, désaturation…) — remonte en priorité et demande un accusé de lecture « Vu ».</span></label><label class="lbl" for="trp" style="margin-top:6px">Photo (plaie, ordonnance…)</label><input type="file" accept="image/*" capture="environment" id="trp" class="fld"><button class="btn green" onclick="publishTrans(\''+id+'\')">Publier</button><button class="btn ghost" onclick="closeSheet()">Annuler</button></div></div>';render();}
+function openTransBubble(id){var p=byId(id),a=patId(p.patientId);sheet='<div class="sheet" onclick="if(event.target===this)closeSheet()"><div class="inner"><div class="h2">Nouvelle transmission</div><div class="small muted">'+esc(patName(a.name))+' · pour la prochaine intervenante, la structure et la famille</div><textarea id="trx" rows="4" class="fld" placeholder="Écrire une transmission…"></textarea><label class="ck small" style="margin-top:6px"><input type="checkbox" id="tsx"> <span><b>Information importante</b> (événement médical : chute, plaie, douleur, désaturation…) — remonte en priorité et demande un accusé de lecture « Vu ».</span></label><label class="lbl" for="trp" style="margin-top:6px">Photo (plaie, ordonnance…)</label><input type="file" accept="image/*" capture="environment" id="trp" class="fld"><button class="btn green" onclick="publishTrans(\''+id+'\')">Publier</button><button class="btn ghost" onclick="closeSheet()">Annuler</button></div></div>';render();}
 function publishTrans(id){var p=byId(id),a=patId(p.patientId),el=document.getElementById('trx'),v=(el&&el.value||'').trim();if(!v){toast('Écris la transmission.');return;}var s=document.getElementById('tsx'),f=document.getElementById('trp'),file=f&&f.files&&f.files[0];var sens=!!(s&&s.checked);
- function done(photo){a.trans=a.trans||[];a.trans.unshift({id:uid('tr'),by:(view==='structure'?'Coordination':interById(ME).name.split(' ')[0]),at:'Aujourd\u2019hui '+nowHM(),text:v,sensible:sens,seen:false,photo:photo||null,replies:[],closed:false});sheet=null;logAct('a écrit une transmission ('+a.name+')');toast('Transmission publiée');render();}
+ function done(photo){a.trans=a.trans||[];a.trans.unshift({id:uid('tr'),by:(view==='structure'?'Coordination':interById(ME).name.split(' ')[0]),at:'Aujourd\u2019hui '+nowHM(),text:v,sensible:sens,seen:false,photo:photo||null,replies:[],closed:false});sheet=null;logAct('a écrit une transmission ('+patName(a.name)+')');toast('Transmission publiée');render();}
  if(file){var fr=new FileReader();fr.onload=function(){done(fr.result);};fr.onerror=function(){done(null);};fr.readAsDataURL(file);}else done(null);}
 
 render();
