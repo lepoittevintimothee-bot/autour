@@ -2844,7 +2844,7 @@ function seedProche(kind, today) {
       checks: { [K(-1)]: { matin: { by: 'Paul', role: 'Proche', at: T(-1, 8, 40) }, soir: { by: 'Paul', role: 'Proche', at: T(-1, 20, 15) } } },
       events: [{ id: uid(), date: K(0), time: '15:00', title: 'Partie de cartes au club', place: 'Club des aînés', type: 'famille', who: { name: 'Paul', role: 'Proche' } }],
       tasks: [], notes: [{ id: uid(), at: T(-1, 18, 0), by: 'Paul', role: 'Proche', kind: 'note', text: 'Il a gagné à la belote, très fier !', thanks: 1 }],
-      members: [], pros: [{ name: 'Nadia', role: 'Auxiliaire de vie' }], paused: null, closed: false
+      members: [], pros: [{ name: 'Nadia', role: 'Auxiliaire de vie' }], paused: null, closed: false, managed: true, managedBy: 'Les Hirondelles'
     };
   }
   const checks = {};
@@ -2905,7 +2905,7 @@ function seedProche(kind, today) {
       { name: 'Marc', lien: 'Gendre', status: 'attente' }
     ],
     pros: [{ name: 'Léa', role: 'Infirmier·e' }, { name: 'Nadia', role: 'Auxiliaire de vie' }, { name: 'Julien', role: 'Kinésithérapeute' }],
-    paused: null, closed: false
+    paused: null, closed: false, managed: false
   };
 }
 
@@ -3011,7 +3011,7 @@ function eventsBetween(p, fromKey, toKey) {
 function reminders(p) {
   const out = []; const n = now(); const k = dkey(n);
   if (!S.setup.remind || p.paused || p.closed) return out;
-  if (S.setup.remMeds) {
+  if (S.setup.remMeds && !p.managed) {
     for (const pr of prisesOf(p)) {
       const due = new Date(n); due.setHours(pr.h, 0, 0, 0); due.setMinutes(S.setup.delay);
       const done = p.checks[k] && p.checks[k][pr.id];
@@ -3670,10 +3670,15 @@ function vAccueil() {
     (ordoLeft == null ? '<span class="xs muted">Fin d’ordonnance à renseigner</span>' : ordoLeft <= 7 ? '<span class="tag warm">Ordonnance : fin dans ' + Math.max(0, ordoLeft) + ' j</span>' : '<span class="xs muted">Ordonnance jusqu’au ' + parseKey(p.ordoEnd).getDate() + '/' + pad(parseKey(p.ordoEnd).getMonth() + 1) + '</span>') + '</div><div class="grid2">';
   for (const pr of prisesOf(p)) {
     const c = p.checks[k] && p.checks[k][pr.id];
-    h += c ? '<div class="check on" style="cursor:default"><span class="box on"></span><span><span style="display:block">' + pr.label + '</span><span class="xs" style="font-weight:700">' + esc(c.by) + ' · ' + fmtHM(c.at) + '</span></span></div>'
-      : '<button class="check" data-a="checkPrise" data-id="' + pr.id + '"' + (p.closed ? ' disabled' : '') + '><span class="box"></span><span><span style="display:block">' + pr.label + '</span><span class="xs muted" style="font-weight:700">À cocher</span></span></button>';
+    if (p.managed) {
+      h += c ? '<div class="check on" style="cursor:default"><span class="box on"></span><span><span style="display:block">' + pr.label + '</span><span class="xs" style="font-weight:700">' + esc(c.by) + ' · ' + fmtHM(c.at) + '</span></span></div>'
+        : '<div class="check" style="cursor:default;opacity:.85"><span class="box"></span><span><span style="display:block">' + pr.label + '</span><span class="xs muted" style="font-weight:700">Suivi par l’intervenant</span></span></div>';
+    } else {
+      h += c ? '<div class="check on" style="cursor:default"><span class="box on"></span><span><span style="display:block">' + pr.label + '</span><span class="xs" style="font-weight:700">' + esc(c.by) + ' · ' + fmtHM(c.at) + '</span></span></div>'
+        : '<button class="check" data-a="checkPrise" data-id="' + pr.id + '"' + (p.closed ? ' disabled' : '') + '><span class="box"></span><span><span style="display:block">' + pr.label + '</span><span class="xs muted" style="font-weight:700">À cocher</span></span></button>';
+    }
   }
-  h += '</div><div class="xs muted">Une case par moment de la journée, pas une par médicament.</div></div>';
+  h += '</div><div class="xs muted">' + (p.managed ? 'Traitements suivis par la structure : les intervenants les cochent lors de leurs passages, vous les voyez ici.' : 'Une case par moment de la journée, pas une par médicament.') + '</div></div>';
   h += '<div class="row" style="justify-content:space-between;margin-top:2px"><span class="h3">Tâches à faire</span><button class="btn sm ghost" data-a="newTask">' + I.plus + 'Tâche</button></div>';
   const tasks = p.tasks.slice().sort((a, b) => (a.done ? 1 : 0) - (b.done ? 1 : 0));
   for (const t of tasks) {
@@ -3702,7 +3707,7 @@ function evRow(e, n, today) {
 function switcherMenu() {
   if (!U.switcher) return '';
   const items = Object.values(S.proches).map((p) => {
-    const k = dkey(now()); const pending = prisesOf(p).filter((pr) => !(p.checks[k] && p.checks[k][pr.id]) && now().getHours() >= pr.h).length;
+    const k = dkey(now()); const pending = p.managed ? 0 : prisesOf(p).filter((pr) => !(p.checks[k] && p.checks[k][pr.id]) && now().getHours() >= pr.h).length;
     return '<button data-a="pickProche" data-id="' + p.id + '" style="height:58px;border-radius:16px;border:none;background:' + (p.id === S.current ? '#E3ECF5' : '#fff') + ';display:flex;align-items:center;gap:10px;padding:0 10px;text-align:left;width:100%">' +
       '<span class="avatar" style="background:#F6D9C6;color:#A4512B">' + esc(initial(p.label.replace(/^(Mamie|Papi) /, ''))) + '</span><span style="flex:1"><b style="display:block;font-size:15px">' + esc(p.label) + '</b>' +
       (pending ? '<span class="xs" style="color:#A4512B;font-weight:700">' + pending + ' case' + (pending > 1 ? 's' : '') + ' à cocher</span>' : '<span class="xs muted">' + (p.closed ? 'Carnet clôturé' : p.paused ? 'En pause' : 'À jour') + '</span>') + '</span></button>';
