@@ -1,0 +1,78 @@
+<!DOCTYPE html>
+<html lang="fr">
+<head>
+<meta charset="utf-8">
+<meta name="viewport" content="width=device-width, initial-scale=1">
+<title>Autour — Politique de confidentialité</title>
+<style>
+  body { font-family: system-ui, -apple-system, "Segoe UI", sans-serif; background:#FBF7F1; color:#1f2a36; margin:0; line-height:1.6; }
+  main { max-width: 760px; margin: 0 auto; padding: 32px 20px 64px; }
+  h1 { color:#2F5D8A; font-size: 1.8rem; margin-bottom: .2em; }
+  h2 { color:#2F5D8A; font-size: 1.15rem; margin-top: 1.8em; }
+  .maj { color:#5b6b7a; margin-top:0; }
+  .note { background:#fff; border-left: 4px solid #E8956B; padding: 12px 16px; border-radius: 8px; }
+  li { margin: .3em 0; }
+</style>
+</head>
+<body>
+<main>
+<h1>Politique de confidentialité d'Autour</h1>
+<p class="maj">Dernière mise à jour : 2 décembre 2026</p>
+
+<p class="note"><strong>Version de test.</strong> Autour est actuellement en phase de test. Il ne doit contenir que des données fictives. N'y saisissez pas d'informations réelles sur une personne aidée tant que le service n'est pas hébergé chez un hébergeur certifié HDS (Hébergeur de Données de Santé).</p>
+
+<h2>1. Qui sommes-nous</h2>
+<p>Autour est un carnet partagé qui aide une famille et les intervenants (infirmier·e, aide à domicile, médecin) à s'organiser autour d'un proche. Ce n'est pas un logiciel de soins ni un dispositif médical.</p>
+<p>Responsable du traitement : Timothée [NOM], Cherbourg-en-Cotentin, France. Contact : [ADRESSE E-MAIL DE CONTACT].</p>
+
+<h2>2. Données collectées</h2>
+<ul>
+  <li><strong>Compte</strong> : prénom ou nom affiché, rôle (proche, infirmier·e, aide…), adresse e-mail si vous l'indiquez pour recevoir un lien de connexion.</li>
+  <li><strong>Contenu du carnet</strong> : fiche de la personne aidée, contacts, agenda, tâches, transmissions, coches de prise des traitements, photos et notes vocales que vous ajoutez.</li>
+  <li><strong>Données techniques</strong> : jeton d'appareil (stocké sous forme d'empreinte), journal des actions dans le carnet, adresse IP temporaire pour la protection contre les abus.</li>
+  <li><strong>Notifications</strong> : si vous les acceptez, un identifiant d'abonnement aux notifications de votre appareil, votre fuseau horaire et votre choix d'heures calmes.</li>
+  <li><strong>Clé de secours</strong> : un coffre chiffré contenant les clés de vos carnets. Votre clé de secours elle-même n'est jamais envoyée : nous ne pouvons pas ouvrir ce coffre.</li>
+</ul>
+<p>Autour ne collecte ni la localisation, ni les contacts du téléphone, ni d'identifiant publicitaire. Il n'y a ni publicité ni outil de mesure d'audience tiers.</p>
+
+<h2>3. Pourquoi</h2>
+<p>Ces données servent uniquement à faire fonctionner le carnet : partager les informations entre les membres invités, envoyer les rappels, et permettre aux professionnels autorisés de déposer une transmission. Elles ne sont ni vendues, ni louées, ni utilisées à des fins publicitaires.</p>
+
+<h2>4. Autorisations de l'appli</h2>
+<ul>
+  <li><strong>Notifications</strong> : rappels de traitements et de rendez-vous, nouvelles transmissions et transmissions urgentes, même quand l'appli est fermée.</li>
+  <li><strong>Alarmes exactes</strong> : déclencher les rappels à l'heure prévue.</li>
+  <li><strong>Micro</strong> : uniquement quand vous enregistrez une note vocale.</li>
+  <li><strong>Appareil photo / photos</strong> : uniquement quand vous joignez une photo (ordonnance, résultats…).</li>
+</ul>
+
+<h2>5. Partage</h2>
+<p>Le contenu d'un carnet n'est visible que par ses membres et par les professionnels qui disposent du QR code d'accès de ce carnet. Aucune donnée n'est transmise à un tiers, sauf obligation légale.</p>
+<p><strong>Notifications.</strong> Pour vous prévenir quand l'appli est fermée, nous passons par le service de notifications de votre appareil : Firebase Cloud Messaging (Google) sur Android, et le service de votre navigateur (Google, Mozilla ou Apple) sur la version web. Ces services reçoivent uniquement un identifiant d'appareil et un message générique (« Nouvelle transmission », « Transmission urgente », « Nouveau rendez-vous »), <strong>sans aucune information sur la personne aidée</strong>. Ces prestataires peuvent traiter ces données hors de l'Union européenne, dans le cadre du Data Privacy Framework UE–États-Unis. Vous pouvez refuser ou couper les notifications à tout moment dans les réglages du téléphone.</p>
+
+<h2>6. Sécurité : chiffrement de bout en bout</h2>
+<p>Le contenu d'un carnet (fiche, agenda, transmissions, photos, notes vocales) est <strong>chiffré sur votre téléphone</strong> avant d'être envoyé, avec une clé propre à chaque carnet (AES-256). Cette clé ne circule que dans les liens d'invitation et de connexion, dans une partie que le navigateur n'envoie jamais au serveur. <strong>Ni l'hébergeur, ni l'éditeur d'Autour ne peuvent lire un carnet</strong> sans y avoir été invités.</p>
+<p>Les intervenants qui utilisent le QR code chiffrent leurs transmissions pour le carnet : ils peuvent écrire, mais ne peuvent pas relire l'historique.</p>
+<p>Le serveur ne connaît que ce qui lui est nécessaire : prénom et rôle des comptes, appartenance aux carnets, date de chaque envoi, et un journal des accès (qui a ouvert ou modifié un carnet, et quand, sans le contenu). Les échanges passent obligatoirement en HTTPS (le serveur refuse le reste). L'appli ne charge aucune ressource externe (pas de police en ligne, pas de traceur). Le serveur est situé dans l'Union européenne ; il sera hébergé chez un hébergeur certifié HDS avant toute donnée réelle.</p>
+<p><strong>Clé de secours.</strong> À l'inscription, l'appli vous donne une clé de secours de 24 caractères, à noter sur papier. Si vous perdez tous vos appareils, elle seule permet de retrouver vos carnets : l'éditeur ne peut pas le faire à votre place. Chaque récupération est inscrite dans le journal des accès du carnet.</p>
+
+<h2>7. Durées de conservation</h2>
+<ul>
+  <li>Carnet : tant qu'il est utilisé. Un carnet sans aucune activité pendant 3 ans est effacé automatiquement. Son organisateur peut le supprimer définitivement à tout moment.</li>
+  <li>Compte : effacé après 3 ans sans connexion, ou immédiatement à votre demande.</li>
+  <li>Journal des accès : 1 an.</li>
+  <li>Invitations non utilisées : 14 jours ; liens de connexion : 15 minutes.</li>
+  <li>Les transmissions ne peuvent être corrigées que par leur auteur pendant 10 minutes ; ensuite elles sont figées, pour la fiabilité du suivi.</li>
+</ul>
+
+<h2>8. Vos droits</h2>
+<p>Vous pouvez à tout moment accéder à vos données et les exporter (Réglages › Exporter), les rectifier dans la fiche, retirer l'accord d'utilisation, supprimer votre compte (Réglages › Mon appareil) ou supprimer un carnet. Le traitement des données de santé repose sur l'accord explicite de la personne aidée ou de son représentant (article 9 du RGPD), recueilli dans l'appli et retirable à tout moment. Pour toute demande : [ADRESSE E-MAIL DE CONTACT]. Vous pouvez aussi saisir la CNIL (cnil.fr).</p>
+
+<h2>9. Mineurs</h2>
+<p>Autour s'adresse aux adultes. Il n'est pas destiné aux enfants.</p>
+
+<h2>10. Modifications</h2>
+<p>Cette page peut évoluer, en particulier lors du passage chez un hébergeur HDS. La date de mise à jour figure en haut de la page.</p>
+</main>
+</body>
+</html>
