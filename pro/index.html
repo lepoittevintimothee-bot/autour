@@ -15,6 +15,11 @@
   --green:#2E6B4A; --green-l:#E2F1E8; --red:#C2413B; --shadow:0 1px 3px rgba(31,42,55,.08);
   --s1:8px; --s2:13px; --s3:21px; --s4:34px; --s5:55px;         /* espacements Fibonacci */
   --t-xs:13px; --t-sm:16px; --t-md:21px; --t-lg:34px;           /* typo Fibonacci */
+  --mo-fast:140ms;                     /* retour tactile instantané (appui) */
+  --mo-in:240ms; --mo-base:240ms;      /* entrées & transitions — dans la plage 200–300 ms */
+  --mo-out:170ms;                      /* sorties : plus rapides que les entrées */
+  --mo-ease:cubic-bezier(.2,.7,.3,1);  /* ease-out : aucune courbe linéaire */
+  --mo-ease-io:cubic-bezier(.65,0,.35,1);
 }
 *{box-sizing:border-box}
 html,body{margin:0;height:100%;background:#E7E2EC}
@@ -34,8 +39,11 @@ input,select,textarea{font-family:inherit;font-size:15px}
 .seg button.on{background:var(--cream);color:var(--mauve-d);box-shadow:var(--shadow)}
 .seg .sd{font-size:8px;opacity:.7}
 .tabs{display:flex;gap:6px;padding:var(--s1) var(--s2) var(--s2);flex-wrap:wrap}
-.tabs button{flex:1;min-width:84px;background:rgba(255,255,255,.12);color:#EDE7F5;font-weight:800;font-size:var(--t-sm);padding:10px 6px;border-radius:12px}
+.tabs button{flex:1;min-width:84px;background:rgba(255,255,255,.12);color:#EDE7F5;font-weight:800;font-size:var(--t-sm);padding:10px 6px;border-radius:12px;display:flex;align-items:center;justify-content:center;gap:7px}
 .tabs button.on{background:var(--cream);color:var(--mauve-d)}
+.tbic{flex:0 0 auto;display:inline-flex;line-height:0;opacity:.95}
+.tbic svg{display:block;width:16px;height:16px}
+.tblb{min-width:0;white-space:nowrap;overflow:hidden;text-overflow:ellipsis}
 .setbtn{margin:14px var(--s2) var(--s2);background:rgba(255,255,255,.1);color:#EADFF7;font-weight:800;font-size:13px;padding:11px 12px;border-radius:10px;text-align:left}
 .main{flex:1;min-width:0;background:var(--cream)}
 .scroll{padding:var(--s3);display:flex;flex-direction:column;gap:var(--s3)}
@@ -46,7 +54,7 @@ input,select,textarea{font-family:inherit;font-size:15px}
  .hd{margin:16px 16px 6px}
  .seg{margin:0 var(--s3) 2px}
  .tabs{flex-direction:column;padding:4px var(--s3) 0;gap:3px}
- .tabs button{flex:none;min-width:0;text-align:left;background:transparent;color:#E7DEF5;border-radius:0 10px 10px 0;border-left:3px solid transparent;padding-left:11px}
+ .tabs button{flex:none;min-width:0;text-align:left;justify-content:flex-start;background:transparent;color:#E7DEF5;border-radius:0 10px 10px 0;border-left:3px solid transparent;padding-left:11px}
  .tabs button.on{background:rgba(255,255,255,.16);color:#fff;border-left-color:var(--terra)}
  .scroll{padding:var(--s5);max-width:1240px}
 }
@@ -68,13 +76,91 @@ input,select,textarea{font-family:inherit;font-size:15px}
 .timer{font-variant-numeric:tabular-nums;font-weight:900;font-size:26px;color:var(--mauve-d)}.timer.over{color:var(--red)}
 .dot{width:8px;height:8px;border-radius:50%;background:var(--green);display:inline-block;margin-right:5px}
 .note{position:fixed;left:0;right:0;top:0;background:var(--terra);color:#fff;text-align:center;font-size:12px;font-weight:800;padding:6px;z-index:9}
-.toast{position:fixed;left:50%;bottom:24px;transform:translateX(-50%);background:var(--mauve-d);color:#fff;padding:12px 18px;border-radius:14px;font-weight:800;font-size:14px;box-shadow:0 6px 20px rgba(0,0,0,.25);z-index:30;max-width:92%;text-align:center}
+#toast{position:fixed;left:50%;bottom:24px;transform:translateX(-50%);z-index:30;display:flex;flex-direction:column;gap:8px;align-items:center;width:max-content;max-width:92%;pointer-events:none}
+.toast{background:var(--mauve-d);color:#fff;padding:12px 18px;border-radius:14px;font-weight:800;font-size:14px;box-shadow:0 6px 20px rgba(0,0,0,.25);max-width:100%;text-align:center}
 .qr{width:150px;height:150px;margin:6px auto;border-radius:14px;background:repeating-linear-gradient(0deg,#1F2A37 0 8px,#fff 8px 16px),repeating-linear-gradient(90deg,#1F2A37 0 8px,transparent 8px 16px);background-blend-mode:screen;border:6px solid #fff;box-shadow:var(--shadow)}
 .qrcam{position:relative;width:100%;aspect-ratio:3/4;max-height:46vh;background:#1F2A37;border-radius:16px;overflow:hidden;margin:10px 0;display:flex;align-items:center;justify-content:center}
 .qrcam video{width:100%;height:100%;object-fit:cover}
 .qrframe{position:absolute;inset:16% 16%;border:3px solid rgba(255,255,255,.92);border-radius:16px;box-shadow:0 0 0 2000px rgba(0,0,0,.28)}
 .qrscanline{position:absolute;left:18%;right:18%;height:3px;background:var(--mauve);border-radius:3px;box-shadow:0 0 10px var(--mauve);animation:qrscan 1.5s ease-in-out infinite}
 @keyframes qrscan{0%,100%{top:20%}50%{top:78%}}
+/* ===== Micro-animations — langage de mouvement cohérent (clair & sombre), discret ===== */
+.btn,.chip,.bell,.tabs button,.icon-btn{transition:transform var(--mo-fast) var(--mo-ease),background-color var(--mo-base) var(--mo-ease),color var(--mo-base) var(--mo-ease),box-shadow var(--mo-base) var(--mo-ease)}
+.btn:active,.icon-btn:active{transform:scale(.96)}
+.btn.sm:active,.chip:active,.bell:active{transform:scale(.94)}
+.tbic svg{transition:transform var(--mo-base) var(--mo-ease)}
+.tabs button:active .tbic svg{transform:scale(.88)}
+.tabs button.on .tbic{opacity:1}
+@media(hover:hover){
+ .card.row,.pcard,.inter.interrow{transition:transform var(--mo-base) var(--mo-ease),box-shadow var(--mo-base) var(--mo-ease)}
+ .card.row:hover,.pcard:hover,.inter.interrow:hover{transform:translateY(-1px);box-shadow:0 5px 16px rgba(31,42,55,.13)}
+}
+.nd{animation:ndpulse 1.8s var(--mo-ease-io) infinite}
+@keyframes ndpulse{0%,100%{opacity:1}50%{opacity:.4}}
+.toast{animation:toastin var(--mo-in) var(--mo-ease) both}
+.toast.out{animation:toastout var(--mo-out) var(--mo-ease) both}
+@keyframes toastin{0%{transform:translateY(16px) scale(.96);opacity:0}100%{transform:translateY(0) scale(1);opacity:1}}
+@keyframes toastout{0%{transform:translateY(0);opacity:1;max-height:60px;margin-top:0}100%{transform:translateY(6px);opacity:0;max-height:0;margin-top:-8px}}
+/* message qui vient d'être envoyé (change blindness) */
+.msgnew{animation:msgin var(--mo-in) var(--mo-ease) both}
+@keyframes msgin{0%{transform:translateY(10px) scale(.96);opacity:0}100%{transform:translateY(0) scale(1);opacity:1}}
+/* réglages : sections repliables */
+.setsect{padding:0;overflow:hidden}
+.setsecth{display:flex;align-items:center;gap:10px;width:100%;background:none;text-align:left;padding:14px}
+.setsectb{padding:0 14px 14px;animation:sectin var(--mo-in) var(--mo-ease) both}
+.setchev{flex:0 0 auto;color:var(--muted);font-weight:800;font-size:13px}
+@keyframes sectin{0%{opacity:0;transform:translateY(-4px)}100%{opacity:1;transform:translateY(0)}}
+/* confirmation visuelle d'un bouton (change blindness) */
+@keyframes okpop{0%{transform:scale(1)}40%{transform:scale(1.14)}100%{transform:scale(1)}}
+.okpop{animation:okpop var(--mo-in) var(--mo-ease)}
+/* Squircle (courbure continue) sur les éléments type « icône d'app » — amélioration progressive, repli propre */
+@supports(corner-shape:superellipse(4)){ .hd .logo,.bell,.icon-btn,.btn,.fab-main,.fab-ic{corner-shape:superellipse(4)} }
+/* Snackbar avec annulation (équivalent moderne du « secouer pour annuler ») */
+.toast{display:flex;align-items:center;gap:14px;justify-content:center}
+.toast-undo{background:none;color:#F7D9BE;font-weight:900;text-decoration:underline;padding:2px;flex:0 0 auto;font-size:14px;pointer-events:auto}
+/* Laisse le rebond élastique natif (iOS/Android) sans propager le scroll au fond */
+.scroll,.ov,.console,.sheet .inner{overscroll-behavior:contain}
+/* ===== Tab bar en bas (espace Intervenant, mobile) ===== */
+@media(max-width:899px){
+ .v-inter .tabs{position:fixed;left:0;right:0;bottom:0;z-index:25;margin:0;background:var(--mauve-d);flex-wrap:nowrap;gap:2px;padding:6px 6px calc(6px + env(safe-area-inset-bottom,0px));box-shadow:0 -4px 16px rgba(0,0,0,.2)}
+ .v-inter .tabs button{flex:1 1 0;min-width:0;flex-direction:column;gap:3px;font-size:10.5px;padding:7px 2px;background:transparent;color:#EDE7F5}
+ .v-inter .tabs button.on{background:rgba(255,255,255,.15);color:#fff}
+ .v-inter .tabs .tbic{opacity:1}.v-inter .tabs .tbic svg{width:21px;height:21px}
+ .v-inter .navlbl-tabs{display:none}
+ .v-inter .main .scroll{padding-bottom:86px}
+}
+/* ===== Speed dial (actions rapides) ===== */
+.fab-wrap{position:fixed;right:20px;bottom:20px;z-index:26}
+.fab-main{width:56px;height:56px;border-radius:18px;background:var(--mauve);color:#fff;font-size:28px;font-weight:600;box-shadow:0 8px 22px rgba(108,90,148,.45);display:flex;align-items:center;justify-content:center;line-height:1;transition:transform var(--mo-in) var(--mo-ease),background-color var(--mo-base) var(--mo-ease)}
+.fab-main:active{transform:scale(.94)}
+.fab-scrim{position:fixed;inset:0;background:rgba(31,42,55,.18);z-index:-1;animation:shfade-in var(--mo-in) both}
+@keyframes shfade-in{0%{opacity:0}100%{opacity:1}}
+.fab-actions{position:absolute;right:4px;bottom:68px;display:flex;flex-direction:column;align-items:flex-end;gap:11px;transform-origin:bottom right}
+.fab-wrap:not(.open) .fab-actions{display:none}
+.fab-act{display:flex;align-items:center;gap:10px;background:none}
+.fab-lbl{background:#fff;color:var(--ink);font-weight:800;font-size:13px;padding:7px 11px;border-radius:10px;box-shadow:var(--shadow)}
+.fab-ic{width:44px;height:44px;border-radius:14px;background:#fff;box-shadow:var(--shadow);display:flex;align-items:center;justify-content:center;font-size:19px}
+.fab-wrap.open .fab-act{animation:fabin var(--mo-in) var(--mo-ease) both}
+.fab-wrap.open .fab-act:nth-child(1){animation-delay:0ms}.fab-wrap.open .fab-act:nth-child(2){animation-delay:45ms}.fab-wrap.open .fab-act:nth-child(3){animation-delay:90ms}
+@keyframes fabin{0%{opacity:0;transform:translateY(14px) scale(.9)}100%{opacity:1;transform:translateY(0) scale(1)}}
+/* ===== Swipe actions (transmissions) ===== */
+.swipe{position:relative;overflow:hidden;border-radius:10px}
+.swipe-bg{position:absolute;inset:0;display:flex;align-items:center;justify-content:flex-end;padding-right:18px;background:var(--green);color:#fff;font-weight:800;font-size:13px;border-radius:10px}
+.swipe-fg{position:relative;transition:transform var(--mo-out) var(--mo-ease);touch-action:pan-y}
+.sheet .inner{transform-origin:bottom center;animation:sheetin var(--mo-in) var(--mo-ease) both}
+@keyframes sheetin{0%{transform:translateY(18px);opacity:.5}100%{transform:translateY(0);opacity:1}}
+/* Fermeture : même chemin inversé (règle 5), plus rapide que l'entrée (règle 4) */
+.sheet.closing{animation:shfade var(--mo-out) var(--mo-ease) both}
+.sheet.closing .inner{animation:sheetout var(--mo-out) var(--mo-ease) both}
+@keyframes sheetout{0%{transform:translateY(0);opacity:1}100%{transform:translateY(18px);opacity:0}}
+@keyframes shfade{0%{opacity:1}100%{opacity:0}}
+#mapz circle{animation:pindrop var(--mo-in) var(--mo-ease) both}
+#mapz text{animation:pinfade var(--mo-in) var(--mo-ease) both}
+@keyframes pindrop{0%{transform:translateY(-5px);opacity:0}60%{transform:translateY(1px);opacity:1}100%{transform:translateY(0)}}
+@keyframes pinfade{0%{opacity:0}100%{opacity:1}}
+@media(prefers-reduced-motion:reduce){
+ *,*::before,*::after{animation-duration:.001ms !important;animation-iteration-count:1 !important;transition-duration:.001ms !important;scroll-behavior:auto !important}
+}
 .code{font-family:ui-monospace,Menlo,Consolas,monospace;font-weight:900;letter-spacing:.08em;background:var(--mauve-l);color:var(--mauve-d);border-radius:10px;padding:8px 12px;text-align:center;font-size:18px}
 .sheet{position:fixed;inset:0;background:rgba(31,26,45,.45);display:flex;align-items:flex-end;justify-content:center;z-index:25}
 .sheet .inner{background:var(--cream);width:100%;max-width:520px;border-radius:24px 24px 0 0;padding:20px 18px 26px;display:flex;flex-direction:column;gap:12px;max-height:90%;overflow-y:auto}
@@ -141,6 +227,14 @@ var patients=[
 var RUES=['12 rue de la Marine','4 impasse des Pêcheurs','27 rue du Val de Saire','8 place de la Fontaine','15 rue Gambetta','3 allée des Tilleuls','19 rue de l\u2019Abbaye','6 rue des Bassins','22 avenue de Paris','9 rue du Port'];
 var ANTS=['HTA · diabète de type 2 · chute en octobre','Suite d\u2019AVC · hémiplégie droite','Hypertension · isolement','Insuffisance veineuse · suivi de plaie','Arthrose · légère désorientation','Troubles cognitifs débutants','Grande dépendance · soins palliatifs','Insuffisance cardiaque','Arthrose sévère','Diabète de type 2'];
 var VILLECP={'Cherbourg-en-Cotentin':'50100','Tourlaville':'50110','Équeurdreville':'50120','Octeville':'50130','La Glacerie':'50470','Querqueville':'50460'};
+/* Suggestion / auto-remplissage d'adresse — démo locale (en production : Base Adresse Nationale, api-adresse.data.gouv.fr) */
+var ADR_VOIES=['rue de la Marine','impasse des Pêcheurs','rue du Val de Saire','place de la Fontaine','rue Gambetta','allée des Tilleuls','rue de l\u2019Abbaye','rue des Bassins','avenue de Paris','rue du Port','rue Maréchal Foch','boulevard Félix Amiot','quai de Caligny','rue de la Paix','rue de l\u2019Union','rue du Général Leclerc'];
+function adrDatalists(){var comm=Object.keys(VILLECP);
+ var full=ADR_VOIES.map(function(v,i){var c=comm[i%comm.length];return (1+(i%40)*2)+' '+v+', '+VILLECP[c]+' '+c;});
+ return '<datalist id="adr-list">'+full.map(function(a){return '<option value="'+esc(a)+'">';}).join('')+'</datalist>'
+  +'<datalist id="ville-list">'+comm.map(function(c){return '<option value="'+esc(c)+'">';}).join('')+'</datalist>';}
+function adrPick(inp,cpId,vilId){var parts=String(inp.value).split(', ');if(parts.length>=2){var mm=parts[parts.length-1].match(/^(\d{5})\s+(.+)$/);if(mm){inp.value=parts.slice(0,parts.length-1).join(', ');var e=cpId&&document.getElementById(cpId);if(e)e.value=mm[1];var ev=vilId&&document.getElementById(vilId);if(ev)ev.value=mm[2];}}}
+function villeAuto(inp,cpId){var c=VILLECP[String(inp.value).trim()];var e=cpId&&document.getElementById(cpId);if(c&&e&&!e.value)e.value=c;}
 patients.forEach(function(a,i){a.trans=[];a.adr=RUES[i%RUES.length];a.cp=VILLECP[a.ville]||'50100';a.docs=[];a.antecedents=ANTS[i%ANTS.length];a.famTasks=[];a.dayTasks=[];a.tutelle=null;a.confiance=null;a.consent=true;});
 patId('a1').confiance={name:'Sophie',lien:'sa fille',tel:'06 00 00 00 01'};
 patId('a1').dayTasks=[{id:'dt1',title:'Linge à étendre',done:false,by:null}];
@@ -191,6 +285,9 @@ var statDate='2026-12-25';          /* date affichée dans Statistiques */
 var planMonth='2026-12';            /* mois affiché dans Mon planning (intervenant) */
 var tourOnlyAssigned=false;         /* tournées : n'afficher que les intervenants avec passages */
 var tourOpen={},tourAllOpen=false;  /* tournées : lignes dépliées (vue compacte par défaut) */
+var setgOpen={};                    /* réglages : sections dépliées (progressive disclosure) */
+var msgJustSent=false;              /* change blindness : anime le dernier message envoyé */
+var fabOpen=false;                  /* speed dial (actions rapides coordination) */
 var MOIS=['janvier','février','mars','avril','mai','juin','juillet','août','septembre','octobre','novembre','décembre'];
 function shiftMonth(ym,delta){var y=+ym.slice(0,4),m=+ym.slice(5,7)-1+delta;y+=Math.floor(m/12);m=((m%12)+12)%12;return y+'-'+('0'+(m+1)).slice(-2);}
 function daysInMonth(ym){return new Date(+ym.slice(0,4),+ym.slice(5,7),0).getDate();}
@@ -243,13 +340,30 @@ function patName(name){var p=String(name||'').trim().split(' ');if(p.length<2)re
 function strChip(s){return '';}
 function strChip2(s){var c=s==='Les Lilas'?'background:#DCECEF;color:#1C6A72':'background:var(--mauve-l);color:var(--mauve-d)';return '<span class="chip" style="'+c+'">'+esc(s)+'</span>';}
 function myStructures(){var o={};mine().forEach(function(p){o[p.str]=1;});return Object.keys(o);}
+/* Reconnaissance d'un même intervenant d'une structure à l'autre, avec tolérance de faute de frappe */
+function _lev(a,b){var m=a.length,n=b.length,i,j,d=[];for(i=0;i<=m;i++)d[i]=[i];for(j=0;j<=n;j++)d[0][j]=j;for(i=1;i<=m;i++)for(j=1;j<=n;j++)d[i][j]=Math.min(d[i-1][j]+1,d[i][j-1]+1,d[i-1][j-1]+(a[i-1]===b[j-1]?0:1));return d[m][n];}
+function _norm(s){return String(s||'').normalize('NFD').replace(/[\u0300-\u036f]/g,'').toLowerCase().trim();}
+function nameSim(a,b){a=_norm(a);b=_norm(b);var L=Math.max(a.length,b.length)||1;return 1-_lev(a,b)/L;}
+function typoOf(name){var p=name.split(' ');var s=p[p.length-1];if(s.length>2){var c=s.slice(-1).toLowerCase();s=s.slice(0,-1)+(c==='t'?'d':c==='d'?'t':c==='e'?'é':c==='n'?'m':'t');}p[p.length-1]=s;return p.join(' ');}
+var joinStruct2='Les Lilas';
 function byId(id){return passages.filter(function(x){return x.id===id;})[0];}
 function patId(id){return patients.filter(function(x){return x.id===id;})[0];}
 function interById(id){return intervenants.filter(function(x){return x.id===id;})[0];}
 function mine(){return passages.filter(function(x){return x.to===ME&&x.date===TODAY;}).sort(function(a,b){return a.time<b.time?-1:1;});}
 function toMin(t){var p=t.split(':');return (+p[0])*60+(+p[1]);}
 function busyElsewhere(mid){return (unavail[mid]||[]);}
-function toast(m){var t=document.getElementById('toast');t.innerHTML='<div class="toast">'+esc(m)+'</div>';clearTimeout(window._tt);window._tt=setTimeout(function(){t.innerHTML='';},2800);}
+function toast(m){var t=document.getElementById('toast');if(!t)return;
+ var el=document.createElement('div');el.className='toast';el.textContent=m;t.appendChild(el);
+ while(t.children.length>4){t.removeChild(t.firstChild);}
+ setTimeout(function(){el.classList.add('out');setTimeout(function(){if(el.parentNode)el.parentNode.removeChild(el);},280);},2800);}
+function toastUndo(m,undoFn){var t=document.getElementById('toast');if(!t){undoFn&&0;return;}
+ var el=document.createElement('div');el.className='toast';el.style.pointerEvents='auto';
+ var sp=document.createElement('span');sp.textContent=m;el.appendChild(sp);
+ var btn=document.createElement('button');btn.className='toast-undo';btn.textContent='Annuler';
+ var done=false;function close(){el.classList.add('out');setTimeout(function(){if(el.parentNode)el.parentNode.removeChild(el);},280);}
+ btn.onclick=function(){if(done)return;done=true;undoFn();close();};
+ el.appendChild(btn);t.appendChild(el);while(t.children.length>4){t.removeChild(t.firstChild);}
+ setTimeout(function(){if(!done){done=true;close();}},5000);}
 function nowHM(){var d=new Date();return ('0'+d.getHours()).slice(-2)+':'+('0'+d.getMinutes()).slice(-2);}
 function fmtFR(iso){var p=iso.split('-');return p[2]+'/'+p[1];}
 var MOIS=['janvier','février','mars','avril','mai','juin','juillet','août','septembre','octobre','novembre','décembre'];
@@ -285,20 +399,40 @@ function render(){
   content=detail?detailView():(itab==='pats'?vMesPats():itab==='plan'?vMois():itab==='conges'?vMesConges():itab==='msg'?vMessagesInter():vJour());
  }
  var nN=notifsList().length;
- var h='<div class="shell"><aside class="side">'
+ var fab=(view==='structure'&&!detail)?('<div class="fab-wrap'+(fabOpen?' open':'')+'">'+(fabOpen?'<div class="fab-scrim" onclick="fabOpen=false;render()"></div>':'')+'<div class="fab-actions"><button class="fab-act" onclick="fabOpen=false;addClient()"><span class="fab-lbl">Nouveau '+T().s+'</span><span class="fab-ic">👤</span></button><button class="fab-act" onclick="fabOpen=false;addSlot()"><span class="fab-lbl">Nouveau créneau</span><span class="fab-ic">🗓️</span></button><button class="fab-act" onclick="fabOpen=false;openNewMsg()"><span class="fab-lbl">Nouveau message</span><span class="fab-ic">💬</span></button></div><button class="fab-main" onclick="fabOpen=!fabOpen;render()" aria-label="Actions rapides">'+(fabOpen?'✕':'+')+'</button></div>'):'';
+ var h='<div class="shell v-'+(view==='structure'?'coord':'inter')+'"><aside class="side">'
   +'<div class="hd"><div class="hdtop"><div class="logo">'+mark+'</div><button class="bell" onclick="openNotifs()" aria-label="Notifications">🔔'+(nN?'<span class="cnt">'+nN+'</span>':'')+'</button></div><div class="k">AUTOUR PRO</div><div class="t">'+(view==='structure'?'Les Hirondelles':interById(ME).name)+'</div></div>'
   +'<div class="navlbl">Espace</div>'
   +'<div class="seg"><button class="'+(view==='structure'?'on':'')+'" onclick="go(\'structure\')"><span class="sd">◆</span> Coordination</button><button class="'+(view==='intervenant'?'on':'')+'" onclick="go(\'intervenant\')"><span class="sd">●</span> Intervenant</button></div>'
-  +'<div class="navlbl">'+(view==='structure'?'Administration':'Mon espace')+'</div>'
+  +'<div class="navlbl navlbl-tabs">'+(view==='structure'?'Administration':'Mon espace')+'</div>'
   +'<div class="tabs">'+tabsH+'</div>'
   +'<button class="setbtn" onclick="openSettings()">⚙ Réglages</button>'
-  +'</aside><main class="main"><div class="scroll">'+content+'</div></main></div>';
+  +'</aside><main class="main"><div class="scroll">'+content+'</div></main>'+fab+'</div>';
  app.style.fontSize=cfg.grandAffichage?'18px':'';
  app.innerHTML=h;
  if(sheet)app.insertAdjacentHTML('beforeend',sheet);
- wireDnD();
+ wireDnD();wireSwipe();
 }
-function navBtn(kind,val,label,dot){var cur=kind==='tab'?tab:itab;return '<button class="'+(cur===val?'on':'')+'" onclick="detail=null;detailStack=[];'+kind+'=\''+val+'\';render()">'+label+(dot?'<span class="nd"></span>':'')+'</button>';}
+function wireSwipe(){Array.prototype.forEach.call(document.querySelectorAll('.swipe-fg[data-swipe]'),function(fg){
+ var x0=0,dx=0,drag=false;
+ fg.addEventListener('pointerdown',function(e){if(e.pointerType==='mouse'&&e.button!==0)return;drag=true;x0=e.clientX;dx=0;fg.style.transition='none';});
+ fg.addEventListener('pointermove',function(e){if(!drag)return;dx=e.clientX-x0;if(dx>0)dx=0;if(dx<-110)dx=-110;fg.style.transform='translateX('+dx+'px)';});
+ function end(){if(!drag)return;drag=false;fg.style.transition='';if(dx<-72){var act=fg.getAttribute('data-act');if(window[act])window[act](fg.getAttribute('data-pid'),fg.getAttribute('data-trid'));}else{fg.style.transform='';}}
+ fg.addEventListener('pointerup',end);fg.addEventListener('pointercancel',end);fg.addEventListener('pointerleave',function(){if(drag)end();});
+});}
+function tabIcon(val){var p={
+ dash:'<rect x="3" y="3" width="7" height="7" rx="1.5"/><rect x="14" y="3" width="7" height="7" rx="1.5"/><rect x="14" y="14" width="7" height="7" rx="1.5"/><rect x="3" y="14" width="7" height="7" rx="1.5"/>',
+ pats:'<circle cx="12" cy="8" r="3.6"/><path d="M5 20c0-3.6 3.1-5.6 7-5.6s7 2 7 5.6"/>',
+ equipe:'<circle cx="9" cy="8" r="3.2"/><path d="M2.5 20c0-3.2 2.9-5 6.5-5s6.5 1.8 6.5 5"/><path d="M16 5.2a3.2 3.2 0 0 1 0 6"/><path d="M17.5 14.6c2.4.5 4 2.1 4 4.4"/>',
+ tour:'<path d="M12 21s6.5-5.6 6.5-10.5a6.5 6.5 0 1 0-13 0C5.5 15.4 12 21 12 21z"/><circle cx="12" cy="10.5" r="2.4"/>',
+ plan:'<rect x="3" y="4.5" width="18" height="16.5" rx="2"/><path d="M3 9.5h18"/><path d="M8 2.5v4M16 2.5v4"/>',
+ liaison:'<path d="M9 13.5a5 5 0 0 0 7 .3l2-2a5 5 0 0 0-7-7l-1 1"/><path d="M15 10.5a5 5 0 0 0-7-.3l-2 2a5 5 0 0 0 7 7l1-1"/>',
+ msg:'<path d="M21 14.5a2 2 0 0 1-2 2H8l-4 4V5a2 2 0 0 1 2-2h13a2 2 0 0 1 2 2z"/>',
+ jour:'<circle cx="12" cy="12" r="4"/><path d="M12 2.5v2.2M12 19.3v2.2M4.2 4.2l1.6 1.6M18.2 18.2l1.6 1.6M2.5 12h2.2M19.3 12h2.2M4.2 19.8l1.6-1.6M18.2 5.8l1.6-1.6"/>',
+ conges:'<path d="M22 2.5 11.5 13"/><path d="M22 2.5l-6.8 19-4-8.3-8.3-4 19.1-6.7z"/>'
+ }[val]||'';
+ return '<svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true">'+p+'</svg>';}
+function navBtn(kind,val,label,dot){var cur=kind==='tab'?tab:itab;return '<button class="'+(cur===val?'on':'')+'" onclick="detail=null;detailStack=[];'+kind+'=\''+val+'\';render()"><span class="tbic">'+tabIcon(val)+'</span><span class="tblb">'+label+'</span>'+(dot?'<span class="nd"></span>':'')+'</button>';}
 function unreadMsgs(forWho){if(forWho==='coordo'){var c=0;unaTeam().forEach(function(m){var th=msgThread(m.id);if(th.length&&th[th.length-1].from!=='coordo')c++;});return c;}var th=msgThread(ME);return (th.length&&th[th.length-1].from==='coordo')?1:0;}
 function notifsList(){var out=[];
  if(view==='structure'){
@@ -325,63 +459,58 @@ function navDetail(d){if(detail)detailStack.push(detail);detail=d;render();}
 function backDetail(){detail=detailStack.length?detailStack.pop():null;render();}
 function backBtn(){return '<button class="btn ghost sm" style="width:auto;margin-bottom:14px" onclick="backDetail()">‹ Retour</button>';}
 function go(v){view=v;detail=null;detailStack=[];render();}
-function closeSheet(){sheet=null;render();}
+function closeSheet(){var el=document.querySelector('.sheet');if(el&&!el._closing){el._closing=true;el.classList.add('closing');setTimeout(function(){sheet=null;render();},170);}else{sheet=null;render();}}
 function openSettings(){navDetail({k:'settings'});}
 function tog(key,label,desc){return '<div class="setrow"><div class="grow"><b>'+label+'</b>'+(desc?'<div class="small muted">'+desc+'</div>':'')+'</div><button class="tog'+(cfg[key]?' on':'')+'" onclick="cfg.'+key+'=!cfg.'+key+';render()" aria-pressed="'+!!cfg[key]+'"><span class="kn"></span></button></div>';}
 function seg3(key,opts){return '<div class="seg3">'+opts.map(function(o){return '<button class="'+(cfg[key]===o[0]?'on':'')+'" onclick="cfg.'+key+'=\''+o[0]+'\';render()">'+o[1]+'</button>';}).join('')+'</div>';}
 function numRow(key,label,unit,desc){return '<div class="setrow"><div class="grow"><b>'+label+'</b>'+(desc?'<div class="small muted">'+desc+'</div>':'')+'</div><div class="row" style="gap:6px"><input class="fld" style="width:80px;text-align:right" type="number" value="'+cfg[key]+'" onchange="cfg.'+key+'=+this.value||0"><span class="small muted">'+unit+'</span></div></div>';}
 function infoRow(label,val,desc){return '<div class="setrow"><div class="grow"><b>'+label+'</b>'+(desc?'<div class="small muted">'+desc+'</div>':'')+'</div><span class="chip m">'+val+'</span></div>';}
+/* Progressive disclosure : section de réglages repliable (seules les sections essentielles sont ouvertes par défaut) */
+function sect(key,title,body,def,hint){var o=(key in setgOpen)?setgOpen[key]:def;
+ return '<div class="card setsect"><button class="setsecth" onclick="setgOpen[\''+key+'\']='+(!o)+';render()" aria-expanded="'+!!o+'"><span class="grow" style="text-align:left;min-width:0"><span class="lbl" style="padding:0">'+title+'</span>'+((!o&&hint)?'<span class="small muted" style="display:block;font-weight:600">'+hint+'</span>':'')+'</span><span class="setchev">'+(o?'▾':'▸')+'</span></button>'+(o?'<div class="setsectb">'+body+'</div>':'')+'</div>';}
 function vSettings(){
  var h=backBtn()+'<div class="h2" style="margin-bottom:12px">Réglages</div>';
+ h+='<div class="small muted" style="margin:-6px 0 10px">Touchez une section pour l\u2019ouvrir.</div>';
  if(view==='structure'){
-  // Structure
-  h+='<div class="card"><div class="lbl">Structure</div>'
-   +'<label class="lbl" for="stN" style="margin-top:8px">Nom</label><input id="stN" class="fld" value="'+esc(cfg.structNom)+'" onchange="cfg.structNom=this.value">'
+  h+=sect('struct','Structure',
+    '<label class="lbl" for="stN">Nom</label><input id="stN" class="fld" value="'+esc(cfg.structNom)+'" onchange="cfg.structNom=this.value">'
    +'<label class="lbl" for="stT" style="margin-top:8px">Type</label><select id="stT" class="fld" onchange="cfg.structType=this.value">'+['SAAD','SSIAD','SPASAD','CCAS','Association','Autre'].map(function(o){return '<option'+(cfg.structType===o?' selected':'')+'>'+o+'</option>';}).join('')+'</select>'
    +'<div class="row" style="gap:8px"><div class="grow"><label class="lbl" for="stTel" style="margin-top:8px">Téléphone</label><input id="stTel" class="fld" value="'+esc(cfg.structTel)+'" onchange="cfg.structTel=this.value"></div><div class="grow"><label class="lbl" for="stM" style="margin-top:8px">E-mail</label><input id="stM" class="fld" value="'+esc(cfg.structMail)+'" onchange="cfg.structMail=this.value"></div></div>'
-   +'<label class="lbl" for="stA" style="margin-top:8px">Secteur / ville</label><input id="stA" class="fld" value="'+esc(cfg.structAdr)+'" onchange="cfg.structAdr=this.value"></div>';
-  // Terminologie
-  h+='<div class="card"><div class="lbl">Terminologie</div><div class="small muted" style="margin:4px 0 8px">Comment nommer les personnes accompagnées — s\u2019applique partout.</div><div class="seg3">'+[['patients','Patients'],['clients','Clients'],['usagers','Usagers']].map(function(o){return '<button class="'+(terme===o[0]?'on':'')+'" onclick="terme=\''+o[0]+'\';render()">'+o[1]+'</button>';}).join('')+'</div></div>';
-  // Tournées & badgeage
-  h+='<div class="card"><div class="lbl">Tournées & badgeage</div><div class="small muted" style="margin:4px 0 8px">Mode de badgeage par défaut</div>'+seg3('badge',[['qr','QR code'],['numerique','Numérique'],['deux','Les deux']])
+   +'<label class="lbl" for="stA" style="margin-top:8px">Secteur / ville</label><input id="stA" class="fld" list="ville-list" value="'+esc(cfg.structAdr)+'" onchange="cfg.structAdr=this.value">'+adrDatalists(),
+   true,'Nom, type, contact, secteur');
+  h+=sect('termino','Terminologie','<div class="small muted" style="margin-bottom:8px">Comment nommer les personnes accompagnées — s\u2019applique partout.</div><div class="seg3">'+[['patients','Patients'],['clients','Clients'],['usagers','Usagers']].map(function(o){return '<button class="'+(terme===o[0]?'on':'')+'" onclick="terme=\''+o[0]+'\';render()">'+o[1]+'</button>';}).join('')+'</div>',false,'Patients / clients / usagers');
+  h+=sect('tournees','Tournées & badgeage','<div class="small muted" style="margin-bottom:8px">Mode de badgeage par défaut</div>'+seg3('badge',[['qr','QR code'],['numerique','Numérique'],['deux','Les deux']])
    +numRow('badgeTolerance','Tolérance de badgeage','min','Avant de signaler un passage non pointé')
    +numRow('coupureSeuil','Longue coupure','min','Au-delà, la tournée peut être scindée (IK)')
-   +numRow('ikTaux','Indemnité kilométrique','€/km','Barème appliqué aux km de tournée')+'</div>';
-  // Congés & RH
-  h+='<div class="card"><div class="lbl">Congés & RH</div>'
-   +numRow('cpDefaut','Droit à congés par défaut','j/an','Pour un nouvel intervenant')
+   +numRow('ikTaux','Indemnité kilométrique','€/km','Barème appliqué aux km de tournée'),false,'Badgeage, tolérance, indemnités');
+  h+=sect('rh','Congés & RH',numRow('cpDefaut','Droit à congés par défaut','j/an','Pour un nouvel intervenant')
    +tog('reposDim','Repos le dimanche','Jour non travaillé par défaut')
    +tog('reposSam','Repos le samedi','')
-   +'<div class="setrow"><div class="grow"><b>Validation des congés</b><div class="small muted">Qui valide les demandes</div></div></div><div class="seg3" style="margin-top:-4px">'+[['manuelle','Manuelle (coordo)'],['auto','Automatique']].map(function(o){return '<button class="'+(cfg.validationConges===o[0]?'on':'')+'" onclick="cfg.validationConges=\''+o[0]+'\';render()">'+o[1]+'</button>';}).join('')+'</div></div>';
-  // Notifications
-  h+='<div class="card"><div class="lbl">Notifications</div>'
-   +tog('notifTournee','Changements de tournée','Prévenir les intervenants concernés')
+   +'<div class="setrow"><div class="grow"><b>Validation des congés</b><div class="small muted">Qui valide les demandes</div></div></div><div class="seg3" style="margin-top:-4px">'+[['manuelle','Manuelle (coordo)'],['auto','Automatique']].map(function(o){return '<button class="'+(cfg.validationConges===o[0]?'on':'')+'" onclick="cfg.validationConges=\''+o[0]+'\';render()">'+o[1]+'</button>';}).join('')+'</div>',false,'Droits, repos, validation');
+  h+=sect('notifs','Notifications',tog('notifTournee','Changements de tournée','Prévenir les intervenants concernés')
    +tog('notifConges','Décisions de congé','Prévenir l\u2019intervenant quand sa demande évolue')
-   +tog('resumeFamille','Résumé quotidien aux familles','Un récap du jour envoyé aux proches')+'</div>';
-  // Escalade actions indispensables
-  h+='<div class="card"><div class="lbl">Actions indispensables</div>'
-   +'<div class="setrow"><div class="grow"><b>Alerte si une action essentielle n\u2019est pas faite</b><div class="small muted">Ex. traitement non coché : la structure est prévenue <b>aussitôt</b>, puis la famille si rien n\u2019est fait sous <b>4 h</b>.</div></div></div>'
-   +'<div class="setrow"><div class="grow"><b>Délai avant alerte de la famille</b></div></div><div class="seg3" style="margin-top:-4px">'+[['2','2 h'],['4','4 h'],['6','6 h']].map(function(o){return '<button class="'+((cfg.escaladeHeures||'4')===o[0]?'on':'')+'" onclick="cfg.escaladeHeures=\''+o[0]+'\';render()">'+o[1]+'</button>';}).join('')+'</div></div>';
-  // Confidentialité & sécurité
-  h+='<div class="card"><div class="lbl">Confidentialité & sécurité</div>'
-   +tog('doubleAuth','Double authentification','Code à usage unique à la connexion')
+   +tog('resumeFamille','Résumé quotidien aux familles','Un récap du jour envoyé aux proches'),false,'Tournées, congés, familles');
+  h+=sect('actions','Actions indispensables','<div class="setrow"><div class="grow"><b>Alerte si une action essentielle n\u2019est pas faite</b><div class="small muted">Ex. traitement non coché : la structure est prévenue <b>aussitôt</b>, puis la famille si rien n\u2019est fait sous <b>4 h</b>.</div></div></div>'
+   +'<div class="setrow"><div class="grow"><b>Délai avant alerte de la famille</b></div></div><div class="seg3" style="margin-top:-4px">'+[['2','2 h'],['4','4 h'],['6','6 h']].map(function(o){return '<button class="'+((cfg.escaladeHeures||'4')===o[0]?'on':'')+'" onclick="cfg.escaladeHeures=\''+o[0]+'\';render()">'+o[1]+'</button>';}).join('')+'</div>',false,'Alertes & escalade');
+  h+=sect('secu','Confidentialité & sécurité',tog('doubleAuth','Double authentification','Code à usage unique à la connexion')
    +infoRow('Conservation des données','Durée légale','Les données de santé sont conservées selon la réglementation (jusqu\u2019à 20 ans après la dernière prise en charge) — non raccourcissable')
    +infoRow('Hébergement HDS',cfg.hds?'Actif':'En préparation','Obligatoire pour des données réelles de santé')
    +infoRow('Cloisonnement des structures','Toujours actif','Une structure ne voit jamais les données d\u2019une autre')
-   +'<div class="row" style="gap:8px;flex-wrap:wrap;margin-top:12px"><button class="btn ghost sm" onclick="toast(\'Export RGPD — démo\')">Exporter les données</button><button class="btn ghost sm" onclick="toast(\'Mentions légales — démo\')">Mentions légales</button></div></div>';
-  // Affichage
-  h+='<div class="card"><div class="lbl">Affichage</div>'+tog('grandAffichage','Grand affichage','Texte agrandi pour plus de confort')+'</div>';
-  // Compte
-  h+='<div class="card"><div class="lbl">Compte</div><div class="setrow"><div class="grow"><b>'+esc(interById(ME).name)+'</b><div class="small muted">Coordination · '+esc(cfg.structNom)+'</div></div></div>'
-   +'<div class="row" style="gap:8px;flex-wrap:wrap;margin-top:12px"><button class="btn ghost sm" onclick="toast(\'Déconnexion — démo\')">Se déconnecter</button><button class="btn ghost sm" onclick="if(confirm(\'Réinitialiser la démo ?\'))location.reload()">Réinitialiser la démo</button></div></div>';
+   +'<div class="row" style="gap:8px;flex-wrap:wrap;margin-top:12px"><button class="btn ghost sm" onclick="toast(\'Export RGPD — démo\')">Exporter les données</button><button class="btn ghost sm" onclick="toast(\'Mentions légales — démo\')">Mentions légales</button></div>',false,'RGPD, HDS, cloisonnement');
+  h+=sect('affichage','Affichage',tog('grandAffichage','Grand affichage','Texte agrandi pour plus de confort'),false,'Confort de lecture');
+  h+=sect('compte','Compte','<div class="setrow"><div class="grow"><b>'+esc(interById(ME).name)+'</b><div class="small muted">Coordination · '+esc(cfg.structNom)+'</div></div></div>'
+   +'<div class="row" style="gap:8px;flex-wrap:wrap;margin-top:12px"><button class="btn ghost sm" onclick="toast(\'Déconnexion — démo\')">Se déconnecter</button><button class="btn ghost sm" onclick="if(confirm(\'Réinitialiser la démo ?\'))location.reload()">Réinitialiser la démo</button></div>',false,'Déconnexion, réinitialiser');
  }else{
-  // Intervenant : réglages personnels
   var m=interById(ME);
-  h+='<div class="card"><div class="lbl">Mon profil</div><div class="setrow"><div class="grow"><b>'+esc(m.name)+'</b><div class="small muted">'+esc(m.role)+' · '+esc(cfg.structNom)+'</div></div></div></div>';
-  h+='<div class="card"><div class="lbl">Badgeage préféré</div><div class="small muted" style="margin:4px 0 8px">Pour pointer tes passages</div>'+seg3('badge',[['qr','QR code'],['numerique','Numérique'],['deux','Les deux']])+'</div>';
-  h+='<div class="card"><div class="lbl">Application d\u2019itinéraire</div><div class="small muted" style="margin:4px 0 8px">Pour ouvrir les adresses des '+T().p+'</div>'+seg3('navApp',[['google','Google Maps'],['waze','Waze'],['plans','Plans']])+'</div>';
-  h+='<div class="card"><div class="lbl">Notifications</div>'+tog('notifTournee','Changements de ma tournée','')+tog('notifConges','Réponses à mes congés','')+'</div>';
-  h+='<div class="card"><div class="lbl">Affichage</div>'+tog('grandAffichage','Grand affichage','Texte agrandi pour plus de confort')+'</div>';
+  var mstr=(m.str||['Hirondelles']).map(function(s){return esc(s==='Hirondelles'?'Les Hirondelles':s);}).join(', ');
+  h+='<div class="card"><div class="lbl">Mon profil</div><div class="setrow"><div class="grow"><b>'+esc(m.name)+'</b><div class="small muted">'+esc(m.role)+'</div></div></div>'
+   +'<div class="small muted" style="margin-top:6px">Rattaché(e) à : <b>'+mstr+'</b></div>'
+   +'<div class="xs muted" style="margin-top:4px;line-height:1.4">Invité(e) par ta structure, sans mot de passe à créer : ton nom et ta qualité ont été pré-remplis par elle.</div>'
+   +'<button class="btn ghost sm" style="width:auto;margin-top:10px" onclick="openJoinStructure()">+ Rejoindre une autre structure</button></div>';
+  h+=sect('ibadge','Badgeage préféré','<div class="small muted" style="margin-bottom:8px">Pour pointer tes passages</div>'+seg3('badge',[['qr','QR code'],['numerique','Numérique'],['deux','Les deux']]),true,'QR / numérique');
+  h+=sect('iitin','Application d\u2019itinéraire','<div class="small muted" style="margin-bottom:8px">Pour ouvrir les adresses des '+T().p+'</div>'+seg3('navApp',[['google','Google Maps'],['waze','Waze'],['plans','Plans']]),false,'Maps, Waze, Plans');
+  h+=sect('inotifs','Notifications',tog('notifTournee','Changements de ma tournée','')+tog('notifConges','Réponses à mes congés',''),false,'Tournée, congés');
+  h+=sect('iaffichage','Affichage',tog('grandAffichage','Grand affichage','Texte agrandi pour plus de confort'),false,'Confort de lecture');
   h+='<div class="card small muted" style="line-height:1.5">La terminologie, les barèmes et les règles RH sont définis par la structure.</div>';
   h+='<div class="card"><div class="row" style="gap:8px;flex-wrap:wrap"><button class="btn ghost sm" onclick="toast(\'Déconnexion — démo\')">Se déconnecter</button><button class="btn ghost sm" onclick="if(confirm(\'Réinitialiser la démo ?\'))location.reload()">Réinitialiser la démo</button></div></div>';
  }
@@ -475,7 +604,7 @@ function vPats(){
  return h;
 }
 function filterRows(cls,q){q=(q||'').toLowerCase();document.querySelectorAll('.'+cls).forEach(function(el){el.style.display=(el.getAttribute('data-name')||'').indexOf(q)>=0?'':'none';});}
-function addClient(){sheet='<div class="sheet" onclick="if(event.target===this)closeSheet()"><div class="inner"><div class="h2">'+T().neuf+'</div><label class="lbl" for="cn">Nom et prénom</label><input id="cn" class="fld" placeholder="Prénom Nom"><div class="row" style="gap:8px"><div class="grow"><label class="lbl" for="cage">Âge</label><input id="cage" class="fld" type="number" value="80"></div><div class="grow"><label class="lbl" for="cvil">Ville</label><input id="cvil" class="fld" placeholder="Ville"></div></div><label class="lbl" for="cf">Repères (en un mot)</label><input id="cf" class="fld" placeholder="Ex. aide à la toilette"><label class="lbl" for="creg">Régime</label><input id="creg" class="fld" placeholder="Normal, diabétique, sans sel…"><button class="btn" onclick="saveClient()">Créer</button><button class="btn ghost" onclick="closeSheet()">Annuler</button></div></div>';render();}
+function addClient(){sheet='<div class="sheet" onclick="if(event.target===this)closeSheet()"><div class="inner"><div class="h2">'+T().neuf+'</div><label class="lbl" for="cn">Nom et prénom</label><input id="cn" class="fld" placeholder="Prénom Nom"><div class="row" style="gap:8px"><div class="grow"><label class="lbl" for="cage">Âge</label><input id="cage" class="fld" type="number" value="80"></div><div class="grow"><label class="lbl" for="cvil">Ville</label><input id="cvil" class="fld" list="ville-list" placeholder="Ville"></div></div><label class="lbl" for="cf">Repères (en un mot)</label><input id="cf" class="fld" placeholder="Ex. aide à la toilette"><label class="lbl" for="creg">Régime</label><input id="creg" class="fld" placeholder="Normal, diabétique, sans sel…">'+adrDatalists()+'<button class="btn" onclick="saveClient()">Créer</button><button class="btn ghost" onclick="closeSheet()">Annuler</button></div></div>';render();}
 function saveClient(){var n=(document.getElementById('cn').value||'').trim();if(!n){toast('Indique un nom.');return;}var a={id:uid('a'),name:n,age:+document.getElementById('cage').value||80,dob:'—',ville:(document.getElementById('cvil').value||'—').trim(),adr:'—',str:'Hirondelles',fiche:(document.getElementById('cf').value||'Aide à domicile').trim(),regime:(document.getElementById('creg').value||'Normal').trim(),antecedents:'',familyCarnet:false,trans:[],docs:[],dayTasks:[],famTasks:[],confiance:null,tutelle:null};patients.push(a);logAct('a créé un '+T().s+' : '+n);sheet=null;toast(T().s.charAt(0).toUpperCase()+T().s.slice(1)+' créé : '+n);render();}
 function openPatInfo(id){transMore=false;var a=patId(id);if(a)(a.docs||[]).forEach(function(d){if(d.byFamily)d.isNew=false;});navDetail({k:'client',id:id});}
 function regChip(a){var r=a.regime&&a.regime!=='Normal';return '<span class="chip" style="background:'+(r?'var(--terra-l);color:var(--admr-tx)':'var(--green-l);color:var(--green)')+'">'+esc(a.regime||'Normal')+'</span>';}
@@ -485,7 +614,7 @@ function crenList(a){var cren=passages.filter(function(x){return x.patientId===a
 function transList(a){var tr=a.trans||[];return tr.length?tr.map(function(r){return '<div style="padding:8px 0;border-top:1px solid var(--line)"><b>'+esc(r.by)+'</b> <span class="xs muted">· '+esc(r.at)+'</span>'+(r.sensible?' <span class="chip" style="background:var(--una-bg);color:var(--una-tx)">Délicat</span>':'')+'<div class="small" style="margin-top:2px;line-height:1.4">'+esc(r.text)+'</div></div>';}).join(''):'<div class="small muted" style="margin-top:6px">Aucune transmission pour l\u2019instant.</div>';}
 function famDocsNew(){var out=[];patients.forEach(function(a){(a.docs||[]).forEach(function(d){if(d.byFamily&&d.isNew)out.push({a:a,d:d});});});return out;}
 function docsList(a){var ds=a.docs||[];return ds.length?ds.map(function(d){return '<div class="row small" style="padding:8px 0;border-top:1px solid var(--line);flex-wrap:wrap;gap:6px"><span style="font-size:18px">📄</span><div class="grow" style="min-width:0"><b>'+esc(d.name)+'</b>'+(d.byFamily?' <span class="chip" style="background:var(--terra-l);color:var(--admr-tx)">ajouté par la famille</span>':'')+(d.isNew?' <span class="chip" style="background:var(--mauve);color:#fff">Nouveau</span>':'')+'<div class="xs muted">'+(d.type?esc(d.type)+' · ':'')+esc(d.by)+' · '+esc(d.date)+'</div></div><button class="btn ghost sm" style="flex:0 0 auto" onclick="toast(\'Ouverture — démo\')">Ouvrir</button>'+(view==='structure'&&!d.byFamily?'<button class="x" onclick="delDoc(\''+a.id+'\',\''+d.id+'\')" aria-label="Supprimer">×</button>':'')+'</div>';}).join(''):'<div class="small muted" style="margin-top:6px">Aucun document.</div>';}
-function delDoc(pid,did){if(!confirm('Supprimer ce document ?'))return;var a=patId(pid);a.docs=(a.docs||[]).filter(function(d){return d.id!==did;});toast('Document supprimé');render();}
+function delDoc(pid,did){var a=patId(pid),arr=a.docs||[],idx=-1,doc=null;arr.forEach(function(d,i){if(d.id===did){idx=i;doc=d;}});if(idx<0)return;a.docs=arr.filter(function(d){return d.id!==did;});render();toastUndo('Document supprimé',function(){var cur=patId(pid).docs||[];cur.splice(Math.min(idx,cur.length),0,doc);patId(pid).docs=cur;toast('Suppression annulée');render();});}
 function addDoc(id){var tOpts=['Ordonnance','Plan d\u2019aide','Compte-rendu','Résultat d\u2019analyse','Courrier','Autre'].map(function(o){return '<option>'+o+'</option>';}).join('');sheet='<div class="sheet" onclick="if(event.target===this)closeSheet()"><div class="inner"><div class="h2">Ajouter un document</div><label class="lbl" for="dty">Type de document</label><select id="dty" class="fld">'+tOpts+'</select><label class="lbl" for="dn">Nom</label><input id="dn" class="fld" placeholder="Ordonnance du Dr…"><label class="lbl" for="dph">Photo (facultatif)</label><input id="dph" type="file" accept="image/*" capture="environment" class="fld"><div class="small muted">En démo, aucun fichier réel n\u2019est stocké.</div><button class="btn" onclick="saveDoc(\''+id+'\')">Ajouter</button><button class="btn ghost" onclick="closeSheet()">Annuler</button></div></div>';render();}
 function saveDoc(id){var a=patId(id),ty=document.getElementById('dty').value,n=(document.getElementById('dn').value||'').trim();if(!n)n=ty;a.docs=a.docs||[];a.docs.push({id:uid('dc'),name:n,type:ty,by:(view==='structure'?'Coordination':interById(ME).name.split(' ')[0]),date:fmtFR(TODAY)});sheet=null;toast('Document ajouté');render();}
 /* Tâches partagées du jour (persistent entre passages) */
@@ -529,7 +658,8 @@ function transBlock(a,writeId){
    var upl=(r.replies&&r.replies.length)?'<div class="xs muted" style="margin-top:6px">Modifiée le '+esc(trUpdAt(r))+' · '+r.replies.length+' réponse'+(r.replies.length>1?'s':'')+'</div>':'';
    var seenBtn=r.sensible?(r.seen?'<span class="xs" style="color:var(--green);font-weight:800;align-self:center">✓ Vu</span>':'<button class="btn ghost sm" onclick="seenTrans(\''+a.id+'\',\''+r.id+'\')">Marquer vue</button>'):'';
    var acts='<div class="row" style="gap:8px;flex-wrap:wrap;margin-top:8px">'+(r.closed?'<button class="btn ghost sm" onclick="reopenTrans(\''+a.id+'\',\''+r.id+'\')">Rouvrir</button>':'<button class="btn ghost sm" onclick="replyTrans(\''+a.id+'\',\''+r.id+'\')">Répondre</button><button class="btn ghost sm" onclick="closeTrans(\''+a.id+'\',\''+r.id+'\')">Clôturer</button>')+seenBtn+'</div>';
-   return '<div style="padding:10px 0;border-top:1px solid var(--line)'+(r.sensible&&!r.seen&&!r.closed?';background:#FBF2EA;border-radius:10px;padding-left:8px;padding-right:8px':'')+'">'+head+body+reps+upl+acts+'</div>';
+   var imp=r.sensible&&!r.seen&&!r.closed;
+   return '<div class="swipe"><div class="swipe-bg">'+(r.closed?'↩ Rouvrir':'✓ Clôturer')+'</div><div class="swipe-fg" data-swipe="1" data-act="'+(r.closed?'reopenTrans':'closeTrans')+'" data-pid="'+a.id+'" data-trid="'+r.id+'" style="padding:10px 8px;border-top:1px solid var(--line);background:'+(imp?'#FBF2EA':'#fff')+(imp?';border-radius:10px':'')+'">'+head+body+reps+upl+acts+'</div></div>';
  }).join(''):'<div class="small muted" style="margin-top:6px">Aucune transmission'+(transFilter==='delicat'?' importante':transFilter==='terminees'?' terminée':'')+'.</div>';
  if(total>5&&!transMore) h+='<button class="btn ghost sm" style="margin-top:10px" onclick="transMore=true;render()">Voir tout l\u2019historique ('+total+')</button>';
  else if(transMore&&total>5) h+='<button class="btn ghost sm" style="margin-top:10px" onclick="transMore=false;render()">Réduire</button>';
@@ -553,7 +683,7 @@ function patientFiche(id){var a=patId(id);var pr=prosOf(id);var maps=mapsUrl(a.a
   +'<div class="card"><div class="lbl">Entourage & professionnels</div>'
     +(a.confiance?'<div class="row" style="padding:9px 0;border-top:1px solid var(--line)"><div class="grow"><b>'+esc(a.confiance.name)+'</b><div class="xs muted">Personne de confiance'+(a.confiance.lien?' · '+esc(a.confiance.lien):'')+'</div></div>'+(a.confiance.tel?'<a class="icon-btn" href="tel:'+telDigits(a.confiance.tel)+'" style="background:var(--mauve);color:#fff;width:40px;height:40px;border-radius:12px;display:flex;align-items:center;justify-content:center;text-decoration:none" aria-label="Appeler">✆</a>':'')+'</div>':'')
     +(a.tutelle?'<div class="row" style="padding:9px 0;border-top:1px solid var(--line)"><div class="grow"><b>'+esc(a.tutelle.name)+'</b><div class="xs muted">Mesure de protection</div></div>'+(a.tutelle.tel?'<a class="icon-btn" href="tel:'+telDigits(a.tutelle.tel)+'" style="background:var(--mauve);color:#fff;width:40px;height:40px;border-radius:12px;display:flex;align-items:center;justify-content:center;text-decoration:none" aria-label="Appeler">✆</a>':'')+'</div>':'')
-    +(pr.length?pr.map(function(p){return '<div class="row" style="padding:9px 0;border-top:1px solid var(--line)"><div class="grow"><b>'+esc(p.name)+'</b><div class="xs muted">'+esc(p.role)+'</div></div><a class="icon-btn" href="tel:'+telDigits(p.tel)+'" style="background:var(--mauve);color:#fff;width:40px;height:40px;border-radius:12px;display:flex;align-items:center;justify-content:center;text-decoration:none" aria-label="Appeler '+esc(p.name)+'">✆</a></div>';}).join(''):'')
+    +(pr.length?pr.map(function(p){return '<div class="row" style="padding:9px 0;border-top:1px solid var(--line)"><div class="grow"><b>'+esc(p.name)+'</b><div class="xs muted">'+esc(p.role)+(p.adr?' · '+esc(p.adr):'')+'</div></div><a class="icon-btn" href="tel:'+telDigits(p.tel)+'" style="background:var(--mauve);color:#fff;width:40px;height:40px;border-radius:12px;display:flex;align-items:center;justify-content:center;text-decoration:none" aria-label="Appeler '+esc(p.name)+'">✆</a></div>';}).join(''):'')
     +((!pr.length&&!a.confiance&&!a.tutelle)?'<div class="small muted" style="margin-top:6px">À compléter par la coordination.</div>':'')+'</div>'
   +'<div class="card"><div class="row" style="flex-wrap:wrap;gap:8px"><div class="lbl grow" style="min-width:0">Documents</div><button class="btn sm" style="width:auto;flex:0 0 auto" onclick="addDoc(\''+a.id+'\')">+ Document</button></div>'+docsList(a)+'</div>'
   +transBlock(a,null)
@@ -570,7 +700,7 @@ function clientDetail(id){var a=patId(id);var pr=prosOf(id);
   +'<div class="card"><div class="lbl">Entourage & professionnels</div>'
     +(a.confiance?'<div class="row" style="padding:9px 0;border-top:1px solid var(--line)"><div class="grow"><b>'+esc(a.confiance.name)+'</b><div class="xs muted">Personne de confiance'+(a.confiance.lien?' · '+esc(a.confiance.lien):'')+'</div></div>'+(a.confiance.tel?'<a class="icon-btn" href="tel:'+telDigits(a.confiance.tel)+'" style="background:var(--mauve);color:#fff;width:40px;height:40px;border-radius:12px;display:flex;align-items:center;justify-content:center;text-decoration:none" aria-label="Appeler">✆</a>':'')+'</div>':'')
     +(a.tutelle?'<div class="row" style="padding:9px 0;border-top:1px solid var(--line)"><div class="grow"><b>'+esc(a.tutelle.name)+'</b><div class="xs muted">Mesure de protection</div></div>'+(a.tutelle.tel?'<a class="icon-btn" href="tel:'+telDigits(a.tutelle.tel)+'" style="background:var(--mauve);color:#fff;width:40px;height:40px;border-radius:12px;display:flex;align-items:center;justify-content:center;text-decoration:none" aria-label="Appeler">✆</a>':'')+'</div>':'')
-    +(pr.length?pr.map(function(p){return '<div class="row" style="padding:9px 0;border-top:1px solid var(--line)"><div class="grow"><b>'+esc(p.name)+'</b><div class="xs muted">'+esc(p.role)+'</div></div><a class="icon-btn" href="tel:'+telDigits(p.tel)+'" style="background:var(--mauve);color:#fff;width:40px;height:40px;border-radius:12px;display:flex;align-items:center;justify-content:center;text-decoration:none" aria-label="Appeler '+esc(p.name)+'">✆</a></div>';}).join(''):'')
+    +(pr.length?pr.map(function(p){return '<div class="row" style="padding:9px 0;border-top:1px solid var(--line)"><div class="grow"><b>'+esc(p.name)+'</b><div class="xs muted">'+esc(p.role)+(p.adr?' · '+esc(p.adr):'')+'</div></div><a class="icon-btn" href="tel:'+telDigits(p.tel)+'" style="background:var(--mauve);color:#fff;width:40px;height:40px;border-radius:12px;display:flex;align-items:center;justify-content:center;text-decoration:none" aria-label="Appeler '+esc(p.name)+'">✆</a></div>';}).join(''):'')
     +((!pr.length&&!a.confiance&&!a.tutelle)?'<div class="small muted" style="margin-top:6px">À compléter.</div>':'')+'<div class="row" style="gap:8px;flex-wrap:wrap;margin-top:10px"><button class="btn ghost sm" onclick="editEntourage(\''+a.id+'\')">Modifier l\u2019entourage</button><button class="btn ghost sm" onclick="managePros(\''+a.id+'\')">Gérer les professionnels</button></div><div class="xs muted" style="margin-top:8px">Les professionnels liés ici remontent dans « Liaison santé », et inversement.</div></div>'
   +'<div class="card"><div class="lbl">Carnet famille</div>'+(a.familyCarnet
      ?'<div class="row" style="margin-top:6px"><span class="chip" style="background:var(--green-l);color:var(--green)">● Carnet famille actif</span></div><div class="small muted" style="margin-top:6px;line-height:1.5">Carnet <b>lié</b> : la famille le voit en bleu, la structure en mauve. Les transmissions circulent entre les deux.</div><button class="btn ghost sm" style="margin-top:10px" onclick="inviteFamily(\''+a.id+'\')">Renvoyer une invitation</button>'
@@ -581,15 +711,15 @@ function clientDetail(id){var a=patId(id);var pr=prosOf(id);
   +'<div class="card"><div class="row" style="flex-wrap:wrap;gap:8px"><div class="lbl grow" style="min-width:0">Documents</div><button class="btn sm" style="width:auto;flex:0 0 auto" onclick="addDoc(\''+a.id+'\')">+ Document</button></div>'+docsList(a)+'</div>'
   +transBlock(a,null);
 }
-function editFiche(id){var a=patId(id);sheet='<div class="sheet" onclick="if(event.target===this)closeSheet()"><div class="inner"><div class="h2">Modifier la fiche</div><label class="lbl" for="efn">Nom et prénom</label><input id="efn" class="fld" value="'+esc(a.name)+'"><div class="row" style="gap:8px"><div class="grow"><label class="lbl" for="efa">Âge</label><input id="efa" class="fld" type="number" value="'+a.age+'"></div><div class="grow"><label class="lbl" for="efv">Ville</label><input id="efv" class="fld" value="'+esc(a.ville)+'"></div></div><label class="lbl" for="efad">Adresse</label><input id="efad" class="fld" value="'+esc(a.adr)+'"><label class="lbl" for="efcp">Code postal</label><input id="efcp" class="fld" value="'+esc(a.cp||'')+'"><label class="lbl" for="eff">Repères</label><input id="eff" class="fld" value="'+esc(a.fiche)+'"><label class="lbl" for="efr">Régime</label><input id="efr" class="fld" value="'+esc(a.regime||'')+'"><button class="btn" onclick="saveFiche(\''+id+'\')">Enregistrer</button><button class="btn ghost" onclick="closeSheet()">Annuler</button></div></div>';render();}
+function editFiche(id){var a=patId(id);sheet='<div class="sheet" onclick="if(event.target===this)closeSheet()"><div class="inner"><div class="h2">Modifier la fiche</div><label class="lbl" for="efn">Nom et prénom</label><input id="efn" class="fld" value="'+esc(a.name)+'"><div class="row" style="gap:8px"><div class="grow"><label class="lbl" for="efa">Âge</label><input id="efa" class="fld" type="number" value="'+a.age+'"></div><div class="grow"><label class="lbl" for="efv">Ville</label><input id="efv" class="fld" list="ville-list" oninput="villeAuto(this,\'efcp\')" value="'+esc(a.ville)+'"></div></div><label class="lbl" for="efad">Adresse</label><input id="efad" class="fld" list="adr-list" onchange="adrPick(this,\'efcp\',\'efv\')" placeholder="Commencez à taper l\u2019adresse…" value="'+esc(a.adr)+'"><div class="xs muted" style="margin-top:3px">Sélectionnez une suggestion : la ville et le code postal se remplissent automatiquement.</div><label class="lbl" for="efcp">Code postal</label><input id="efcp" class="fld" value="'+esc(a.cp||'')+'"><label class="lbl" for="eff">Repères</label><input id="eff" class="fld" value="'+esc(a.fiche)+'"><label class="lbl" for="efr">Régime</label><input id="efr" class="fld" value="'+esc(a.regime||'')+'">'+adrDatalists()+'<button class="btn" onclick="saveFiche(\''+id+'\')">Enregistrer</button><button class="btn ghost" onclick="closeSheet()">Annuler</button></div></div>';render();}
 function saveFiche(id){var a=patId(id);a.name=(document.getElementById('efn').value||a.name).trim();a.age=+document.getElementById('efa').value||a.age;a.ville=(document.getElementById('efv').value||a.ville).trim();a.adr=(document.getElementById('efad').value||a.adr).trim();a.cp=(document.getElementById('efcp').value||a.cp||'').trim();a.fiche=(document.getElementById('eff').value||a.fiche).trim();a.regime=(document.getElementById('efr').value||'Normal').trim();sheet=null;toast('Fiche mise à jour');render();}
 function inviteFamily(id){var a=patId(id);var c=code();sheet='<div class="sheet" onclick="if(event.target===this)closeSheet()"><div class="inner"><div class="h2">Inviter la famille</div><div class="small muted">Envoie ce code (mail, SMS…) à la famille de '+esc(patName(a.name))+'. Elle crée un compte et accède directement au journal de son proche, en vue famille.</div><div class="qr"></div><div class="code">'+c+'</div><button class="btn ghost" onclick="closeSheet()">Fermer</button></div></div>';render();}
 
 function editEntourage(id){var a=patId(id);var c=a.confiance||{},tu=a.tutelle||{};sheet='<div class="sheet" onclick="if(event.target===this)closeSheet()"><div class="inner"><div class="h2">Entourage</div><div class="lbl" style="margin-top:4px">Personne de confiance</div><label class="lbl" for="ecn">Nom</label><input id="ecn" class="fld" value="'+esc(c.name||'')+'" placeholder="Prénom Nom"><div class="row" style="gap:8px"><div class="grow"><label class="lbl" for="ecl">Lien</label><input id="ecl" class="fld" value="'+esc(c.lien||'')+'" placeholder="sa fille…"></div><div class="grow"><label class="lbl" for="ect">Téléphone</label><input id="ect" class="fld" value="'+esc(c.tel||'')+'" placeholder="06…"></div></div><div class="lbl" style="margin-top:10px">Mesure de protection (tutelle)</div><label class="lbl" for="etn">Nom</label><input id="etn" class="fld" value="'+esc(tu.name||'')+'" placeholder="UDAF…"><label class="lbl" for="ett">Téléphone</label><input id="ett" class="fld" value="'+esc(tu.tel||'')+'" placeholder="02…"><button class="btn" onclick="saveEntourage(\''+id+'\')">Enregistrer</button><button class="btn ghost" onclick="closeSheet()">Annuler</button></div></div>';render();}
 function saveEntourage(id){var a=patId(id);var cn=(document.getElementById('ecn').value||'').trim();a.confiance=cn?{name:cn,lien:(document.getElementById('ecl').value||'').trim(),tel:(document.getElementById('ect').value||'').trim()}:null;var tn=(document.getElementById('etn').value||'').trim();a.tutelle=tn?{name:tn,tel:(document.getElementById('ett').value||'').trim()}:null;sheet=null;logAct('a mis à jour l\u2019entourage de '+a.name);toast('Entourage mis à jour');render();}
-function managePros(id){var a=patId(id);var list=pros.map(function(pr){var on=(pr.pats||[]).indexOf(id)>=0;return '<label class="ck small" style="display:flex;gap:8px;padding:6px 0;border-top:1px solid var(--line)"><input type="checkbox" '+(on?'checked':'')+' onchange="toggleProPat(\''+pr.id+'\',\''+id+'\',this.checked)"> <span><b>'+esc(pr.name)+'</b> <span class="muted">· '+esc(pr.role)+'</span></span></label>';}).join('');sheet='<div class="sheet" onclick="if(event.target===this)closeSheet()"><div class="inner"><div class="h2">Professionnels de '+esc(patName(a.name))+'</div><div class="small muted">Coche les professionnels qui suivent ce '+T().s+'. Ils apparaissent aussi dans « Liaison santé », et inversement.</div><div class="card" style="box-shadow:none">'+(list||'<div class="small muted">Aucun professionnel enregistré.</div>')+'</div><div class="lbl">Ajouter un nouveau professionnel</div><input id="mpn" class="fld" placeholder="Dr Prénom Nom"><div class="row" style="gap:8px"><div class="grow"><input id="mpr" class="fld" placeholder="Rôle (IDE, médecin…)"></div><div class="grow"><input id="mpt" class="fld" placeholder="Téléphone"></div></div><button class="btn ghost" onclick="addProFor(\''+id+'\')">Ajouter et lier</button><button class="btn" onclick="closeSheet()">Terminer</button></div></div>';render();}
+function managePros(id){var a=patId(id);var list=pros.map(function(pr){var on=(pr.pats||[]).indexOf(id)>=0;return '<label class="ck small" style="display:flex;gap:8px;padding:6px 0;border-top:1px solid var(--line)"><input type="checkbox" '+(on?'checked':'')+' onchange="toggleProPat(\''+pr.id+'\',\''+id+'\',this.checked)"> <span><b>'+esc(pr.name)+'</b> <span class="muted">· '+esc(pr.role)+'</span></span></label>';}).join('');sheet='<div class="sheet" onclick="if(event.target===this)closeSheet()"><div class="inner"><div class="h2">Professionnels de '+esc(patName(a.name))+'</div><div class="small muted">Coche les professionnels qui suivent ce '+T().s+'. Ils apparaissent aussi dans « Liaison santé », et inversement.</div><div class="card" style="box-shadow:none">'+(list||'<div class="small muted">Aucun professionnel enregistré.</div>')+'</div><div class="lbl">Ajouter un nouveau professionnel</div><input id="mpn" class="fld" placeholder="Dr Prénom Nom"><div class="row" style="gap:8px"><div class="grow"><input id="mpr" class="fld" placeholder="Rôle (IDE, médecin…)"></div><div class="grow"><input id="mpt" class="fld" placeholder="Téléphone"></div></div><input id="mpa" class="fld" list="adr-list" placeholder="Adresse (facultatif)">'+adrDatalists()+'<button class="btn ghost" onclick="addProFor(\''+id+'\')">Ajouter et lier</button><button class="btn" onclick="closeSheet()">Terminer</button></div></div>';render();}
 function toggleProPat(prid,pid,on){var pr=pros.filter(function(x){return x.id===prid;})[0];if(!pr)return;pr.pats=pr.pats||[];var i=pr.pats.indexOf(pid);if(on&&i<0)pr.pats.push(pid);if(!on&&i>=0)pr.pats.splice(i,1);managePros(pid);}
-function addProFor(id){var n=(document.getElementById('mpn').value||'').trim();if(!n){toast('Indique un nom.');return;}pros.push({id:uid('ps'),name:n,role:(document.getElementById('mpr').value||'Professionnel de santé').trim(),tel:(document.getElementById('mpt').value||'—').trim(),pats:[id]});logAct('a lié un professionnel à '+patName(patId(id).name));toast('Professionnel ajouté et lié');managePros(id);}
+function addProFor(id){var n=(document.getElementById('mpn').value||'').trim();if(!n){toast('Indique un nom.');return;}pros.push({id:uid('ps'),name:n,role:(document.getElementById('mpr').value||'Professionnel de santé').trim(),tel:(document.getElementById('mpt').value||'—').trim(),adr:((document.getElementById('mpa')||{}).value||'').trim(),pats:[id]});logAct('a lié un professionnel à '+patName(patId(id).name));toast('Professionnel ajouté et lié');managePros(id);}
 /* ---------- Messagerie interne (coordination ↔ intervenant, jamais la famille) ---------- */
 function msgThread(tid){return msgs.filter(function(m){return m.thread===tid;});}
 function vMessages(){ /* côté coordination : liste des intervenants */
@@ -598,11 +728,11 @@ function vMessages(){ /* côté coordination : liste des intervenants */
  return h;
 }
 function openNewMsg(){var opts=unaTeam().slice().sort(function(a,b){return nameKey(a.name).localeCompare(nameKey(b.name));}).map(function(m){return '<option value="'+m.id+'">'+esc(m.name)+'</option>';}).join('');sheet='<div class="sheet" onclick="if(event.target===this)closeSheet()"><div class="inner"><div class="h2">Nouveau message</div><label class="lbl" for="nmd">Destinataire</label><select id="nmd" class="fld">'+opts+'</select><label class="lbl" for="nmx">Message</label><textarea id="nmx" rows="3" class="fld" placeholder="Écrire un message…"></textarea><label class="lbl" for="nmf">Pièce jointe (facultatif)</label><input id="nmf" type="file" class="fld"><button class="btn" onclick="sendNewMsg()">Envoyer</button><button class="btn ghost" onclick="closeSheet()">Annuler</button></div></div>';render();}
-function sendNewMsg(){var tid=document.getElementById('nmd').value,v=(document.getElementById('nmx').value||'').trim(),f=document.getElementById('nmf');var att=f&&f.files&&f.files.length?f.files[0].name:null;if(!v&&!att){toast('Écris un message.');return;}msgs.push({thread:tid,from:'coordo',text:v||'(pièce jointe)',at:nowHM(),att:att});sheet=null;logAct('a envoyé un message à '+interById(tid).name.split(' ')[0]);toast('Message envoyé à '+surn(interById(tid).name));navDetail({k:'thread',id:tid});}
+function sendNewMsg(){var tid=document.getElementById('nmd').value,v=(document.getElementById('nmx').value||'').trim(),f=document.getElementById('nmf');var att=f&&f.files&&f.files.length?f.files[0].name:null;if(!v&&!att){toast('Écris un message.');return;}msgs.push({thread:tid,from:'coordo',text:v||'(pièce jointe)',at:nowHM(),att:att});sheet=null;msgJustSent=true;logAct('a envoyé un message à '+interById(tid).name.split(' ')[0]);toast('Message envoyé à '+surn(interById(tid).name)+' ✓');navDetail({k:'thread',id:tid});}
 function openThread(tid){navDetail({k:'thread',id:tid});}
-function threadView(tid){var m=interById(tid);var th=msgThread(tid);
+function threadView(tid){var m=interById(tid);var th=msgThread(tid);var fl=msgJustSent;msgJustSent=false;
  var h=backBtn()+'<div class="h2" style="margin-bottom:10px">'+esc(m.name)+'</div>';
- h+='<div class="card">'+(th.length?th.map(function(x){var mine=x.from==='coordo';return '<div style="display:flex;justify-content:'+(mine?'flex-end':'flex-start')+';margin:6px 0"><div style="max-width:80%;background:'+(mine?'var(--mauve);color:#fff':'var(--mauve-l);color:var(--mauve-d)')+';padding:9px 12px;border-radius:14px"><div class="small" style="line-height:1.4">'+esc(x.text)+'</div>'+(x.att?'<div class="xs" style="opacity:.85;margin-top:3px">📎 '+esc(x.att)+'</div>':'')+'<div class="xs" style="opacity:.7;margin-top:2px">'+(mine?'Vous':esc(surn(m.name)))+' · '+esc(x.at)+'</div></div></div>';}).join(''):'<div class="small muted">Aucun message.</div>')+'</div>';
+ h+='<div class="card">'+(th.length?th.map(function(x,xi){var mine=x.from==='coordo';var last=(xi===th.length-1)&&fl;return '<div style="display:flex;justify-content:'+(mine?'flex-end':'flex-start')+';margin:6px 0"><div class="'+(last?'msgnew':'')+'" style="max-width:80%;background:'+(mine?'var(--mauve);color:#fff':'var(--mauve-l);color:var(--mauve-d)')+';padding:9px 12px;border-radius:14px"><div class="small" style="line-height:1.4">'+esc(x.text)+'</div>'+(x.att?'<div class="xs" style="opacity:.85;margin-top:3px">📎 '+esc(x.att)+'</div>':'')+'<div class="xs" style="opacity:.7;margin-top:2px">'+(mine?'Vous':esc(surn(m.name)))+' · '+esc(x.at)+'</div></div></div>';}).join(''):'<div class="small muted">Aucun message.</div>')+'</div>';
  h+='<div class="card"><textarea id="msgx" rows="2" class="fld" placeholder="Écrire un message…"></textarea><input id="msgf" type="file" class="fld" style="margin-top:6px"><button class="btn" style="margin-top:8px" onclick="sendMsg(\''+tid+'\',\'coordo\')">Envoyer</button></div>';
  return h;
 }
@@ -610,11 +740,12 @@ function vMessagesInter(){ /* côté intervenant : fil avec la structure */
  var th=msgThread(ME);
  var h='<div class="row" style="flex-wrap:wrap;gap:8px"><div class="grow" style="min-width:0"><div class="h2">Messages</div><div class="small muted">Discussion avec la coordination ('+esc(cfg.structNom)+').</div></div><a class="icon-btn" href="tel:'+telDigits(cfg.structTel)+'" style="background:var(--mauve);color:#fff;width:40px;height:40px;border-radius:12px;display:flex;align-items:center;justify-content:center;text-decoration:none;flex:0 0 auto" aria-label="Appeler la coordination">✆</a></div>';
  h+='<a class="btn ghost sm" href="tel:'+telDigits(cfg.structTel)+'" style="width:auto;display:inline-block;text-decoration:none;margin-top:6px">Appeler la coordination</a>';
- h+='<div class="card">'+(th.length?th.map(function(x){var mine=x.from===ME;return '<div style="display:flex;justify-content:'+(mine?'flex-end':'flex-start')+';margin:6px 0"><div style="max-width:80%;background:'+(mine?'var(--mauve);color:#fff':'var(--mauve-l);color:var(--mauve-d)')+';padding:9px 12px;border-radius:14px"><div class="small" style="line-height:1.4">'+esc(x.text)+'</div>'+(x.att?'<div class="xs" style="opacity:.85;margin-top:3px">📎 '+esc(x.att)+'</div>':'')+'<div class="xs" style="opacity:.7;margin-top:2px">'+(mine?'Vous':'Coordination')+' · '+esc(x.at)+'</div></div></div>';}).join(''):'<div class="small muted">Aucun message. Écris à la coordination ci-dessous.</div>')+'</div>';
+ var fl=msgJustSent;msgJustSent=false;
+ h+='<div class="card">'+(th.length?th.map(function(x,xi){var mine=x.from===ME;var last=(xi===th.length-1)&&fl;return '<div style="display:flex;justify-content:'+(mine?'flex-end':'flex-start')+';margin:6px 0"><div class="'+(last?'msgnew':'')+'" style="max-width:80%;background:'+(mine?'var(--mauve);color:#fff':'var(--mauve-l);color:var(--mauve-d)')+';padding:9px 12px;border-radius:14px"><div class="small" style="line-height:1.4">'+esc(x.text)+'</div>'+(x.att?'<div class="xs" style="opacity:.85;margin-top:3px">📎 '+esc(x.att)+'</div>':'')+'<div class="xs" style="opacity:.7;margin-top:2px">'+(mine?'Vous':'Coordination')+' · '+esc(x.at)+'</div></div></div>';}).join(''):'<div class="small muted">Aucun message. Écris à la coordination ci-dessous.</div>')+'</div>';
  h+='<div class="card"><textarea id="msgx" rows="2" class="fld" placeholder="Écrire à la coordination…"></textarea><input id="msgf" type="file" class="fld" style="margin-top:6px"><button class="btn" style="margin-top:8px" onclick="sendMsg(\''+ME+'\',\''+ME+'\')">Envoyer</button></div>';
  return h;
 }
-function sendMsg(tid,from){var el=document.getElementById('msgx'),v=(el&&el.value||'').trim();var f=document.getElementById('msgf');var att=f&&f.files&&f.files.length?f.files[0].name:null;if(!v&&!att)return;msgs.push({thread:tid,from:from,text:v||'(pièce jointe)',at:nowHM(),att:att});toast('Message envoyé');render();}
+function sendMsg(tid,from){var el=document.getElementById('msgx'),v=(el&&el.value||'').trim();var f=document.getElementById('msgf');var att=f&&f.files&&f.files.length?f.files[0].name:null;if(!v&&!att)return;msgs.push({thread:tid,from:from,text:v||'(pièce jointe)',at:nowHM(),att:att});msgJustSent=true;toast('Message envoyé ✓');render();}
 /* ---------- Journal d'activité (traçabilité) ---------- */
 function openActivity(){navDetail({k:'activity'});}
 function vActivity(){var h=backBtn()+'<div class="h2" style="margin-bottom:2px">Journal d\u2019activité</div><div class="small muted" style="margin-bottom:10px">Traçabilité des actions — horodatées, par personne (RGPD)</div><div class="card">';
@@ -711,18 +842,18 @@ function vLiaison(){
  list.forEach(function(pr){
   var chips=(pr.pats||[]).map(function(id){var a=patId(id);if(!a)return '';return '<button class="chip m" onclick="openPatInfo(\''+a.id+'\')" style="cursor:pointer">'+esc(patName(a.name))+'</button>';}).filter(Boolean);
   var metChips=(pr.metiers||[]).map(function(mm){return '<span class="chip m">'+esc(mm)+'</span>';}).join('');
-  h+='<div class="card"><div class="row"><button onclick="editPro(\''+pr.id+'\')" style="background:none;padding:0;text-align:left;flex:1;min-width:0;display:flex;gap:10px;align-items:center"><div class="av">'+initials(pr.name.replace(/^(Dr|M\.|Mme)\s/,''))+'</div><div class="grow" style="min-width:0"><div style="font-weight:900">'+esc(pr.name)+' <span class="muted" style="font-weight:800">›</span></div><div class="small muted">'+esc(pr.role)+'</div></div></button><a class="icon-btn" href="tel:'+telDigits(pr.tel)+'" style="background:var(--mauve);color:#fff;width:40px;height:40px;border-radius:12px;display:flex;align-items:center;justify-content:center;text-decoration:none;flex:0 0 auto" aria-label="Appeler '+esc(pr.name)+'">✆</a></div>'+(metChips?'<div style="margin-top:8px;display:flex;gap:4px;flex-wrap:wrap">'+metChips+'</div>':'')+'<div class="small muted" style="margin-top:8px">'+T().p.charAt(0).toUpperCase()+T().p.slice(1)+' suivis — touchez un nom pour la fiche</div><div style="margin-top:4px;display:flex;gap:4px;flex-wrap:wrap">'+(chips.length?chips.join(''):'<span class="xs muted">Aucun</span>')+'</div></div>';
+  h+='<div class="card"><div class="row"><button onclick="editPro(\''+pr.id+'\')" style="background:none;padding:0;text-align:left;flex:1;min-width:0;display:flex;gap:10px;align-items:center"><div class="av">'+initials(pr.name.replace(/^(Dr|M\.|Mme)\s/,''))+'</div><div class="grow" style="min-width:0"><div style="font-weight:900">'+esc(pr.name)+' <span class="muted" style="font-weight:800">›</span></div><div class="small muted">'+esc(pr.role)+(pr.adr?' · '+esc(pr.adr):'')+'</div></div></button><a class="icon-btn" href="tel:'+telDigits(pr.tel)+'" style="background:var(--mauve);color:#fff;width:40px;height:40px;border-radius:12px;display:flex;align-items:center;justify-content:center;text-decoration:none;flex:0 0 auto" aria-label="Appeler '+esc(pr.name)+'">✆</a></div>'+(metChips?'<div style="margin-top:8px;display:flex;gap:4px;flex-wrap:wrap">'+metChips+'</div>':'')+'<div class="small muted" style="margin-top:8px">'+T().p.charAt(0).toUpperCase()+T().p.slice(1)+' suivis — touchez un nom pour la fiche</div><div style="margin-top:4px;display:flex;gap:4px;flex-wrap:wrap">'+(chips.length?chips.join(''):'<span class="xs muted">Aucun</span>')+'</div></div>';
  });
  h+='<div class="card small muted" style="line-height:1.5">Carnet de liaison — pas un dossier de soins. Touchez un professionnel pour le modifier, ajouter un métier ou gérer ses '+T().p+'. Les liens sont partagés avec les dossiers '+T().p+'.</div>';
  return h;
 }
-function addPro(){var opts=patients.filter(function(a){return a.str==='Hirondelles';}).slice().sort(function(a,b){return nameKey(a.name).localeCompare(nameKey(b.name));}).map(function(a){return '<label class="ck small" style="display:flex;gap:8px;padding:4px 0"><input type="checkbox" value="'+a.id+'" class="prp"> '+esc(patName(a.name))+'</label>';}).join('');sheet='<div class="sheet" onclick="if(event.target===this)closeSheet()"><div class="inner"><div class="h2">Nouveau professionnel</div><label class="lbl" for="prn">Nom</label><input id="prn" class="fld" placeholder="Dr Prénom Nom"><label class="lbl" for="prr">Métier / rôle</label><input id="prr" class="fld" placeholder="Médecin traitant, IDE, kiné…"><label class="lbl" for="prt">Téléphone</label><input id="prt" class="fld" placeholder="02 •• •• •• ••"><div class="lbl" style="margin-top:8px">'+T().p.charAt(0).toUpperCase()+T().p.slice(1)+' suivis</div><div class="card" style="box-shadow:none;max-height:150px;overflow:auto">'+opts+'</div><button class="btn" onclick="savePro()">Ajouter</button><button class="btn ghost" onclick="closeSheet()">Annuler</button></div></div>';render();}
-function savePro(){var n=(document.getElementById('prn').value||'').trim();if(!n){toast('Indique un nom.');return;}var pats=[];document.querySelectorAll('.prp:checked').forEach(function(c){pats.push(c.value);});pros.push({id:uid('ps'),name:n,role:(document.getElementById('prr').value||'Professionnel de santé').trim(),tel:(document.getElementById('prt').value||'—').trim(),metiers:[],pats:pats});sheet=null;logAct('a ajouté un professionnel : '+n);toast('Professionnel ajouté : '+n);render();}
+function addPro(){var opts=patients.filter(function(a){return a.str==='Hirondelles';}).slice().sort(function(a,b){return nameKey(a.name).localeCompare(nameKey(b.name));}).map(function(a){return '<label class="ck small" style="display:flex;gap:8px;padding:4px 0"><input type="checkbox" value="'+a.id+'" class="prp"> '+esc(patName(a.name))+'</label>';}).join('');sheet='<div class="sheet" onclick="if(event.target===this)closeSheet()"><div class="inner"><div class="h2">Nouveau professionnel</div><label class="lbl" for="prn">Nom</label><input id="prn" class="fld" placeholder="Dr Prénom Nom"><label class="lbl" for="prr">Métier / rôle</label><input id="prr" class="fld" placeholder="Médecin traitant, IDE, kiné…"><label class="lbl" for="prt">Téléphone</label><input id="prt" class="fld" placeholder="02 •• •• •• ••"><label class="lbl" for="pra">Adresse (facultatif)</label><input id="pra" class="fld" list="adr-list" placeholder="Commencez à taper l\u2019adresse…"><div class="lbl" style="margin-top:8px">'+T().p.charAt(0).toUpperCase()+T().p.slice(1)+' suivis</div><div class="card" style="box-shadow:none;max-height:150px;overflow:auto">'+opts+'</div>'+adrDatalists()+'<button class="btn" onclick="savePro()">Ajouter</button><button class="btn ghost" onclick="closeSheet()">Annuler</button></div></div>';render();}
+function savePro(){var n=(document.getElementById('prn').value||'').trim();if(!n){toast('Indique un nom.');return;}var pats=[];document.querySelectorAll('.prp:checked').forEach(function(c){pats.push(c.value);});pros.push({id:uid('ps'),name:n,role:(document.getElementById('prr').value||'Professionnel de santé').trim(),tel:(document.getElementById('prt').value||'—').trim(),adr:(document.getElementById('pra').value||'').trim(),metiers:[],pats:pats});sheet=null;logAct('a ajouté un professionnel : '+n);toast('Professionnel ajouté : '+n);render();}
 function editPro(id){var pr=pros.filter(function(x){return x.id===id;})[0];if(!pr)return;
  var patCk=patients.filter(function(a){return a.str==='Hirondelles';}).slice().sort(function(a,b){return nameKey(a.name).localeCompare(nameKey(b.name));}).map(function(a){var on=(pr.pats||[]).indexOf(a.id)>=0;return '<label class="ck small" style="display:flex;gap:8px;padding:5px 0;border-top:1px solid var(--line)"><input type="checkbox" '+(on?'checked':'')+' onchange="toggleProE(\''+pr.id+'\',\''+a.id+'\',this.checked)"> '+esc(patName(a.name))+'</label>';}).join('');
  var mets=(pr.metiers||[]).map(function(mm,i){return '<span class="chip m" style="gap:6px">'+esc(mm)+' <button class="x" onclick="delMetier(\''+pr.id+'\','+i+')" aria-label="Retirer">×</button></span>';}).join('');
- sheet='<div class="sheet" onclick="if(event.target===this)closeSheet()"><div class="inner"><div class="h2">Professionnel</div><label class="lbl" for="epn">Nom</label><input id="epn" class="fld" value="'+esc(pr.name)+'"><label class="lbl" for="epr">Métier principal</label><input id="epr" class="fld" value="'+esc(pr.role)+'"><label class="lbl" for="ept">Téléphone</label><input id="ept" class="fld" value="'+esc(pr.tel)+'"><button class="btn ghost sm" style="margin-top:8px;width:auto" onclick="saveProEdit(\''+pr.id+'\')">Enregistrer les coordonnées</button><div class="lbl" style="margin-top:12px">Autres métiers</div><div style="display:flex;gap:4px;flex-wrap:wrap;margin:6px 0">'+(mets||'<span class="xs muted">Aucun</span>')+'</div><div class="row" style="gap:8px"><input id="epm" class="fld grow" placeholder="Kiné, IDE, ostéo…"><button class="btn ghost sm" style="flex:0 0 auto" onclick="addMetier(\''+pr.id+'\')">+ Métier</button></div><div class="lbl" style="margin-top:12px">'+T().p.charAt(0).toUpperCase()+T().p.slice(1)+' suivis</div><div class="card" style="box-shadow:none;max-height:160px;overflow:auto">'+patCk+'</div><button class="btn" onclick="closeSheet()">Terminer</button></div></div>';render();}
-function saveProEdit(id){var pr=pros.filter(function(x){return x.id===id;})[0];pr.name=(document.getElementById('epn').value||pr.name).trim();pr.role=(document.getElementById('epr').value||pr.role).trim();pr.tel=(document.getElementById('ept').value||pr.tel).trim();toast('Coordonnées mises à jour');editPro(id);}
+ sheet='<div class="sheet" onclick="if(event.target===this)closeSheet()"><div class="inner"><div class="h2">Professionnel</div><label class="lbl" for="epn">Nom</label><input id="epn" class="fld" value="'+esc(pr.name)+'"><label class="lbl" for="epr">Métier principal</label><input id="epr" class="fld" value="'+esc(pr.role)+'"><label class="lbl" for="ept">Téléphone</label><input id="ept" class="fld" value="'+esc(pr.tel)+'"><label class="lbl" for="epa">Adresse</label><input id="epa" class="fld" list="adr-list" placeholder="Commencez à taper…" value="'+esc(pr.adr||'')+'">'+adrDatalists()+'<button class="btn ghost sm" style="margin-top:8px;width:auto" onclick="saveProEdit(\''+pr.id+'\')">Enregistrer les coordonnées</button><div class="lbl" style="margin-top:12px">Autres métiers</div><div style="display:flex;gap:4px;flex-wrap:wrap;margin:6px 0">'+(mets||'<span class="xs muted">Aucun</span>')+'</div><div class="row" style="gap:8px"><input id="epm" class="fld grow" placeholder="Kiné, IDE, ostéo…"><button class="btn ghost sm" style="flex:0 0 auto" onclick="addMetier(\''+pr.id+'\')">+ Métier</button></div><div class="lbl" style="margin-top:12px">'+T().p.charAt(0).toUpperCase()+T().p.slice(1)+' suivis</div><div class="card" style="box-shadow:none;max-height:160px;overflow:auto">'+patCk+'</div><button class="btn" onclick="closeSheet()">Terminer</button></div></div>';render();}
+function saveProEdit(id){var pr=pros.filter(function(x){return x.id===id;})[0];pr.name=(document.getElementById('epn').value||pr.name).trim();pr.role=(document.getElementById('epr').value||pr.role).trim();pr.tel=(document.getElementById('ept').value||pr.tel).trim();pr.adr=((document.getElementById('epa')||{}).value||'').trim();toast('Coordonnées mises à jour');editPro(id);}
 function addMetier(id){var pr=pros.filter(function(x){return x.id===id;})[0];var v=(document.getElementById('epm').value||'').trim();if(!v)return;pr.metiers=pr.metiers||[];pr.metiers.push(v);editPro(id);}
 function delMetier(id,i){var pr=pros.filter(function(x){return x.id===id;})[0];(pr.metiers||[]).splice(i,1);editPro(id);}
 function toggleProE(prid,pid,on){var pr=pros.filter(function(x){return x.id===prid;})[0];if(!pr)return;pr.pats=pr.pats||[];var i=pr.pats.indexOf(pid);if(on&&i<0)pr.pats.push(pid);if(!on&&i>=0)pr.pats.splice(i,1);editPro(prid);}
@@ -904,7 +1035,18 @@ function startQRCam(id){var v=document.getElementById('qrvid');if(!v)return;
  clearTimeout(qrTimer);qrTimer=setTimeout(function(){qrDetected(id);},2200);}
 function stopQRCam(){if(qrStream){try{qrStream.getTracks().forEach(function(t){t.stop();});}catch(e){}qrStream=null;}clearTimeout(qrTimer);qrTimer=null;}
 function qrCancel(){stopQRCam();sheet=null;render();}
-function qrDetected(id){stopQRCam();var p=byId(id);if(!p)return;sheet=null;toast('QR du domicile reconnu ✓');startPass(id);}
+function qrDetected(id){stopQRCam();if(id==='__join__'){joinReveal();return;}var p=byId(id);if(!p)return;sheet=null;toast('QR du domicile reconnu ✓');startPass(id);}
+function openJoinStructure(){
+ sheet='<div class="sheet" onclick="if(event.target===this)qrCancel()"><div class="inner"><div class="h2">Rejoindre une autre structure</div><div class="small muted">Tu es déjà dans Autour, invité(e) par ta structure — sans mot de passe à créer. Flashe le QR que te donne la nouvelle structure.</div><div class="qrcam" style="max-height:32vh"><video id="qrvid" autoplay playsinline muted></video><div class="qrframe"></div><div class="qrscanline"></div></div><div class="xs muted" id="qrhint" style="text-align:center;margin-bottom:8px">📷 Recherche du code de la structure…</div><button class="btn ghost" onclick="qrCancel()">Annuler</button></div></div>';
+ render();startQRCam('__join__');}
+function joinReveal(){var me=interById(ME);var canonical=me.name;var typed=typoOf(canonical);var pct=Math.round(nameSim(canonical,typed)*100);
+ sheet='<div class="sheet" onclick="if(event.target===this)closeSheet()"><div class="inner"><div class="h2">Profil reconnu ✓</div>'
+  +'<div class="card" style="box-shadow:none;background:#fff"><div class="small muted">La structure <b>'+esc(joinStruct2)+'</b> t\u2019a inscrit(e) sous :</div><div style="font-weight:900;margin-top:4px">'+esc(typed)+' · '+esc(me.role)+'</div></div>'
+  +'<div class="card" style="box-shadow:none;background:var(--green-l)"><div class="small" style="color:#235C40;line-height:1.5"><b>On a reconnu ton compte Autour</b> ('+esc(canonical)+'). Une petite faute de frappe a été détectée ('+pct+'% de correspondance) — c\u2019est bien la même personne.</div></div>'
+  +'<div class="small muted">En confirmant, tes structures seront reliées à <b>un seul compte</b>. Ton nom reste <b>'+esc(canonical)+'</b> ; la fiche de '+esc(joinStruct2)+' est corrigée. Chaque structure ne voit que ses propres tournées.</div>'
+  +'<button class="btn green" onclick="confirmJoin()">Oui, c\u2019est bien moi — relier</button><button class="btn ghost" onclick="toast(\'Compris — rien n\\u2019a été relié.\');closeSheet()">Ce n\u2019est pas moi</button></div></div>';
+ render();}
+function confirmJoin(){var me=interById(ME);me.str=me.str||[];if(me.str.indexOf(joinStruct2)<0)me.str.push(joinStruct2);sheet=null;toast(joinStruct2+' reliée à ton compte ✓');render();}
 /* ---- Carte des interventions (repères schématiques, pas de géocodage réel) ---- */
 function mapHash(s){var h=5381;s=String(s||'');for(var i=0;i<s.length;i++){h=((h*33)^s.charCodeAt(i))>>>0;}return h;}
 function mapPos(id){var h=mapHash(id);return {x:11+(h%78),y:11+((h>>9)%78)};}
