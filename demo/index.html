@@ -18,6 +18,7 @@
   --green:#2E6B4A; --green-l:#E2F1E8; --green-d:#1F4D35;
   --red:#C2413B;
   --shadow:0 1px 3px rgba(31,42,55,.08);
+  --mo-in:260ms; --mo-out:180ms; --mo-ease:cubic-bezier(.2,.7,.3,1);
 }
 *{box-sizing:border-box}
 html,body{margin:0;height:100%;background:#E9E4DB}
@@ -111,6 +112,24 @@ nav.tabs a.on{color:var(--blue);font-weight:800}
 .sheet{background:var(--cream);border-radius:28px 28px 0 0;padding:16px 18px calc(22px + env(safe-area-inset-bottom));display:flex;flex-direction:column;gap:10px;max-height:92%;overflow-y:auto}
 .sheet .grab{width:44px;height:5px;border-radius:3px;background:#D5CCBE;align-self:center}
 .toast{position:absolute;left:50%;bottom:96px;transform:translateX(-50%);background:var(--ink);color:#fff;padding:12px 18px;border-radius:16px;font-weight:800;font-size:14px;z-index:30;max-width:88%;text-align:center;box-shadow:0 8px 24px rgba(0,0,0,.25)}
+/* ---------- Mouvement : discret, GPU (transform/opacity), joué une seule fois à l'apparition ---------- */
+.overlay.in{animation:ovin var(--mo-in) var(--mo-ease) both}
+.overlay.in .sheet{animation:shin var(--mo-in) var(--mo-ease) both}
+.toast.in{animation:tin var(--mo-in) var(--mo-ease) both}
+@keyframes ovin{from{background:rgba(31,42,55,0)}to{background:rgba(31,42,55,.45)}}
+@keyframes shin{from{transform:translateY(100%)}to{transform:translateY(0)}}
+@keyframes tin{from{transform:translate(-50%,10px);opacity:0}to{transform:translate(-50%,0);opacity:1}}
+/* retours au toucher — jamais déclenchés par un render, donc toujours fluides */
+.btn,.chip,.icon-btn,.day,.note,.tap{transition:transform 130ms var(--mo-ease)}
+.btn:active,.chip:active,.icon-btn:active,.day:active,.tap:active{transform:scale(.97)}
+.btn:active{transform:scale(.98)}
+nav.tabs a{transition:color 130ms var(--mo-ease)}
+.scroll,.sheet,.overlay{overscroll-behavior:contain}
+@supports(corner-shape:superellipse(4)){.icon-btn,.btn,.chip,.hero .ph,.box{corner-shape:superellipse(4)}}
+@media(prefers-reduced-motion:reduce){
+ .overlay.in,.overlay.in .sheet,.toast.in{animation:none}
+ .btn,.chip,.icon-btn,.day,.note,.tap{transition:none}
+}
 .week{display:grid;grid-template-columns:repeat(7,minmax(0,1fr));gap:5px}
 .day{height:72px;border-radius:16px;border:none;background:#fff;display:flex;flex-direction:column;align-items:center;justify-content:center;gap:1px;padding:0}
 .day.on{background:var(--blue);color:#fff}
@@ -4651,7 +4670,12 @@ function render() {
   const app = document.getElementById('app');
   const scroller = app.querySelector('.scroll'); const keep = scroller && app.dataset.r === r ? scroller.scrollTop : 0;
   app.dataset.r = r;
+  const hadSheet = app.dataset.sh === '1', hadToast = app.dataset.tt === '1';
   app.innerHTML = ROUTES[r]() + vSheet() + camOverlay() + (U.toast ? '<div class="toast" role="status">' + esc(U.toast) + '</div>' : '');
+  /* n'animer qu'à la première apparition — le re-render (ex. accueil toutes les 60 s) ne doit rien faire sauter */
+  if (U.sheet && !hadSheet) { const ov = app.querySelector('.overlay[data-a="closeSheet"]'); if (ov) ov.classList.add('in'); }
+  if (U.toast && !hadToast) { const tt = app.querySelector('.toast'); if (tt) tt.classList.add('in'); }
+  app.dataset.sh = U.sheet ? '1' : '0'; app.dataset.tt = U.toast ? '1' : '0';
   if (U.cam && U._camStream) { const cv = document.getElementById('camVideo'); if (cv) cv.srcObject = U._camStream; }
   const sc = app.querySelector('.scroll'); if (sc && keep) sc.scrollTop = keep;
   initSig();

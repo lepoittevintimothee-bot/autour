@@ -107,7 +107,8 @@ input,select,textarea{font-family:inherit;font-size:15px}
 /* réglages : sections repliables */
 .setsect{padding:0;overflow:hidden}
 .setsecth{display:flex;align-items:center;gap:10px;width:100%;background:none;text-align:left;padding:14px}
-.setsectb{padding:0 14px 14px;animation:sectin var(--mo-in) var(--mo-ease) both}
+.setsectb{padding:0 14px 14px}
+.setsectb.anim{animation:sectin var(--mo-in) var(--mo-ease) both}
 .setchev{flex:0 0 auto;color:var(--muted);font-weight:800;font-size:13px}
 @keyframes sectin{0%{opacity:0;transform:translateY(-4px)}100%{opacity:1;transform:translateY(0)}}
 /* confirmation visuelle d'un bouton (change blindness) */
@@ -147,15 +148,16 @@ input,select,textarea{font-family:inherit;font-size:15px}
 .swipe{position:relative;overflow:hidden;border-radius:10px}
 .swipe-bg{position:absolute;inset:0;display:flex;align-items:center;justify-content:flex-end;padding-right:18px;background:var(--green);color:#fff;font-weight:800;font-size:13px;border-radius:10px}
 .swipe-fg{position:relative;transition:transform var(--mo-out) var(--mo-ease);touch-action:pan-y}
-.sheet .inner{transform-origin:bottom center;animation:sheetin var(--mo-in) var(--mo-ease) both}
+.sheet .inner{transform-origin:bottom center}
+.sheet.op .inner{animation:sheetin var(--mo-in) var(--mo-ease) both}
 @keyframes sheetin{0%{transform:translateY(18px);opacity:.5}100%{transform:translateY(0);opacity:1}}
 /* Fermeture : même chemin inversé (règle 5), plus rapide que l'entrée (règle 4) */
 .sheet.closing{animation:shfade var(--mo-out) var(--mo-ease) both}
 .sheet.closing .inner{animation:sheetout var(--mo-out) var(--mo-ease) both}
 @keyframes sheetout{0%{transform:translateY(0);opacity:1}100%{transform:translateY(18px);opacity:0}}
 @keyframes shfade{0%{opacity:1}100%{opacity:0}}
-#mapz circle{animation:pindrop var(--mo-in) var(--mo-ease) both}
-#mapz text{animation:pinfade var(--mo-in) var(--mo-ease) both}
+#mapz.drop circle{animation:pindrop var(--mo-in) var(--mo-ease) both}
+#mapz.drop text{animation:pinfade var(--mo-in) var(--mo-ease) both}
 @keyframes pindrop{0%{transform:translateY(-5px);opacity:0}60%{transform:translateY(1px);opacity:1}100%{transform:translateY(0)}}
 @keyframes pinfade{0%{opacity:0}100%{opacity:1}}
 @media(prefers-reduced-motion:reduce){
@@ -184,8 +186,8 @@ input,select,textarea{font-family:inherit;font-size:15px}
 label.ck{display:flex;gap:8px;align-items:center;cursor:pointer}label.ck input{width:18px;height:18px}
 .tog{width:46px;height:28px;border-radius:16px;background:#D9D2E4;position:relative;flex:0 0 auto;border:none}
 .tog.on{background:var(--mauve)}
-.tog .kn{position:absolute;top:3px;left:3px;width:22px;height:22px;border-radius:50%;background:#fff;transition:left .15s}
-.tog.on .kn{left:21px}
+.tog .kn{position:absolute;top:3px;left:3px;width:22px;height:22px;border-radius:50%;background:#fff;transition:transform var(--mo-fast) var(--mo-ease)}
+.tog.on .kn{transform:translateX(18px)}
 .setrow{display:flex;align-items:center;gap:10px;padding:11px 0;border-top:1px solid var(--line)}
 .setrow:first-child{border-top:none}
 .seg3{display:flex;gap:6px;flex-wrap:wrap}
@@ -286,6 +288,7 @@ var planMonth='2026-12';            /* mois affiché dans Mon planning (interven
 var tourOnlyAssigned=false;         /* tournées : n'afficher que les intervenants avec passages */
 var tourOpen={},tourAllOpen=false;  /* tournées : lignes dépliées (vue compacte par défaut) */
 var setgOpen={};                    /* réglages : sections dépliées (progressive disclosure) */
+var secJustOpen=null;               /* clé de la section qu'on vient d'ouvrir (anim unique) */
 var msgJustSent=false;              /* change blindness : anime le dernier message envoyé */
 var fabOpen=false;                  /* speed dial (actions rapides coordination) */
 var MOIS=['janvier','février','mars','avril','mai','juin','juillet','août','septembre','octobre','novembre','décembre'];
@@ -409,8 +412,14 @@ function render(){
   +'<button class="setbtn" onclick="openSettings()">⚙ Réglages</button>'
   +'</aside><main class="main"><div class="scroll">'+content+'</div></main>'+fab+'</div>';
  app.style.fontSize=cfg.grandAffichage?'18px':'';
+ var hadSheet=app.dataset.sh==='1', hadMap=app.dataset.mp==='1';
  app.innerHTML=h;
  if(sheet)app.insertAdjacentHTML('beforeend',sheet);
+ /* n'animer qu'à la première apparition — évite que l'anim rejoue à chaque render (saccade) */
+ if(sheet&&!hadSheet){var _sh=app.querySelector('.sheet');if(_sh)_sh.classList.add('op');}
+ var _mz=app.querySelector('#mapz');if(_mz&&!hadMap)_mz.classList.add('drop');
+ app.dataset.sh=sheet?'1':'0';app.dataset.mp=_mz?'1':'0';
+ secJustOpen=null;
  wireDnD();wireSwipe();
 }
 function wireSwipe(){Array.prototype.forEach.call(document.querySelectorAll('.swipe-fg[data-swipe]'),function(fg){
@@ -459,15 +468,15 @@ function navDetail(d){if(detail)detailStack.push(detail);detail=d;render();}
 function backDetail(){detail=detailStack.length?detailStack.pop():null;render();}
 function backBtn(){return '<button class="btn ghost sm" style="width:auto;margin-bottom:14px" onclick="backDetail()">‹ Retour</button>';}
 function go(v){view=v;detail=null;detailStack=[];render();}
-function closeSheet(){var el=document.querySelector('.sheet');if(el&&!el._closing){el._closing=true;el.classList.add('closing');setTimeout(function(){sheet=null;render();},170);}else{sheet=null;render();}}
+function closeSheet(){var el=document.querySelector('.sheet');if(el&&!el._closing){el._closing=true;el.classList.remove('op');el.classList.add('closing');setTimeout(function(){sheet=null;render();},170);}else{sheet=null;render();}}
 function openSettings(){navDetail({k:'settings'});}
 function tog(key,label,desc){return '<div class="setrow"><div class="grow"><b>'+label+'</b>'+(desc?'<div class="small muted">'+desc+'</div>':'')+'</div><button class="tog'+(cfg[key]?' on':'')+'" onclick="cfg.'+key+'=!cfg.'+key+';render()" aria-pressed="'+!!cfg[key]+'"><span class="kn"></span></button></div>';}
 function seg3(key,opts){return '<div class="seg3">'+opts.map(function(o){return '<button class="'+(cfg[key]===o[0]?'on':'')+'" onclick="cfg.'+key+'=\''+o[0]+'\';render()">'+o[1]+'</button>';}).join('')+'</div>';}
 function numRow(key,label,unit,desc){return '<div class="setrow"><div class="grow"><b>'+label+'</b>'+(desc?'<div class="small muted">'+desc+'</div>':'')+'</div><div class="row" style="gap:6px"><input class="fld" style="width:80px;text-align:right" type="number" value="'+cfg[key]+'" onchange="cfg.'+key+'=+this.value||0"><span class="small muted">'+unit+'</span></div></div>';}
 function infoRow(label,val,desc){return '<div class="setrow"><div class="grow"><b>'+label+'</b>'+(desc?'<div class="small muted">'+desc+'</div>':'')+'</div><span class="chip m">'+val+'</span></div>';}
 /* Progressive disclosure : section de réglages repliable (seules les sections essentielles sont ouvertes par défaut) */
-function sect(key,title,body,def,hint){var o=(key in setgOpen)?setgOpen[key]:def;
- return '<div class="card setsect"><button class="setsecth" onclick="setgOpen[\''+key+'\']='+(!o)+';render()" aria-expanded="'+!!o+'"><span class="grow" style="text-align:left;min-width:0"><span class="lbl" style="padding:0">'+title+'</span>'+((!o&&hint)?'<span class="small muted" style="display:block;font-weight:600">'+hint+'</span>':'')+'</span><span class="setchev">'+(o?'▾':'▸')+'</span></button>'+(o?'<div class="setsectb">'+body+'</div>':'')+'</div>';}
+function sect(key,title,body,def,hint){var o=(key in setgOpen)?setgOpen[key]:def;var ja=(secJustOpen===key)?' anim':'';
+ return '<div class="card setsect"><button class="setsecth" onclick="setgOpen[\''+key+'\']='+(!o)+';secJustOpen=\''+(!o?key:'')+'\';render()" aria-expanded="'+!!o+'"><span class="grow" style="text-align:left;min-width:0"><span class="lbl" style="padding:0">'+title+'</span>'+((!o&&hint)?'<span class="small muted" style="display:block;font-weight:600">'+hint+'</span>':'')+'</span><span class="setchev">'+(o?'▾':'▸')+'</span></button>'+(o?'<div class="setsectb'+ja+'">'+body+'</div>':'')+'</div>';}
 function vSettings(){
  var h=backBtn()+'<div class="h2" style="margin-bottom:12px">Réglages</div>';
  h+='<div class="small muted" style="margin:-6px 0 10px">Touchez une section pour l\u2019ouvrir.</div>';
