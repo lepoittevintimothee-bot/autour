@@ -136,6 +136,13 @@ main{flex:1;min-width:0;min-height:0;display:flex;flex-direction:column}
 .qrcard-s{font-size:12.5px;color:var(--muted);font-weight:600;line-height:1.5;margin-bottom:12px}
 .qrbtn{flex:1;display:inline-flex;align-items:center;justify-content:center;gap:7px}
 .qrbtn svg{width:16px;height:16px;flex:0 0 auto}
+.credsec{margin-top:16px;padding:16px;border:1px solid var(--line);border-radius:16px;background:#F7F9FC}
+.sheet .pwrules{list-style:none;margin:8px 0 2px;padding:12px;background:#fff;border:1px solid var(--line);border-radius:12px;display:flex;flex-direction:column;gap:7px}
+.sheet .pwrule{display:flex;align-items:center;gap:9px;font-size:12.5px;font-weight:700;color:var(--muted)}
+.sheet .pwrule .pwdot{width:16px;height:16px;border-radius:50%;background:#fff;border:2px solid var(--red);flex:0 0 auto;position:relative;transition:all 160ms}
+.sheet .pwrule.ok{color:var(--green,#2E6B4A)}
+.sheet .pwrule.ok .pwdot{background:var(--green,#2E6B4A);border-color:var(--green,#2E6B4A)}
+.sheet .pwrule.ok .pwdot::after{content:'';position:absolute;left:4.5px;top:1.5px;width:4px;height:8px;border:solid #fff;border-width:0 2px 2px 0;transform:rotate(45deg)}
 #qrprintarea{display:none}
 @media print{body>*{display:none!important}#qrprintarea{display:block!important}#qrprintarea .qrp-inner{text-align:center;padding:40px}#qrprintarea .qrp-svg{width:320px;height:320px;margin:18px auto}#qrprintarea h1{font-size:22px}#qrprintarea p{color:#5B6675;max-width:420px;margin:12px auto 0}}
 .kpi .n{font-size:34px;font-weight:900;color:var(--adm-d);line-height:1}
@@ -216,11 +223,10 @@ select.in{appearance:none;background:#fff url("data:image/svg+xml,%3Csvg xmlns='
   .scroll{flex:none;overflow:visible;padding-bottom:88px}
   .tabs{display:flex;position:fixed;left:0;right:0;bottom:0;background:#fff;border-top:1px solid var(--line);z-index:40;padding-bottom:env(safe-area-inset-bottom)}
   .tabs button{position:relative;flex:1;display:flex;flex-direction:column;align-items:center;gap:4px;padding:9px 2px 7px;color:var(--muted);font-size:10px;font-weight:800;transition:color var(--mo-fast)}
-  .tabs button .tbic{width:40px;height:26px;border-radius:13px;display:flex;align-items:center;justify-content:center;transition:background var(--mo-fast)}
+  .tabs button .tbic{width:50px;height:30px;border-radius:999px;display:flex;align-items:center;justify-content:center;border:1.5px solid transparent;transition:border-color var(--mo-fast)}
   .tabs button .tbic svg{width:21px;height:21px}
   .tabs button.on{color:var(--adm)}
-  .tabs button.on .tbic{background:var(--adm-l,#E3ECF5)}
-  .tabs button.on::before{content:'';position:absolute;top:0;left:50%;transform:translateX(-50%);width:30px;height:3px;border-radius:0 0 3px 3px;background:var(--adm)}
+  .tabs button.on .tbic{border-color:var(--adm)}
   .tabs button:active{transform:scale(.95)}
   .top{position:sticky;top:0;background:var(--cream);z-index:10}
 }
@@ -2636,6 +2642,7 @@ function render(){
  +'<nav class="tabs">'+tbar+'</nav>';
  if(S.sheet)app.insertAdjacentHTML('beforeend',sheetHTML());
  if(S.sheet&&!hadSheet){var sc=app.querySelector('.scrim');if(sc)sc.classList.add('in');}
+ if(S.sheet&&document.getElementById('acrules'))acPwCheck();
  app.dataset.sh=S.sheet?'1':'0';
 }
 function go(v){S.view=v;S.q='';S.detail=null;window.scrollTo(0,0);render();}
@@ -2823,7 +2830,7 @@ function find(kind,id){var m={struct:DB.structures,pro:DB.pros,inter:DB.interven
 function arrOf(kind){return {struct:DB.structures,pro:DB.pros,inter:DB.intervenants,pat:DB.patients}[kind];}
 
 function sheetHTML(){
- var s=S.sheet,d=s.draft,k=s.kind;var titles={struct:'structure',pro:'professionnel',inter:'intervenant',pat:'patient'};
+ var s=S.sheet,d=s.draft,k=s.kind;var titles={struct:'structure',pro:'coordination',inter:'intervenant',pat:'patient'};
  var f='';
  function fld(lbl,key,ph,type){return '<label class="f">'+lbl+'</label><input class="in" value="'+esc(d[key])+'" placeholder="'+(ph||'')+'" oninput="S.sheet.draft.'+key+'=this.value">';}
  if(k==='struct'){
@@ -2831,9 +2838,9 @@ function sheetHTML(){
    +'<label class="f">Type</label><select class="in" onchange="S.sheet.draft.type=this.value">'+STYPES.map(function(t){return '<option'+(d.type===t?' selected':'')+'>'+t+'</option>';}).join('')+'</select>'
    +fld('Ville','ville','')+fld('Téléphone','tel','');
  } else if(k==='pro'){
-  f=fld('Prénom','prenom','')+fld('Nom','nom','')+fonctionSelect(d.role,'pro')+accessBadge(accessLevel(d.role))+fld('E-mail','email','')+fld('Téléphone','tel','')+structPicker(d)+activeToggle(d);
+  f=fld('Prénom','prenom','')+fld('Nom','nom','')+fonctionSelect(d.role,'pro')+accessBadge(accessLevel(d.role))+fld('Téléphone','tel','')+structPicker(d)+credFields(d)+activeToggle(d);
  } else if(k==='inter'){
-  f=fld('Prénom','prenom','')+fld('Nom','nom','')+fonctionSelect(d.qualif,'inter')+accessBadge(accessLevel(d.qualif))+fld('E-mail','email','')+fld('Téléphone','tel','')+structPicker(d)+activeToggle(d);
+  f=fld('Prénom','prenom','')+fld('Nom','nom','')+fonctionSelect(d.qualif,'inter')+accessBadge(accessLevel(d.qualif))+fld('Téléphone','tel','')+structPicker(d)+credFields(d)+activeToggle(d);
  } else if(k==='pat'){
   f=fld('Nom','nom','')+fld('Prénom','prenom','')+fld('Ville','ville','')+structPicker(d,'Structure(s) de suivi');
  }
@@ -2846,6 +2853,18 @@ function sheetHTML(){
 }
 function icPrint(){return '<svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.8" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true"><path d="M6 9V3h12v6"/><path d="M6 18H4a2 2 0 0 1-2-2v-4a2 2 0 0 1 2-2h16a2 2 0 0 1 2 2v4a2 2 0 0 1-2 2h-2"/><rect x="6" y="14" width="12" height="7" rx="1"/></svg>';}
 function icShare(){return '<svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.8" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true"><circle cx="18" cy="5" r="3"/><circle cx="6" cy="12" r="3"/><circle cx="18" cy="19" r="3"/><path d="M8.6 13.5l6.8 4M15.4 6.5l-6.8 4"/></svg>';}
+function credFields(d){
+ var isNew=!S.sheet.id;
+ var login=d.login||d.email||'';
+ var stNom=(d.structs&&d.structs.length)?((DB.structures.find(function(s){return s.id===d.structs[0];})||{}).nom||'sa structure'):'sa structure';
+ var h='<div class="credsec"><div class="qrcard-h" style="margin-bottom:10px">Identifiants de connexion</div>'
+  +'<label class="f">Identifiant (e-mail de connexion)</label><input class="in" value="'+esc(login)+'" placeholder="prenom.nom@structure.fr" oninput="S.sheet.draft.login=this.value">'
+  +'<label class="f" style="margin-top:10px">Mot de passe'+(isNew?'':' <span style="font-weight:600;color:var(--muted)">(laisser vide pour ne pas changer)</span>')+'</label><input id="acpwd" class="in" type="password" placeholder="'+(isNew?'Choisir un mot de passe':'••••••••')+'" autocomplete="new-password" value="'+esc(d.pwd||'')+'" oninput="S.sheet.draft.pwd=this.value;acPwCheck()">'
+  +'<ul class="pwrules" id="acrules">'+PWRULES.map(function(r){return '<li id="ar-'+r.k+'" class="pwrule"><span class="pwdot"></span>'+r.t+'</li>';}).join('')+'</ul>'
+  +'<div class="meta" style="color:var(--muted);line-height:1.5;margin-top:4px">🔒 Cloisonnement : cet identifiant et ce mot de passe ouvrent uniquement <b>'+esc(stNom)+'</b>. Chaque structure a ses propres accès.</div></div>';
+ return h;
+}
+function acPwCheck(){var v=(document.getElementById('acpwd')||{}).value||'';PWRULES.forEach(function(r){var li=document.getElementById('ar-'+r.k);if(li)li.className='pwrule'+(r.re(v)?' ok':'');});}
 function admQrLink(k,id){return 'https://autour.app/'+(k==='pat'?'p':k==='struct'?'s':'i')+'/'+id;}
 function admQrBlock(k,d,id){var link=admQrLink(k,id);var role={pat:'Les intervenants le scannent pour noter leur passage, sans application.',struct:'Affichage / accès de la structure.',inter:'Badge personnel de l\u2019intervenant pour pointer ses passages.'}[k];
  return '<div class="qrcard"><div class="qrcard-h">QR code</div><div class="qrbox">'+qrSvg(link)+'</div><div class="qrcard-s">'+role+'</div><div class="row" style="gap:8px"><button class="btn ghost sm qrbtn" onclick="admPrintQr(\''+k+'\',\''+id+'\')">'+icPrint()+'Imprimer</button><button class="btn ghost sm qrbtn" onclick="admShareQr(\''+k+'\',\''+id+'\')">'+icShare()+'Partager</button></div></div>';}
@@ -2861,6 +2880,11 @@ function pickStruct(id){var d=S.sheet.draft;d.structs=d.structs||[];var i=d.stru
 function saveSheet(){
  var s=S.sheet,d=s.draft,k=s.kind;
  if(!(d.nom||'').trim()){toast('Le nom est obligatoire');return;}
+ if(k==='pro'||k==='inter'){
+  if(!(d.login||'').trim()){toast('Indique un identifiant de connexion.');return;}
+  if(!s.id&&!pwValid(d.pwd||'')){toast('Choisis un mot de passe conforme aux règles.');return;}
+  if(s.id&&(d.pwd||'')&&!pwValid(d.pwd)){toast('Le nouveau mot de passe ne respecte pas les règles.');return;}
+ }
  var arr=arrOf(k);
  if(s.id){var rec=find(k,s.id);for(var key in d)rec[key]=d[key];toast('Modifications enregistrées ✓');}
  else{d.id=nid(k[0]);arr.push(d);toast((k==='struct'?'Structure':k==='pat'?'Patient':k==='pro'?'Coordination':'Intervenant')+' ajouté·e ✓');
