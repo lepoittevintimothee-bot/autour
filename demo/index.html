@@ -94,6 +94,7 @@ select.field{padding:0 10px}
 .tag.warm{background:var(--apricot-l);color:var(--clay-d)}
 .tag.grey{background:var(--line2);color:var(--muted)}
 .banner{border-radius:18px;padding:12px 14px;display:flex;align-items:center;gap:12px}
+.banner .grow{flex:1;min-width:0}
 .banner.warm{background:var(--apricot-l);color:var(--clay-d)}
 .banner.blue{background:var(--blue-l);color:var(--blue-d)}
 .banner.green{background:var(--green-l);color:var(--green-d)}
@@ -2684,6 +2685,8 @@ const HAS_FCM = false;
     claimTask(doc, p, actor) { writable(doc); const t = byId(doc.tasks, p.taskId, 'tâche'); if (!t.by) t.by = { name: actor.name, role: actor.role }; },
     doneTask(doc, p, actor) { writable(doc); const t = byId(doc.tasks, p.taskId, 'tâche'); if (!t.by) t.by = { name: actor.name, role: actor.role }; t.done = true; t.thanks = t.thanks || 0; },
     thankTask(doc, p) { const t = byId(doc.tasks, p.taskId, 'tâche'); need(t.done, 'tâche pas terminée'); t.thanks = (t.thanks || 0) + 1; },
+    delTask(doc, p) { writable(doc); const i = doc.tasks.findIndex((t) => t.id === p.taskId); need(i >= 0, 'tâche introuvable'); doc.tasks.splice(i, 1); },
+    snoozeTask(doc, p) { writable(doc); const t = byId(doc.tasks, p.taskId, 'tâche'); t.later = !t.later; },
     addNote(doc, p, actor, at) {
       writable(doc); need(isId(p.id), 'id invalide'); if (doc.notes.some((n) => n.id === p.id)) return;
       const html = p.html ? cleanRich(p.html, LIMITS.text) : ''; const text = html ? richToText(html).slice(0, LIMITS.text) : str(p.text, LIMITS.text); const audio = typeof p.audio === 'string' && p.audio.startsWith('data:audio/') && p.audio.length < LIMITS.audio ? p.audio : undefined;
@@ -3726,13 +3729,16 @@ function vAccueil() {
   }
   h += '</div><div class="xs muted">' + (p.managed ? 'Traitements suivis par la structure : les intervenants les cochent lors de leurs passages, vous les voyez ici. Si une action essentielle n\u2019est pas faite, la structure est prévenue aussitôt, puis vous après 4 h.' : 'Une case par moment de la journée, pas une par médicament.') + '</div></div>';
   h += '<div class="row" style="justify-content:space-between;margin-top:2px"><span class="h3">Tâches à faire</span><button class="btn sm ghost" data-a="newTask">' + I.plus + 'Tâche</button></div>';
-  const tasks = p.tasks.slice().sort((a, b) => (a.done ? 1 : 0) - (b.done ? 1 : 0));
+  const tasks = p.tasks.slice().sort((a, b) => ((a.done ? 2 : a.later ? 1 : 0) - (b.done ? 2 : b.later ? 1 : 0)));
   for (const t of tasks) {
-    h += '<div class="card row" style="padding:10px 10px 10px 14px"><div style="flex:1;min-width:0"><div style="font-weight:800;font-size:15px">' + esc(t.title) + '</div><div class="small muted">' +
-      (t.done ? 'Fait par ' + esc(t.by.name) + (t.thanks ? ' · ' + t.thanks + ' merci' + (t.thanks > 1 ? 's' : '') : '') : t.by ? esc(t.by.name) + ' s’en occupe' : esc(t.detail || 'Personne pour l’instant')) + '</div></div>' +
-      (t.done ? '<button class="icon-btn" style="background:#FCEBDF;color:#A4512B" data-a="thankTask" data-id="' + t.id + '" aria-label="Dire merci">' + I.heart + '</button>'
-        : t.by ? '<button class="btn sm" style="background:#2E6B4A" data-a="doneTask" data-id="' + t.id + '">C’est fait</button>'
-          : '<button class="btn sm" data-a="claimTask" data-id="' + t.id + '">Je m’en occupe</button>') + '</div>';
+    const status = t.done ? 'Fait par ' + esc(t.by.name) + (t.thanks ? ' · ' + t.thanks + ' merci' + (t.thanks > 1 ? 's' : '') : '') : t.by ? esc(t.by.name) + ' s’en occupe' : esc(t.detail || 'Personne pour l’instant');
+    const primary = t.done ? '<button class="icon-btn" style="background:#FCEBDF;color:#A4512B" data-a="thankTask" data-id="' + t.id + '" aria-label="Dire merci">' + I.heart + '</button>'
+      : t.by ? '<button class="btn sm" style="background:#2E6B4A" data-a="doneTask" data-id="' + t.id + '">C’est fait</button>'
+        : '<button class="btn sm" data-a="claimTask" data-id="' + t.id + '">Je m’en occupe</button>';
+    h += '<div class="card" style="padding:10px 10px 10px 14px">' +
+      '<div class="row"><div style="flex:1;min-width:0"><div style="font-weight:800;font-size:15px' + (t.done ? ';text-decoration:line-through;opacity:.6' : '') + '">' + esc(t.title) + (t.later && !t.done ? ' <span class="tag" style="background:#FCEBDF;color:#A4512B">Plus tard</span>' : '') + '</div><div class="small muted">' + status + '</div></div>' + primary + '</div>' +
+      (t.done ? '' : '<div class="row" style="gap:6px;margin-top:8px"><button class="pill" style="background:none;color:#5B6675;font-weight:700;padding:0 8px;height:40px" data-a="snoozeTask" data-id="' + t.id + '">' + (t.later ? 'Remettre en avant' : 'Reporter') + '</button><button class="pill" style="background:none;color:#C2413B;font-weight:700;padding:0 8px;height:40px" data-a="delTask" data-id="' + t.id + '">Supprimer</button></div>') +
+      '</div>';
   }
   h += '</div></div></div>' + tabs('accueil') + switcherMenu() + '</div>';
   return h;
@@ -4814,6 +4820,8 @@ const A = {
   setRdvDelay(el) { S.setup.rdvDelay = Number(el.dataset.v); save(); scheduleLocalReminders(); render(); },
   claimTask(el) { const t = P().tasks.find((x) => x.id === el.dataset.id); askWho(t.title, 'Je m’en occupe', (who) => { if (dispatch('claimTask', { taskId: t.id }, who)) toast('C’est noté, la famille est prévenue.'); }); },
   doneTask(el) { if (dispatch('doneTask', { taskId: el.dataset.id })) toast('Bravo, c’est fait !'); },
+  delTask(el) { if (dispatch('delTask', { taskId: el.dataset.id })) toast('Tâche supprimée.'); },
+  snoozeTask(el) { const t = P().tasks.find((x) => x.id === el.dataset.id); const was = t && t.later; if (dispatch('snoozeTask', { taskId: el.dataset.id })) toast(was ? 'Remise en avant.' : 'Reportée à plus tard.'); },
   thankTask(el) { const t = P().tasks.find((x) => x.id === el.dataset.id); if (dispatch('thankTask', { taskId: t.id })) toast('Merci envoyé à ' + t.by.name + ' !'); },
   newTask() { U.form.tkT = ''; U.form.tkD = ''; U.form.tkSel = ''; U.sheet = { type: 'task' }; render(); },
   tkSave() { const sel = U.form.tkSel || ''; const t = (sel === OTHER ? (U.form.tkT || '') : sel).trim(); if (!t) { toast(sel === OTHER ? 'Précisez la tâche.' : 'Choisissez une tâche dans la liste.'); return; } if (dispatch('addTask', { id: 't' + uid(), title: t, detail: (U.form.tkD || '').trim() })) { U.sheet = null; render(); } },
