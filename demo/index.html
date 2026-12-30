@@ -2570,7 +2570,7 @@ const HAS_FCM = false;
   const PRIO_ROLES = ['Médecin', 'Infirmier·e'];
   const ORDO_ROLES = ['Médecin', 'Infirmier·e'];
   const ROLES = ['Proche', 'Aide-soignant·e', 'Infirmier·e', 'Auxiliaire de vie', 'Médecin', 'Kinésithérapeute', 'Pharmacien·ne', 'Autre'];
-  const EVENT_TYPES = ['medical', 'soin', 'famille'];
+  const EVENT_TYPES = ['medical', 'soin', 'famille', 'perso'];
   const LIMITS = { text: 2000, short: 120, audio: 700000, photo: 900000, notes: 3000, events: 2000, tasks: 500 };
 
   class OpError extends Error { constructor(msg) { super(msg); this.opError = true; } }
@@ -2664,6 +2664,17 @@ const HAS_FCM = false;
       need(doc.events.length < LIMITS.events, 'agenda plein'); if (doc.events.some((e) => e.id === p.id)) return;
       const title = str(p.title); need(title, 'titre manquant');
       doc.events.push({ id: p.id, date: p.date, time: p.time, title, place: str(p.place), type: p.type, who: null });
+    },
+    editEv(doc, p) {
+      writable(doc); const e = byId(doc.events, p.id, 'rendez-vous');
+      if (isDay(p.date)) e.date = p.date;
+      if (isTime(p.time)) e.time = p.time;
+      if (p.title != null) { const t = str(p.title); need(t, 'titre manquant'); e.title = t; }
+      if (p.place != null) e.place = str(p.place);
+      if (p.type && EVENT_TYPES.includes(p.type)) e.type = p.type;
+    },
+    delEv(doc, p) {
+      writable(doc); const i = doc.events.findIndex((e) => e.id === p.id); need(i >= 0, 'rendez-vous introuvable'); doc.events.splice(i, 1);
     },
     addTask(doc, p) {
       writable(doc); need(isId(p.id), 'id invalide'); need(doc.tasks.length < LIMITS.tasks, 'trop de tâches'); if (doc.tasks.some((t) => t.id === p.id)) return;
@@ -2953,8 +2964,8 @@ const PRO_ROLES = ['Aide-soignant·e', 'Infirmier·e', 'Auxiliaire de vie', 'Mé
 const PRIO_ROLES = ['Médecin', 'Infirmier·e'];
 const PRISE_DEFS = AutourReducer.PRISE_DEFS;
 function prisesOf(p) { const ids = (p && p.prises && p.prises.length) ? p.prises : ['matin', 'soir']; return PRISE_DEFS.filter((x) => ids.includes(x.id)); }
-const TYPE_COLORS = { medical: '#2F5D8A', soin: '#7FA8CF', famille: '#E8956B' };
-const TYPE_LABELS = { medical: 'Médical', soin: 'Soins à domicile', famille: 'Famille' };
+const TYPE_COLORS = { medical: '#2F5D8A', soin: '#7FA8CF', famille: '#E8956B', perso: '#8A6FB0' };
+const TYPE_LABELS = { medical: 'Médical', soin: 'Soins à domicile', famille: 'Famille', perso: 'Vie quotidienne' };
 const PEOPLE_COLORS = ['#B9582F', '#2F5D8A', '#8A6A1F', '#2E6B4A', '#6B4E9B', '#5B6675'];
 const DAYS = ['Dim', 'Lun', 'Mar', 'Mer', 'Jeu', 'Ven', 'Sam'];
 const DAYS_LONG = ['dimanche', 'lundi', 'mardi', 'mercredi', 'jeudi', 'vendredi', 'samedi'];
@@ -3677,6 +3688,7 @@ function vAccueil() {
   h += '<div class="top" style="padding:16px 14px 6px">' +
     '<button data-a="switcher" aria-label="Changer de proche" aria-expanded="' + U.switcher + '" style="display:flex;align-items:center;gap:6px;border:none;background:none;padding:0 6px 0 0;height:44px">' + I.logo + '<span class="brand" style="font-size:20px;font-weight:900;color:#2F5D8A;letter-spacing:-.3px">' + esc(p.label.replace(/^(Mamie|Papi) /, '')) + '</span>' + I.down + '</button>' +
     '<span class="grow"></span>' +
+    '<a class="icon-btn" href="#/qr" aria-label="Afficher le QR code"><svg width="21" height="21" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round"><rect x="3" y="3" width="7" height="7" rx="1"/><rect x="14" y="3" width="7" height="7" rx="1"/><rect x="3" y="14" width="7" height="7" rx="1"/><path d="M14 14h3v3M21 14v7h-7M17 21v-3"/></svg></a>' +
     '<a class="pill red" href="#/fiche" aria-label="Fiche urgence">Urgence</a>' +
     '<a class="icon-btn" href="#/reglages" aria-label="Réglages">' + I.gear + '</a></div>';
   h += '<div class="scroll wide">' + statusBanners() + '<div class="split"><div class="colx">';
@@ -3691,7 +3703,7 @@ function vAccueil() {
   for (const r of rem) {
     if (r.quiet) h += '<div class="banner grey"><div class="small"><b>Heures calmes.</b> ' + esc(r.text) + ' Le rappel attendra 7 h (sauf urgence).</div></div>';
     else h += '<div class="banner warm"><div class="grow small"><b style="color:#7A3A12">Rappel</b> · ' + esc(r.text) + '<br>Envoyé à ' + esc(reminderTarget()) + '.</div>' +
-      (r.kind === 'meds' ? '<button class="btn sm" style="background:#8A3E17;color:#fff" data-a="checkPrise" data-id="' + r.prise.id + '">Cocher</button>' : '<button class="btn sm" style="background:#8A3E17;color:#fff" data-a="claimEv" data-id="' + r.ev.id + '">J’y vais</button>') + '</div>';
+      (r.kind === 'meds' ? '<button class="btn sm" style="background:#8A3E17;color:#fff;min-width:96px;align-self:center" data-a="checkPrise" data-id="' + r.prise.id + '">Cocher</button>' : '<button class="btn sm" style="background:#8A3E17;color:#fff;min-width:96px;align-self:center" data-a="claimEv" data-id="' + r.ev.id + '">J’y vais</button>') + '</div>';
   }
   prioNotes.sort((a, b) => (b.urg === 'urgent') - (a.urg === 'urgent'));
   for (const x of prioNotes) h += '<div class="banner ' + (x.urg === 'urgent' ? '" style="background:#C2413B;color:#fff' : 'warm') + '"><div class="grow small"><b>' + (x.urg === 'urgent' ? 'Urgent' : x.urg === 'surveiller' ? 'À surveiller' : 'À savoir') + '</b>' + (x.cat ? ' · ' + esc(catLabel(x.cat)) + (x.loc ? ' (' + esc(x.loc.toLowerCase()) + ')' : '') : '') + ' · ' + esc(x.by) + ' (' + esc(x.role.toLowerCase()) + ') : ' + esc(x.text || 'nouvelle information') + '</div><div class="col" style="gap:6px"><button class="btn sm ghost" data-a="seen" data-id="' + x.id + '">Vu</button></div></div>';
@@ -3737,6 +3749,7 @@ function evRow(e, n, today) {
     (e.series ? '<div class="row xs" style="gap:6px;color:#2F5D8A;font-weight:700"><svg width="14" height="14" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2.4" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true"><path d="M17 2l4 4-4 4"/><path d="M3 11V9a3 3 0 0 1 3-3h15M7 22l-4-4 4-4"/><path d="M21 13v2a3 3 0 0 1-3 3H3"/></svg><span style="flex:1">' + esc(seriesLabel(e.series)) + '</span><button class="pill" style="height:32px;padding:0 10px;background:#E3ECF5;color:#2F5D8A;font-size:12px" data-a="manageOcc" data-s="' + esc(e.seriesId) + '" data-k="' + e.date + '">Gérer</button></div>' : '') +
     (e.who ? '<div class="row" style="gap:8px;margin-top:3px">' + avatar(e.who.name, 26) + '<span style="font-size:14px;font-weight:700">' + esc(e.who.name) + (e.who.role === 'Proche' ? ' accompagne' : ' · ' + esc(e.who.role.toLowerCase())) + '</span>' + (past ? '<span class="tag grey" style="margin-left:auto">Passé</span>' : canCancel ? '<button class="pill" style="margin-left:auto;height:32px;padding:0 10px;background:#F0EAE0;color:#5B6675;font-size:12px" data-a="unclaimEv" data-id="' + esc(e.id) + '">Je ne peux plus</button>' : '') + '</div>'
       : '<div class="row" style="justify-content:space-between;margin-top:5px;background:#FCEBDF;border-radius:14px;padding:6px 6px 6px 12px"><span class="small" style="font-weight:800;color:#7A3A1C">Personne pour accompagner</span><button class="btn sm" style="background:#A4512B" data-a="claimEv" data-id="' + e.id + '">J’y vais</button></div>') +
+    (e.seriesId ? '' : '<div style="margin-top:6px"><button class="pill" style="background:none;color:#5B6675;font-weight:700;padding:0 8px;height:40px" data-a="evManage" data-id="' + esc(e.id) + '">' + (I.gear || '⚙') + ' Gérer</button></div>') +
     '</div></div>';
 }
 function switcherMenu() {
@@ -4121,7 +4134,6 @@ function vReglages() {
   let h = '<div class="screen"><div class="top">' + backBtn('#/accueil') + '<div class="h1 grow">Réglages</div></div><div class="scroll wide">' + statusBanners() +
     '<div class="card row">' + avatar(st.me.name, 44) + '<div class="grow"><b style="display:block;font-size:16px">' + esc(st.me.name) + ' · ' + esc(st.me.role.toLowerCase()) + '</b><span class="small muted">' + (st.owner === 'mine' ? 'Mon téléphone · infos pré-remplies' : 'Téléphone de la personne aidée · on demande qui vous êtes') + '</span></div><button class="btn sm ghost" data-a="redoOnb">Modifier</button></div>' +
     '<div class="cards2"><div class="col"><div class="section">AFFICHAGE ET SÉCURITÉ</div><div class="list">' +
-    '<a class="li" href="#/pro" style="text-decoration:none;color:inherit"><div class="grow"><b>Accès professionnel</b><span class="s">Espace coordination / intervenant</span></div><span style="font-size:18px;color:var(--muted)">›</span></a>' +
     '<div class="li"><div class="grow"><b>Grand affichage</b><span class="s">Textes et boutons plus gros</span></div>' + sw(st.big, 'tgl', 'Grand affichage', ' data-k="big"') + '</div>' +
     '<div class="li"><div class="grow"><b>Langue</b><span class="s">Français · autres langues en préparation</span></div><select class="field" style="width:auto;min-width:120px" aria-label="Langue de l’application"><option selected>Français</option><option disabled>English (bientôt)</option><option disabled>Español (bientôt)</option><option disabled>العربية (bientôt)</option></select></div>' +
     '<div class="li"><div class="grow"><b>Mode sécurisé</b><span class="s">' + (st.code ? 'Code défini · demandé pour modifier' : 'Code à 4 chiffres pour modifier ou supprimer') + '</span></div>' + sw(st.secure, 'tglSecure', 'Mode sécurisé') + '</div>';
@@ -4409,7 +4421,7 @@ function vCode() {
 
 /* Choix courants proposés en liste ; « Autre… » ouvre une zone de texte */
 const TASK_PRESETS = ['Courses', 'Récupérer les médicaments à la pharmacie', 'Prendre un rendez-vous', 'Préparer les repas', 'Ménage', 'Linge', 'Papiers et démarches', 'Petit bricolage', 'Passer lui tenir compagnie'];
-const EVENT_PRESETS = [['Médecin traitant', 'medical'], ['Spécialiste', 'medical'], ['Prise de sang', 'medical'], ['Dentiste', 'medical'], ['Ophtalmologue', 'medical'], ['Hôpital / examen', 'medical'], ['Infirmière', 'soin'], ['Kiné', 'soin'], ['Aide à domicile', 'soin'], ['Coiffeur', 'famille'], ['Visite de la famille', 'famille'], ['Sortie / activité', 'famille']];
+const EVENT_PRESETS = [['Médecin traitant', 'medical'], ['Spécialiste', 'medical'], ['Prise de sang', 'medical'], ['Dentiste', 'medical'], ['Ophtalmologue', 'medical'], ['Hôpital / examen', 'medical'], ['Infirmière', 'soin'], ['Kiné', 'soin'], ['Aide à domicile', 'soin'], ['Visite de la famille', 'famille'], ['Repas de famille', 'famille'], ['Coiffeur', 'perso'], ['Esthéticienne', 'perso'], ['Sortie / activité', 'perso'], ['Courses / démarches', 'perso']];
 const OTHER = '__autre';
 function evTypeOf() { if (U.form.evType) return U.form.evType; const p = EVENT_PRESETS.find((x) => x[0] === U.form.evSel); return p ? p[1] : 'medical'; }
 function whoOptions(chosen) {
@@ -4445,6 +4457,15 @@ function vSheet() {
       '<label class="lbl" for="evP">Où ? <span class="muted" style="font-weight:600">(facultatif)</span></label><input id="evP" class="field" data-f="evP" value="' + esc(fv('evP')) + '">' +
       '<div class="chips">' + Object.keys(TYPE_LABELS).map((t) => '<button class="chip' + (evTypeOf() === t ? ' on' : '') + '" data-a="evType" data-v="' + t + '">' + TYPE_LABELS[t] + '</button>').join('') + '</div>' +
       '<button class="btn" data-a="evSave">' + (fv('evRep', 'once') === 'once' ? 'Ajouter à l’agenda' : 'Programmer les passages') + '</button>';
+  } else if (s.type === 'manageEvent') {
+    h += '<div class="h2">Gérer le rendez-vous</div>' +
+      '<label class="lbl" for="meT">Intitulé</label><input id="meT" class="field" data-f="meT" value="' + esc(fv('meT')) + '">' +
+      '<div class="grid2"><div class="col" style="gap:4px"><label class="lbl" for="meD">Date</label><input id="meD" type="date" class="field" data-f="meD" value="' + esc(fv('meD')) + '"></div><div class="col" style="gap:4px"><label class="lbl" for="meH">Heure</label><input id="meH" type="time" class="field" data-f="meH" value="' + esc(fv('meH', '10:00')) + '"></div></div>' +
+      '<label class="lbl" for="meWho">Qui vient ou accompagne ? <span class="muted" style="font-weight:600">(facultatif)</span></label><select id="meWho" class="field" data-f="meWho"><option value="">Personne pour l’instant</option>' + whoOptions(fv('meWho')) + '</select>' +
+      '<label class="lbl">Catégorie</label><div class="chips">' + Object.keys(TYPE_LABELS).map((t) => '<button class="chip' + ((U.form.meType || 'medical') === t ? ' on' : '') + '" data-a="meType" data-v="' + t + '">' + TYPE_LABELS[t] + '</button>').join('') + '</div>' +
+      '<label class="lbl" for="meP">Où ? <span class="muted" style="font-weight:600">(facultatif)</span></label><input id="meP" class="field" data-f="meP" value="' + esc(fv('meP')) + '">' +
+      '<button class="btn" data-a="evEditSave">Enregistrer</button>' +
+      '<button class="btn" data-a="evDelete" style="background:none;color:#C2413B;border:2px solid #E7C3C0;margin-top:8px">Supprimer le rendez-vous</button>';
   } else if (s.type === 'contact') {
     const spec = fv('ctSpec');
     h += '<div class="h2">Ajouter un intervenant</div><label class="lbl" for="ctSpec">Spécialité</label>' + selectField('ctSpec', 'ctSpec', RD.SPECIALITES, spec, 'Choisir…') +
@@ -4808,6 +4829,26 @@ const A = {
   },
   newEvent() { ['evT', 'evP', 'evD', 'evH', 'evType', 'evSel', 'evRep', 'evUntil', 'evWho', 'evDays'].forEach((k) => { U.form[k] = undefined; }); U.sheet = { type: 'event' }; render(); },
   evType(el) { U.form.evType = el.dataset.v; render(); },
+  evManage(el) {
+    const e = P().events.find((x) => x.id === el.dataset.id); if (!e) return;
+    U.form.meT = e.title; U.form.meD = e.date; U.form.meH = e.time; U.form.meP = e.place || ''; U.form.meType = e.type;
+    U.form.meWho = e.who ? (e.who.name + '|' + e.who.role) : '';
+    U.sheet = { type: 'manageEvent', evId: e.id, who0: U.form.meWho }; render();
+  },
+  meType(el) { U.form.meType = el.dataset.v; render(); },
+  evEditSave() {
+    const s = U.sheet; const t = (U.form.meT || '').trim(); if (!t) { toast('Indiquez le titre du rendez-vous.'); return; }
+    const date = fv('meD'); if (!/^\d{4}-\d{2}-\d{2}$/.test(date)) { toast('Indiquez la date.'); return; }
+    if (!dispatch('editEv', { id: s.evId, title: t, date, time: fv('meH', '10:00'), place: (U.form.meP || '').trim(), type: U.form.meType || 'medical' })) return;
+    const w = fv('meWho', ''); if (w !== (s.who0 || '')) {
+      if (s.who0) dispatch('unclaimEv', { evId: s.evId });
+      if (w) dispatch('claimEv', { evId: s.evId }, { name: w.split('|')[0], role: w.split('|')[1] });
+    }
+    U.day = date; U.sheet = null; toast('Rendez-vous modifié.');
+  },
+  evDelete() {
+    const s = U.sheet; if (!dispatch('delEv', { id: s.evId })) return; U.sheet = null; toast('Rendez-vous supprimé.');
+  },
   evDay(el) { const d = Number(el.dataset.d); const cur = U.form.evDays || []; U.form.evDays = cur.includes(d) ? cur.filter((x) => x !== d) : cur.concat([d]); render(); },
   evSave() {
     const sel = U.form.evSel || ''; const t = (sel === OTHER ? (U.form.evT || '') : sel).trim(); if (!t) { toast(sel === OTHER ? 'Précisez le rendez-vous.' : 'Choisissez un rendez-vous dans la liste.'); return; }

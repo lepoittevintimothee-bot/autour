@@ -355,6 +355,7 @@ function T(){return TERMES[terme]||TERMES.patients;}
 var cfg={
  structNom:'Les Hirondelles', structType:'SAAD', structTel:'02 33 00 00 00', structMail:'contact@les-hirondelles.fr', structAdr:'Cherbourg-en-Cotentin',
  badge:'deux', badgeTolerance:15, coupureSeuil:90, ikTaux:0.42,
+ ecartActif:true, ecartMarge:20,     /* suivi heures badgées vs contrat (sup / RTT) */
  cpDefaut:25, reposDim:true, reposSam:false, validationConges:'manuelle',
  notifTournee:true, notifConges:true, resumeFamille:true,
  doubleAuth:false, hds:false, grandAffichage:false, navApp:'google'
@@ -661,7 +662,9 @@ function vSettings(){
   h+=sect('tournees','Tournées & badgeage','<div class="small muted" style="margin-bottom:8px">Mode de badgeage par défaut</div>'+seg3('badge',[['qr','QR code'],['numerique','Numérique'],['deux','Les deux']])
    +numRow('badgeTolerance','Tolérance de badgeage','min','Avant de signaler un passage non pointé')
    +numRow('coupureSeuil','Longue coupure','min','Au-delà, la tournée peut être scindée (IK)')
-   +numRow('ikTaux','Indemnité kilométrique','€/km','Barème appliqué aux km de tournée'),false,'Badgeage, tolérance, indemnités');
+   +numRow('ikTaux','Indemnité kilométrique','€/km','Barème appliqué aux km de tournée')
+   +tog('ecartActif','Suivi heures sup / RTT','Comparer le temps badgé au temps prévu / contrat')
+   +numRow('ecartMarge','Marge tolérée','min','Écart avant de signaler un dépassement'),false,'Badgeage, tolérance, indemnités, heures sup');
   h+=sect('rh','Congés & RH',numRow('cpDefaut','Droit à congés par défaut','j/an','Pour un nouvel intervenant')
    +tog('reposDim','Repos le dimanche','Jour non travaillé par défaut')
    +tog('reposSam','Repos le samedi','')
@@ -760,6 +763,23 @@ function inviteInter(mid){var m=interById(mid),c=code();sheet='<div class="sheet
 /* ---------- Export des heures badgées (paie / facturation) ---------- */
 function durHM(mins){return Math.floor(mins/60)+'h'+('0'+(mins%60)).slice(-2);}
 function hoursWorked(mid){var m=0;passages.filter(function(x){return x.to===mid&&x.date===TODAY&&x.realIn&&x.realOut;}).forEach(function(x){m+=toMin(x.realOut)-toMin(x.realIn);});return m;}
+function contractWeeklyH(m){var c=(m.contrat||'').toLowerCase();var mm=c.match(/(\d+)\s*h/);if(mm)return +mm[1];if(c.indexOf('plein')>=0)return 35;if(c.indexOf('partiel')>=0)return 24;return 35;}
+function contractDailyMin(m){return Math.round(contractWeeklyH(m)*60/5);}
+function ecartCard(m,ps){
+ if(!cfg.ecartActif)return '';
+ var badged=0,prev=0;ps.forEach(function(x){prev+=x.dur;if(x.realIn&&x.realOut)badged+=toMin(x.realOut)-toMin(x.realIn);});
+ if(!badged)return '';
+ var ref=contractDailyMin(m),ecart=badged-prev,sign=ecart>=0?'+':'−',marge=cfg.ecartMarge||20;
+ var flag='';
+ if(Math.abs(ecart)>=marge){flag=ecart>0?'<div class="chip" style="background:#FBF1DA;color:var(--admr-tx);margin-top:8px">Dépassement de '+durHM(ecart)+' — à comptabiliser en heures supplémentaires / RTT</div>':'<div class="chip" style="background:var(--mauve-l);color:var(--mauve-d);margin-top:8px">Temps inférieur de '+durHM(-ecart)+' au prévu</div>';}
+ return '<div class="card"><div class="lbl">Temps de travail</div>'
+  +'<div class="setrow"><div class="grow">Prévu (tournée)</div><b>'+durHM(prev)+'</b></div>'
+  +'<div class="setrow"><div class="grow">Badgé (effectif)</div><b>'+durHM(badged)+'</b></div>'
+  +'<div class="setrow"><div class="grow">Écart</div><b style="color:'+(ecart>0?'var(--terra)':ecart<0?'var(--mauve)':'var(--green)')+'">'+sign+durHM(Math.abs(ecart))+'</b></div>'
+  +'<div class="setrow"><div class="grow">Référence contrat / jour</div><b>'+durHM(ref)+'</b></div>'
+  +flag
+  +'<div class="xs muted" style="margin-top:6px">Marge tolérée : '+marge+' min. Réglable (ou désactivable) dans les Réglages.</div></div>';
+}
 function plannedMin(mid){var m=0;passages.filter(function(x){return x.to===mid&&x.date===TODAY;}).forEach(function(x){m+=x.dur;});return m;}
 function openExport(){
  var h='<div class="sheet" onclick="if(event.target===this)closeSheet()"><div class="inner"><div class="h2">Export des heures</div><div class="small muted" style="text-transform:capitalize">'+frLong(TODAY)+' · '+esc(cfg.structNom)+'</div>';
@@ -936,6 +956,17 @@ function openPap(id){sheet='<div class="sheet" onclick="if(event.target===this)c
 function savePap(id){var a=patId(id),o=(document.getElementById('ppo').value||'').trim();if(!o){toast('Décris l\u2019objectif');return;}a.pap=a.pap||[];a.pap.push({id:uid('pp'),obj:o,status:document.getElementById('pps').value,note:document.getElementById('ppn').value});sheet=null;toast('Objectif ajouté');render();}
 function signalHospit(id){var a=patId(id);a.hospit={since:TODAY};logAct('Hospitalisation signalée : '+surn(a.name)+' · passages suspendus');toast('Hospitalisation signalée — passages suspendus');render();}
 function endHospit(id){var a=patId(id);a.hospit=null;logAct('Retour à domicile : '+surn(a.name));toast('Retour à domicile enregistré');render();}
+function openBadgeList(){sheet=badgeListSheet();render();}
+function badgeListSheet(){
+ var pend=passages.filter(function(x){return x.to&&x.date===TODAY&&x.str==='Hirondelles'&&x.state==='todo';});
+ pend.sort(function(a,b){return toMin(a.time)-toMin(b.time);});
+ var rows=pend.map(function(x){
+   var late=toMin(x.time)+(x.dur||30)+(cfg.badgeTolerance||15)<toMin(nowHM());
+   var a=patId(x.patientId),m=interById(x.to);
+   return '<div class="card" style="padding:12px 14px;margin-bottom:8px;'+(late?'border-left:3px solid var(--red)':'')+'"><div class="row" style="gap:8px;align-items:center"><div class="grow" style="min-width:0"><b>'+esc(a?patName(a.name):'?')+'</b><div class="xs muted">'+esc(x.time)+' · '+esc(m?m.name:'?')+'</div></div>'+(late?'<span class="chip" style="background:#F6E3E1;color:var(--red)">En retard</span>':'<span class="chip" style="background:var(--admr-bg);color:var(--admr-tx)">En attente</span>')+'</div></div>';
+ }).join('');
+ return '<div class="sheet" onclick="if(event.target===this)closeSheet()"><div class="inner"><div class="h2">Passages en attente de badgeage</div><div class="small muted" style="margin-bottom:10px">'+pend.length+' passage'+(pend.length>1?'s':'')+' non pointé'+(pend.length>1?'s':'')+' par l\u2019intervenant.</div>'+(rows||'<div class="small muted">Aucun.</div>')+'<button class="btn ghost" onclick="closeSheet()">Fermer</button></div></div>';
+}
 function editFiche(id){var a=patId(id);sheet='<div class="sheet" onclick="if(event.target===this)closeSheet()"><div class="inner"><div class="h2">Modifier la fiche</div><label class="lbl" for="efn">Nom et prénom</label><input id="efn" class="fld" value="'+esc(a.name)+'"><div class="row" style="gap:8px"><div class="grow"><label class="lbl" for="efa">Âge</label><input id="efa" class="fld" type="number" value="'+a.age+'"></div><div class="grow"><label class="lbl" for="efv">Ville</label><input id="efv" class="fld" list="ville-list" oninput="villeAuto(this,\'efcp\')" value="'+esc(a.ville)+'"></div></div><label class="lbl" for="efad">Adresse</label><input id="efad" class="fld" list="adr-list" onchange="adrPick(this,\'efcp\',\'efv\')" placeholder="Commencez à taper l\u2019adresse…" value="'+esc(a.adr)+'"><div class="xs muted" style="margin-top:3px">Sélectionnez une suggestion : la ville et le code postal se remplissent automatiquement.</div><label class="lbl" for="efcp">Code postal</label><input id="efcp" class="fld" value="'+esc(a.cp||'')+'"><label class="lbl" for="eff">Repères</label><input id="eff" class="fld" value="'+esc(a.fiche)+'"><label class="lbl" for="efr">Régime</label><input id="efr" class="fld" value="'+esc(a.regime||'')+'">'+adrDatalists()+'<button class="btn" onclick="saveFiche(\''+id+'\')">Enregistrer</button><button class="btn ghost" onclick="closeSheet()">Annuler</button></div></div>';render();}
 function saveFiche(id){var a=patId(id);a.name=(document.getElementById('efn').value||a.name).trim();a.age=+document.getElementById('efa').value||a.age;a.ville=(document.getElementById('efv').value||a.ville).trim();a.adr=(document.getElementById('efad').value||a.adr).trim();a.cp=(document.getElementById('efcp').value||a.cp||'').trim();a.fiche=(document.getElementById('eff').value||a.fiche).trim();a.regime=(document.getElementById('efr').value||'Normal').trim();sheet=null;toast('Fiche mise à jour');render();}
 function inviteFamily(id){var a=patId(id);var c=code();sheet='<div class="sheet" onclick="if(event.target===this)closeSheet()"><div class="inner"><div class="h2">Inviter la famille</div><div class="small muted">Envoie ce code (mail, SMS…) à la famille de '+esc(patName(a.name))+'. Elle crée un compte et accède directement au journal de son proche, en vue famille.</div><div class="qr"></div><div class="code">'+c+'</div><button class="btn ghost" onclick="closeSheet()">Fermer</button></div></div>';render();}
@@ -973,8 +1004,8 @@ function vMessagesInter(){ /* côté intervenant : fil avec la structure */
 function sendMsg(tid,from){var el=document.getElementById('msgx'),v=(el&&el.value||'').trim();var f=document.getElementById('msgf');var att=f&&f.files&&f.files.length?f.files[0].name:null;if(!v&&!att)return;msgs.push({thread:tid,from:from,text:v||'(pièce jointe)',at:nowHM(),att:att});msgJustSent=true;toast('Message envoyé ✓');render();}
 /* ---------- Journal d'activité (traçabilité) ---------- */
 function openActivity(){navDetail({k:'activity'});}
-function vActivity(){var h=backBtn()+'<div class="h2" style="margin-bottom:2px">Journal d\u2019activité</div><div class="small muted" style="margin-bottom:10px">Traçabilité des actions — horodatées, par personne (RGPD)</div><div class="card">';
- h+=actlog.length?actlog.map(function(e){return '<div class="row" style="padding:9px 0;border-top:1px solid var(--line)"><div class="av" style="width:32px;height:32px;font-size:12px">'+initials(e.who)+'</div><div class="grow"><div class="small"><b>'+esc(e.who)+'</b> '+esc(e.text)+'</div><div class="xs muted">'+esc(e.at)+'</div></div></div>';}).join(''):'<div class="small muted">Aucune activité.</div>';
+function vActivity(){var h=backBtn()+'<div class="h2" style="margin-bottom:2px">Journal d\u2019activité</div><div class="small muted" style="margin-bottom:10px">Traçabilité des actions, badgeages et transmissions — horodatées, par personne (RGPD). Historique conservé, consultable même à distance de temps.</div><input class="fld" style="margin-bottom:12px" placeholder="Filtrer (patient, personne, action…)" oninput="filterRows(\'jrow\',this.value)"><div class="card">';
+ h+=actlog.length?actlog.map(function(e){return '<div class="row jrow" data-name="'+esc(((e.who||'')+' '+(e.text||'')).toLowerCase())+'" style="padding:9px 0;border-top:1px solid var(--line)"><div class="av" style="width:32px;height:32px;font-size:12px">'+initials(e.who)+'</div><div class="grow"><div class="small"><b>'+esc(e.who)+'</b> '+esc(e.text)+'</div><div class="xs muted">'+esc(e.at)+'</div></div></div>';}).join(''):'<div class="small muted">Aucune activité.</div>';
  h+='</div><div class="card small muted" style="line-height:1.5">Chaque consultation et action sensible est tracée et conservée selon la réglementation. Consultable en cas de contrôle ou de litige.</div>';return h;}
 /* ---------- Statistiques ---------- */
 function openStats(){statDate=TODAY;navDetail({k:'stats'});}
@@ -1000,6 +1031,7 @@ function vInterStats(id){var m=interById(id);ensureDay(statDate);
  var val=ps.filter(function(x){return x.state==='done';}),rest=ps.filter(function(x){return x.state!=='done';});
  var h=backBtn()+'<div class="h2" style="margin-bottom:2px">'+esc(m.name)+'</div><div class="small muted" style="margin-bottom:10px;text-transform:capitalize">'+frLong(statDate)+' · '+esc(m.role)+'</div>';
  var block=function(title,arr,col){var hh='<div class="card"><div class="lbl">'+title+' · '+arr.length+'</div>';hh+=arr.length?arr.map(function(x){return '<div class="row small" style="padding:8px 0;border-top:1px solid var(--line)"><span class="time">'+x.time+'</span><div class="grow">'+esc(surn(x.name))+'<div class="xs muted">'+x.dur+' min'+(x.realIn?' · badgé '+x.realIn+(x.realOut?'→'+x.realOut:''):'')+'</div></div><span class="chip" style="'+col+'">'+(x.state==='done'?'Validé':'À valider')+'</span></div>';}).join(''):'<div class="small muted" style="margin-top:6px">Aucun passage ce jour.</div>';return hh+'</div>';};
+ h+=ecartCard(m,ps);
  h+=block('Passages validés',val,'background:var(--green-l);color:var(--green)');
  h+=block('Restant à valider',rest,'background:var(--terra-l);color:var(--admr-tx)');
  return h;
@@ -1029,17 +1061,23 @@ function vDash(){
  h+='<div style="display:grid;grid-template-columns:repeat(auto-fit,minmax(130px,1fr));gap:13px;margin-bottom:21px">'+tile(nbCli,T().p.charAt(0).toUpperCase()+T().p.slice(1))+tile(team.length,'Intervenants')+tile(pj,'Passages du jour')+tile(pool,'À affecter',pool?'var(--terra)':'var(--green)')+'</div>';
  // Situations sensibles — agrège les alertes de tendance (suivi du soin)
  var sens=patients.filter(function(a){return a.str==='Hirondelles'&&trendAlert(a).length;});
- if(sens.length){h+='<div class="card" style="border-left:3px solid var(--terra)"><div class="lbl">⚠️ Situations à surveiller · '+sens.length+'</div>';
-  sens.forEach(function(a){h+='<button class="setrow" style="width:100%;background:none;text-align:left;border-top:1px solid var(--line)" onclick="openPatInfo(\''+a.id+'\')"><div class="grow"><b>'+esc(patName(a.name))+'</b><div class="xs muted">'+trendAlert(a).map(esc).join(' · ')+'</div></div><span class="muted" style="font-weight:800">›</span></button>';});
-  h+='<div class="xs muted" style="margin-top:6px">Repéré à partir des observations. Aucun diagnostic automatisé.</div></div>';}
+ var hosp=patients.filter(function(a){return a.str==='Hirondelles'&&a.hospit;});
+ if(hosp.length){h+='<div class="card" style="background:#F6E3E1;border:1.5px solid #E3B3AE;margin-bottom:12px"><div class="lbl" style="color:var(--red)">🏥 Hospitalisation en cours · '+hosp.length+'</div>';
+  hosp.forEach(function(a){h+='<div class="row" style="gap:10px;align-items:center;flex-wrap:wrap;border-top:1px solid #E3B3AE;padding-top:8px;margin-top:8px"><div class="grow" style="min-width:0"><b>'+esc(patName(a.name))+'</b><div class="xs" style="color:var(--red);font-weight:700">Passages suspendus depuis le '+fmtFRfull(a.hospit.since)+'</div></div><button class="btn ghost sm" onclick="openPatInfo(\''+a.id+'\')">Voir</button></div>';});
+  h+='</div>';}
+ if(sens.length){h+='<div class="lbl" style="margin:4px 0 8px">⚠️ Situations à surveiller · '+sens.length+'</div>';
+  sens.forEach(function(a){h+='<div class="card" style="border-left:4px solid var(--terra);margin-bottom:10px;padding:14px 15px"><div class="row" style="gap:10px;align-items:center;flex-wrap:wrap"><div class="grow" style="min-width:0"><b style="font-size:16px">'+esc(patName(a.name))+'</b><div class="small" style="color:var(--admr-tx);font-weight:700;margin-top:3px">'+trendAlert(a).map(esc).join(' · ')+'</div></div><button class="btn sm" onclick="openPatInfo(\''+a.id+'\')">Voir le dossier</button></div></div>';});
+  h+='<div class="xs muted" style="margin:-2px 0 14px">Repéré à partir des observations. Aucun diagnostic automatisé.</div>';}
  // Alertes
- var aBadger=passages.filter(function(x){return x.to&&x.date===TODAY&&x.str==='Hirondelles'&&x.state==='todo';}).length;
+ var pendingBadge=passages.filter(function(x){return x.to&&x.date===TODAY&&x.str==='Hirondelles'&&x.state==='todo';});
+ var aBadger=pendingBadge.length;
+ var lateBadge=pendingBadge.filter(function(x){return toMin(x.time)+(x.dur||30)+(cfg.badgeTolerance||15)<toMin(nowHM());}).length;
  var delicN=importantesList().length;
  var fdoc=famDocsNew();
  if(aBadger||delicN||pool||fdoc.length){h+='<div class="card"><div class="lbl">Alertes du jour</div>';
   fdoc.forEach(function(x){h+='<button class="setrow" style="width:100%;background:none;text-align:left" onclick="openPatInfo(\''+x.a.id+'\')"><span style="font-size:18px">📄</span><div class="grow"><b>Nouveau document — '+esc(surn(x.a.name))+'</b><div class="xs muted">Ajouté par la famille · à vérifier au dossier</div></div><span class="muted" style="font-weight:800">›</span></button>';});
   if(pool)h+='<div class="setrow"><span style="font-size:18px">🗓️</span><div class="grow"><b>'+pool+' créneau'+(pool>1?'x':'')+' non affecté'+(pool>1?'s':'')+'</b></div><button class="btn ghost sm" onclick="detail=null;detailStack=[];tab=\'tour\';render()">Affecter</button></div>';
-  if(aBadger)h+='<div class="setrow"><span style="font-size:18px">⏱️</span><div class="grow"><b>'+aBadger+' passage'+(aBadger>1?'s':'')+' en attente de badgeage</b><div class="xs muted">Non encore pointé'+(aBadger>1?'s':'')+' par l\u2019intervenant</div></div></div>';
+  if(aBadger)h+='<button class="setrow" style="width:100%;background:none;text-align:left" onclick="openBadgeList()"><span style="font-size:18px">⏱️</span><div class="grow"><b>'+aBadger+' passage'+(aBadger>1?'s':'')+' en attente de badgeage'+(lateBadge?' dont '+lateBadge+' en retard':'')+'</b><div class="xs muted">'+(lateBadge?'En retard = heure prévue + tolérance dépassée':'Non encore pointé'+(aBadger>1?'s':'')+' par l\u2019intervenant')+'</div></div><span class="muted" style="font-weight:800">›</span></button>';
   if(delicN)h+='<button class="setrow" style="width:100%;background:none;text-align:left" onclick="openImportantes()"><span style="font-size:18px">⚠️</span><div class="grow"><b>'+delicN+' transmission'+(delicN>1?'s':'')+' importante'+(delicN>1?'s':'')+'</b><div class="xs muted">À lire en priorité</div></div><span class="muted" style="font-weight:800">›</span></button>';
   h+='</div>';}
  h+='<div class="card"><div class="lbl">À traiter</div>';
