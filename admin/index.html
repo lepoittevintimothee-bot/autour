@@ -226,7 +226,7 @@ select.in{appearance:none;background:#fff url("data:image/svg+xml,%3Csvg xmlns='
   .tabs button .tbic{width:50px;height:30px;border-radius:999px;display:flex;align-items:center;justify-content:center;border:1.5px solid transparent;transition:border-color var(--mo-fast)}
   .tabs button .tbic svg{width:21px;height:21px}
   .tabs button.on{color:var(--adm)}
-  .tabs button.on .tbic{border-color:var(--adm)}
+  .tabs button.on .tbic{border-color:var(--adm);background:var(--adm-l,#E3ECF5)}
   .tabs button:active{transform:scale(.95)}
   .top{position:sticky;top:0;background:var(--cream);z-index:10}
 }
@@ -2499,6 +2499,9 @@ var DB={
   {id:'a2',nom:'Marchand',prenom:'Robert',ville:'Querqueville',structs:['st1']},
   {id:'a3',nom:'Dubois',prenom:'Simone',ville:'Saint-Lô',structs:['st3']},
   {id:'a4',nom:'Caron',prenom:'Henri',ville:'Cherbourg-en-Cotentin',structs:['st1','st2']}
+ ],
+ admins:[
+  {id:'ad1',nom:'Lepoittevin',prenom:'Timothée',login:'admin@autour.fr',role:'Super-admin',actif:true}
  ]
 };
 var STYPES=['SAAD','SSIAD','SPASAD'];
@@ -2729,20 +2732,21 @@ var VIEWRENDER={
  });},
  exp:function(){
   var f=expFilter();
-  var DT=[['all','Tout'],['patients','Patients'],['intervenants','Intervenants'],['pros','Coordination'],['structures','Structures']];
-  var icmap={all:'dash',patients:'pat',intervenants:'inter',pros:'pro',structures:'struct'};
+  var DT=[['recap','Récapitulatif'],['all','Tout'],['annuaire','Annuaire'],['acces','Comptes & accès'],['pros','Coordination'],['intervenants','Intervenants'],['patients','Patients'],['structures','Structures'],['admins','Administrateurs']];
+  var icmap={recap:'dash',all:'exp',annuaire:'pat',acces:'cpt',pros:'pro',intervenants:'inter',patients:'pat',structures:'struct',admins:'cpt'};
   var out=expData(f);var n=Math.max(0,out.length-1);
   var dtCards=DT.map(function(d){var on=f.data===d[0];return '<button class="exptype'+(on?' on':'')+'" onclick="setExp(\'data\',\''+d[0]+'\')">'+ic(icmap[d[0]])+'<span>'+d[1]+'</span></button>';}).join('');
   var structOpts='<option value="">Toutes les structures</option>'+DB.structures.map(function(s){return '<option value="'+s.id+'"'+(f.struct===s.id?' selected':'')+'>'+esc(s.nom)+'</option>';}).join('');
   var patList=DB.patients.filter(function(a){return !f.struct||a.structs.indexOf(f.struct)>=0;});
   var patOpts='<option value="">Tous les patients</option>'+patList.map(function(a){return '<option value="'+a.id+'"'+(f.pat===a.id?' selected':'')+'>'+esc(a.nom+' '+a.prenom)+'</option>';}).join('');
   var prev='';if(out.length){var head2='<tr>'+out[0].map(function(c){return '<th>'+esc(c)+'</th>';}).join('')+'</tr>';var body2=out.slice(1,4).map(function(r){return '<tr>'+r.map(function(c){return '<td>'+esc(c)+'</td>';}).join('')+'</tr>';}).join('');prev='<div class="exprev"><table>'+head2+body2+'</table></div>'+(n>3?'<div class="exphero-more">… et '+(n-3)+' autre'+(n-3>1?'s':'')+' ligne'+(n-3>1?'s':'')+' dans le fichier</div>':'');}
-  return head('Exports','Extrayez vos données en un clic — CSV prêt pour la paie, la facturation et la télégestion.')
+  return head('Exports','Synthèses, annuaires, accès et données — un CSV prêt pour la paie, la facturation, la télégestion ou un tableur.')
    +'<div class="scroll">'
    +'<div class="expsec"><div class="expstep">1 · Que voulez-vous extraire ?</div><div class="exptypes">'+dtCards+'</div></div>'
    +'<div class="expsec"><div class="expstep">2 · Périmètre</div><select class="in" onchange="setExp(\'struct\',this.value)">'+structOpts+'</select>'+(f.data==='patients'?'<select class="in" style="margin-top:10px" onchange="setExp(\'pat\',this.value)">'+patOpts+'</select>':'')+'</div>'
    +'<div class="exphero"><div class="exphero-n">'+n+'</div><div class="exphero-l">ligne'+(n>1?'s':'')+' · '+expSummary(f)+'</div>'+prev+'<button class="btn expdl" onclick="exportFiltered()"'+(n?'':' disabled style="opacity:.45"')+'>'+ic('exp')+' Exporter en CSV</button></div>'
    +'<button class="exparch" onclick="exportAll()">'+ic('exp')+'<div><b>Archive complète</b><span>Un fichier CSV par type — réversibilité totale</span></div></button>'
+   +'<div class="card" style="background:#F7F9FC"><div class="row" style="padding:12px 14px"><div class="main"><b>Statistiques d\u2019activité</b><div class="meta" style="line-height:1.45">Passages badgés, heures réalisées, écarts planning, données de télégestion — exportés depuis l\u2019espace <b>Coordination</b> de chaque structure (là où l\u2019activité est enregistrée et cloisonnée).</div></div></div></div>'
    +'<p class="expnote">Réversibilité : une structure qui quitte Autour récupère ici l\'intégralité de ses données.</p>'
    +'</div>';
  },
@@ -2764,9 +2768,11 @@ var VIEWRENDER={
   }).join('');
   var orphan=allU.filter(function(u){return !u.structs.length;});
   if(orphan.length)cards+='<div class="card"><div class="hd"><h3>Non rattachés</h3>'+badge(orphan.length)+'</div>'+orphan.map(userRow).join('')+'</div>';
+  var adminRow=function(u){return '<div class="row'+(u.actif?'':' off')+'"><button onclick="openEdit(\'admin\',\''+u.id+'\')" style="all:unset;cursor:pointer;display:flex;align-items:center;gap:12px;flex:1;min-width:0"><div class="avatar" style="background:var(--adm);color:#fff">'+esc(ini(u.prenom,u.nom))+'</div><div class="main"><b>'+esc(u.prenom+' '+u.nom)+'</b><div class="meta">'+esc(u.role)+' · '+esc(u.login)+'</div></div></button><div class="acts"><button class="btn ghost sm" onclick="resetPwd(\'admin\',\''+u.id+'\')">Réinit.</button>'+(u.role==='Super-admin'?'':'<div class="sw '+(u.actif?'on':'')+'" onclick="toggleActif(\'admin\',\''+u.id+'\')"><i></i></div>')+'</div></div>';};
+  var adminCard='<div class="card"><div class="hd"><h3>Administrateurs</h3><div class="grow"></div><button class="btn sm" onclick="openAdd(\'admin\')">+ Ajouter</button></div><div class="meta" style="color:var(--muted);margin:-4px 2px 10px;line-height:1.45">Accès à la console (toutes les structures). Vous pouvez créer d\u2019autres administrateurs, avec leur identifiant et mot de passe.</div>'+DB.admins.map(adminRow).join('')+'</div>';
   var ldOpts=[1,2,5,10,15].map(function(n){return '<option value="'+n+'"'+(S.lockDelay===n?' selected':'')+'>'+n+' minute'+(n>1?'s':'')+'</option>';}).join('');
   return head('Comptes & droits','Les accès sont organisés par structure. Activez, désactivez ou réinitialisez chaque utilisateur.')
-   +'<div class="scroll">'+cards
+   +'<div class="scroll">'+adminCard+cards
    +'<div class="card"><div class="hd"><h3>Sécurité</h3></div>'
     +'<label class="f">Verrouillage automatique après inactivité</label><select class="in" style="max-width:220px" onchange="S.lockDelay=+this.value;admBump()">'+ldOpts+'</select>'
     +'<div class="row" style="margin-top:12px"><div class="main"><b>Mon mot de passe</b><div class="meta">Accès protégé par mot de passe ou biométrie — données de santé</div></div><div class="acts"><button class="btn ghost sm" onclick="renderCreate()">Modifier</button></div></div>'
@@ -2825,12 +2831,14 @@ function blank(kind){
  if(kind==='pro')return {nom:'',prenom:'',role:'Coordinateur',email:'',tel:'',structs:[],actif:true};
  if(kind==='inter')return {nom:'',prenom:'',qualif:'Aide à domicile',structs:[],actif:true};
  if(kind==='pat')return {nom:'',prenom:'',ville:'',structs:[]};
+ if(kind==='admin')return {nom:'',prenom:'',login:'',role:'Administrateur',actif:true};
 }
-function find(kind,id){var m={struct:DB.structures,pro:DB.pros,inter:DB.intervenants,pat:DB.patients}[kind];return m.find(function(x){return x.id===id;});}
-function arrOf(kind){return {struct:DB.structures,pro:DB.pros,inter:DB.intervenants,pat:DB.patients}[kind];}
+function find(kind,id){var m={struct:DB.structures,pro:DB.pros,inter:DB.intervenants,pat:DB.patients,admin:DB.admins}[kind];return m.find(function(x){return x.id===id;});}
+function arrOf(kind){return {struct:DB.structures,pro:DB.pros,inter:DB.intervenants,pat:DB.patients,admin:DB.admins}[kind];}
 
 function sheetHTML(){
- var s=S.sheet,d=s.draft,k=s.kind;var titles={struct:'structure',pro:'coordination',inter:'intervenant',pat:'patient'};
+ if(S.sheet.kind==='resetinfo')return resetInfoSheet();
+ var s=S.sheet,d=s.draft,k=s.kind;var titles={struct:'structure',pro:'coordination',inter:'intervenant',pat:'patient',admin:'administrateur'};
  var f='';
  function fld(lbl,key,ph,type){return '<label class="f">'+lbl+'</label><input class="in" value="'+esc(d[key])+'" placeholder="'+(ph||'')+'" oninput="S.sheet.draft.'+key+'=this.value">';}
  if(k==='struct'){
@@ -2838,11 +2846,17 @@ function sheetHTML(){
    +'<label class="f">Type</label><select class="in" onchange="S.sheet.draft.type=this.value">'+STYPES.map(function(t){return '<option'+(d.type===t?' selected':'')+'>'+t+'</option>';}).join('')+'</select>'
    +fld('Ville','ville','')+fld('Téléphone','tel','');
  } else if(k==='pro'){
-  f=fld('Prénom','prenom','')+fld('Nom','nom','')+fonctionSelect(d.role,'pro')+accessBadge(accessLevel(d.role))+fld('Téléphone','tel','')+structPicker(d)+credFields(d)+activeToggle(d);
+  f=fld('Prénom','prenom','')+fld('Nom','nom','')+fonctionSelect(d.role,'pro')+accessBadge(accessLevel(d.role))+fld('Téléphone','tel','')+structPicker(d)+credFields(d,'pro')+activeToggle(d);
  } else if(k==='inter'){
-  f=fld('Prénom','prenom','')+fld('Nom','nom','')+fonctionSelect(d.qualif,'inter')+accessBadge(accessLevel(d.qualif))+fld('Téléphone','tel','')+structPicker(d)+credFields(d)+activeToggle(d);
+  f='<label class="f">Prénom</label><input class="in" value="'+esc(d.prenom)+'" oninput="S.sheet.draft.prenom=this.value;interLoginSync()">'
+   +'<label class="f">Nom</label><input class="in" value="'+esc(d.nom)+'" oninput="S.sheet.draft.nom=this.value;interLoginSync()">'
+   +fonctionSelect(d.qualif,'inter')+accessBadge(accessLevel(d.qualif))+fld('Téléphone','tel','')+structPicker(d)+credFields(d,'inter')+activeToggle(d);
  } else if(k==='pat'){
   f=fld('Nom','nom','')+fld('Prénom','prenom','')+fld('Ville','ville','')+structPicker(d,'Structure(s) de suivi');
+ } else if(k==='admin'){
+  f=fld('Prénom','prenom','')+fld('Nom','nom','')
+   +'<label class="f">Rôle</label><select class="in" onchange="S.sheet.draft.role=this.value">'+['Super-admin','Administrateur'].map(function(r){return '<option'+(d.role===r?' selected':'')+'>'+r+'</option>';}).join('')+'</select>'
+   +credFields(d,'admin')+activeToggle(d);
  }
  if(s.id&&(k==='pat'||k==='inter'||k==='struct'))f+=admQrBlock(k,d,s.id);
  return '<div class="scrim" onclick="if(event.target===this)closeSheet()"><div class="sheet">'
@@ -2853,15 +2867,25 @@ function sheetHTML(){
 }
 function icPrint(){return '<svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.8" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true"><path d="M6 9V3h12v6"/><path d="M6 18H4a2 2 0 0 1-2-2v-4a2 2 0 0 1 2-2h16a2 2 0 0 1 2 2v4a2 2 0 0 1-2 2h-2"/><rect x="6" y="14" width="12" height="7" rx="1"/></svg>';}
 function icShare(){return '<svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.8" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true"><circle cx="18" cy="5" r="3"/><circle cx="6" cy="12" r="3"/><circle cx="18" cy="19" r="3"/><path d="M8.6 13.5l6.8 4M15.4 6.5l-6.8 4"/></svg>';}
-function credFields(d){
+function slugName(s){return (s||'').trim().toLowerCase().normalize('NFD').replace(/[\u0300-\u036f]/g,'').replace(/[^a-z]/g,'');}
+function interLoginBase(prenom,nom){var p=slugName(prenom),n=slugName(nom);return (p&&n)?p[0]+'.'+n:'';}
+function interLoginUnique(prenom,nom,selfId){var base=interLoginBase(prenom,nom);if(!base)return '';var used={};DB.intervenants.concat(DB.pros).forEach(function(u){if(u.id===selfId)return;var l=(u.login||u.email||'').toLowerCase().replace(/@.*/,'');if(l)used[l]=1;});if(!used[base])return base;var i=1;while(used[base+i])i++;return base+i;}
+function interLoginSync(){var d=S.sheet.draft;d.login=interLoginUnique(d.prenom,d.nom,S.sheet.id);var el=document.getElementById('aclogin');if(el)el.value=d.login||'—';}
+function credFields(d,k){
  var isNew=!S.sheet.id;
- var login=d.login||d.email||'';
+ var auto=(k==='inter');
+ var login=auto?(d.login||interLoginUnique(d.prenom,d.nom,S.sheet.id)):(d.login||d.email||'');
+ if(auto)d.login=login;
  var stNom=(d.structs&&d.structs.length)?((DB.structures.find(function(s){return s.id===d.structs[0];})||{}).nom||'sa structure'):'sa structure';
+ var idField=auto
+   ? '<label class="f">Identifiant de connexion</label><input id="aclogin" class="in" value="'+esc(login||'—')+'" readonly style="background:#F0F3F8;color:var(--adm-d)"><div class="meta" style="color:var(--muted);margin-top:4px">Généré automatiquement : initiale du prénom.nom (ex. p.durant). Un chiffre est ajouté en cas d\u2019homonyme (p.durant1, p.durant2…).</div>'
+   : '<label class="f">Identifiant (e-mail de connexion)</label><input class="in" value="'+esc(login)+'" placeholder="prenom.nom@structure.fr" oninput="S.sheet.draft.login=this.value">';
  var h='<div class="credsec"><div class="qrcard-h" style="margin-bottom:10px">Identifiants de connexion</div>'
-  +'<label class="f">Identifiant (e-mail de connexion)</label><input class="in" value="'+esc(login)+'" placeholder="prenom.nom@structure.fr" oninput="S.sheet.draft.login=this.value">'
+  +idField
   +'<label class="f" style="margin-top:10px">Mot de passe'+(isNew?'':' <span style="font-weight:600;color:var(--muted)">(laisser vide pour ne pas changer)</span>')+'</label><input id="acpwd" class="in" type="password" placeholder="'+(isNew?'Choisir un mot de passe':'••••••••')+'" autocomplete="new-password" value="'+esc(d.pwd||'')+'" oninput="S.sheet.draft.pwd=this.value;acPwCheck()">'
   +'<ul class="pwrules" id="acrules">'+PWRULES.map(function(r){return '<li id="ar-'+r.k+'" class="pwrule"><span class="pwdot"></span>'+r.t+'</li>';}).join('')+'</ul>'
-  +'<div class="meta" style="color:var(--muted);line-height:1.5;margin-top:4px">🔒 Cloisonnement : cet identifiant et ce mot de passe ouvrent uniquement <b>'+esc(stNom)+'</b>. Chaque structure a ses propres accès.</div></div>';
+  +(k==='admin'?'<div class="meta" style="color:var(--muted);line-height:1.5;margin-top:4px">🔒 Accès à la console d\u2019administration (toutes les structures).</div>':'<div class="meta" style="color:var(--muted);line-height:1.5;margin-top:4px">🔒 Cloisonnement : cet identifiant et ce mot de passe ouvrent uniquement <b>'+esc(stNom)+'</b>. Chaque structure a ses propres accès.</div>')
+  +'</div>';
  return h;
 }
 function acPwCheck(){var v=(document.getElementById('acpwd')||{}).value||'';PWRULES.forEach(function(r){var li=document.getElementById('ar-'+r.k);if(li)li.className='pwrule'+(r.re(v)?' ok':'');});}
@@ -2880,14 +2904,15 @@ function pickStruct(id){var d=S.sheet.draft;d.structs=d.structs||[];var i=d.stru
 function saveSheet(){
  var s=S.sheet,d=s.draft,k=s.kind;
  if(!(d.nom||'').trim()){toast('Le nom est obligatoire');return;}
- if(k==='pro'||k==='inter'){
+ if(k==='inter')d.login=interLoginUnique(d.prenom,d.nom,s.id)||d.login;
+ if(k==='pro'||k==='inter'||k==='admin'){
   if(!(d.login||'').trim()){toast('Indique un identifiant de connexion.');return;}
   if(!s.id&&!pwValid(d.pwd||'')){toast('Choisis un mot de passe conforme aux règles.');return;}
   if(s.id&&(d.pwd||'')&&!pwValid(d.pwd)){toast('Le nouveau mot de passe ne respecte pas les règles.');return;}
  }
  var arr=arrOf(k);
  if(s.id){var rec=find(k,s.id);for(var key in d)rec[key]=d[key];toast('Modifications enregistrées ✓');}
- else{d.id=nid(k[0]);arr.push(d);toast((k==='struct'?'Structure':k==='pat'?'Patient':k==='pro'?'Coordination':'Intervenant')+' ajouté·e ✓');
+ else{d.id=nid(k[0]);arr.push(d);toast((k==='struct'?'Structure':k==='pat'?'Patient':k==='pro'?'Coordination':k==='admin'?'Administrateur':'Intervenant')+' ajouté·e ✓');
   if(k==='struct'){S.sheet=null;openStruct(d.id);return;} }
  S.sheet=null;render();
 }
@@ -2900,8 +2925,11 @@ function del(kind,id){
 }
 
 /* ===================== Comptes ===================== */
-function toggleActif(type,id){var m=type==='pro'?DB.pros:DB.intervenants;var u=m.find(function(x){return x.id===id;});if(u){u.actif=!u.actif;toast(u.prenom+' '+u.nom+(u.actif?' : accès activé':' : accès désactivé'));render();}}
-function resetPwd(type,id){var m=type==='pro'?DB.pros:DB.intervenants;var u=m.find(function(x){return x.id===id;});if(u)toast('Lien de réinitialisation envoyé à '+u.prenom+' '+u.nom);}
+function toggleActif(type,id){var u=find(type,id);if(u){u.actif=!u.actif;toast(((u.prenom?u.prenom+' ':'')+u.nom)+(u.actif?' : accès activé':' : accès désactivé'));render();}}
+function genTempPwd(){var U='ABCDEFGHJKLMNPQRSTUVWXYZ',l='abcdefghijkmnpqrstuvwxyz',n='23456789',sp='!?@#';function pick(x){return x[Math.floor(Math.random()*x.length)];}return pick(U)+pick(l)+pick(l)+pick(l)+pick(l)+pick(n)+pick(n)+pick(sp)+pick(l)+pick(l)+pick(l)+pick(l);}
+function resetPwd(type,id){var u=find(type,id);if(!u)return;var tmp=genTempPwd();u.pwd=tmp;var login=u.login||u.email||(type==='inter'?interLoginUnique(u.prenom,u.nom,u.id):'');if(login)u.login=login;S.sheet={kind:'resetinfo',login:login||'—',tmp:tmp,name:(u.prenom?u.prenom+' ':'')+u.nom};render();}
+function resetInfoSheet(){var s=S.sheet;return '<div class="scrim" onclick="if(event.target===this)closeSheet()"><div class="sheet"><div class="sh"><h3>Identifiants réinitialisés</h3><button class="x" onclick="closeSheet()">×</button></div><div class="bd"><div class="meta" style="color:var(--muted);line-height:1.55;margin-bottom:12px">Nouveaux accès pour <b>'+esc(s.name)+'</b>. Communiquez-les en main propre ou par un canal sûr — le mot de passe devra être changé à la première connexion.</div><div class="credsec"><label class="f">Identifiant</label><div class="in" style="background:#F0F3F8">'+esc(s.login)+'</div><label class="f" style="margin-top:10px">Mot de passe temporaire</label><div class="in" style="background:#F0F3F8;font-family:ui-monospace,Menlo,monospace;font-weight:800;letter-spacing:.04em">'+esc(s.tmp)+'</div><button class="btn ghost sm qrbtn" style="margin-top:12px;width:100%" onclick="copyCreds()">'+icShare()+'Copier les identifiants</button></div></div><div class="ft"><button class="btn" onclick="closeSheet()">Fermer</button></div></div></div>';}
+function copyCreds(){var s=S.sheet;var t='Identifiant : '+s.login+'\nMot de passe temporaire : '+s.tmp;if(navigator.clipboard)navigator.clipboard.writeText(t);toast('Identifiants copiés');}
 
 /* ===================== Exports CSV ===================== */
 function toCSV(rows){return rows.map(function(r){return r.map(function(c){c=(c==null?'':''+c);return /[",;\n]/.test(c)?'"'+c.replace(/"/g,'""')+'"':c;}).join(';');}).join('\r\n');}
@@ -2920,7 +2948,7 @@ function download(name,text){
 function exportCSV(set){download('autour-'+set+'.csv',toCSV(dataFor(set)));toast(set.charAt(0).toUpperCase()+set.slice(1)+' exporté ✓');}
 function exportAll(){['structures','patients','intervenants','pros'].forEach(function(s,i){setTimeout(function(){download('autour-'+s+'.csv',toCSV(dataFor(s)));},i*250);});toast('Export complet lancé ✓');}
 /* ---- Export par filtres ---- */
-function expFilter(){if(!S.expFilter)S.expFilter={data:'patients',struct:'',pat:''};return S.expFilter;}
+function expFilter(){if(!S.expFilter)S.expFilter={data:'recap',struct:'',pat:''};return S.expFilter;}
 function setExp(key,val){var f=expFilter();f[key]=val;if(key==='data'&&val!=='patients')f.pat='';if(key==='struct'&&f.pat){var a=DB.patients.find(function(x){return x.id===f.pat;});if(a&&val&&a.structs.indexOf(val)<0)f.pat='';}render();}
 function expData(f){
  var inS=function(rec){return !f.struct||(rec.structs&&rec.structs.indexOf(f.struct)>=0);};
@@ -2933,9 +2961,22 @@ function expData(f){
   DB.intervenants.filter(inS).forEach(function(i){rows.push(['Intervenant',i.nom,i.prenom,i.qualif,ACCESS[accessLevel(i.qualif)].t,i.email||i.tel||'',i.structs.map(stName).join(' / '),i.actif===false?'non':'oui']);});
   DB.patients.filter(inS).forEach(function(a){rows.push(['Patient',a.nom,a.prenom,'—','—',a.ville,a.structs.map(stName).join(' / '),'—']);});
   return rows;}
+ if(f.data==='recap'){var rows=[['Structure','Type','Ville','Coordination','Intervenants','Dont actifs','Patients']];
+  DB.structures.filter(function(s){return !f.struct||s.id===f.struct;}).forEach(function(s){var it=DB.intervenants.filter(function(i){return i.structs.indexOf(s.id)>=0;});rows.push([s.nom,s.type,s.ville,DB.pros.filter(function(p){return p.structs.indexOf(s.id)>=0;}).length,it.length,it.filter(function(i){return i.actif!==false;}).length,DB.patients.filter(function(a){return a.structs.indexOf(s.id)>=0;}).length]);});
+  if(!f.struct)rows.push(['TOTAL','','',DB.pros.length,DB.intervenants.length,DB.intervenants.filter(function(i){return i.actif!==false;}).length,DB.patients.length]);
+  return rows;}
+ if(f.data==='annuaire'){var rows=[['Catégorie','Nom','Prénom','Rôle / qualité','Téléphone','Structures']];
+  DB.pros.filter(inS).forEach(function(p){rows.push(['Coordination',p.nom,p.prenom,p.role,p.tel||'',p.structs.map(stName).join(' / ')]);});
+  DB.intervenants.filter(inS).forEach(function(i){rows.push(['Intervenant',i.nom,i.prenom,i.qualif,i.tel||'',i.structs.map(stName).join(' / ')]);});
+  return rows;}
+ if(f.data==='acces'){var rows=[['Catégorie','Nom','Prénom','Identifiant','Droits','Actif','Structures']];
+  DB.pros.filter(inS).forEach(function(p){rows.push(['Coordination',p.nom,p.prenom,p.login||p.email||'',ACCESS[accessLevel(p.role)].t,p.actif===false?'non':'oui',p.structs.map(stName).join(' / ')]);});
+  DB.intervenants.filter(inS).forEach(function(i){rows.push(['Intervenant',i.nom,i.prenom,i.login||i.email||'',ACCESS[accessLevel(i.qualif)].t,i.actif===false?'non':'oui',i.structs.map(stName).join(' / ')]);});
+  return rows;}
+ if(f.data==='admins'){var rows=[['Nom','Prénom','Rôle','Identifiant','Actif']];DB.admins.forEach(function(u){rows.push([u.nom,u.prenom,u.role,u.login,u.actif===false?'non':'oui']);});return rows;}
  return [];
 }
-function expSummary(f){var lbl={all:'Tout (coordination + intervenants + patients)',patients:'Patients',intervenants:'Intervenants',pros:'Coordination',structures:'Structures'}[f.data]||'';var s=f.struct?(' · '+stName(f.struct)):' · toutes les structures';var p=(f.data==='patients'&&f.pat)?(' · '+(function(){var a=DB.patients.find(function(x){return x.id===f.pat;});return a?a.nom+' '+a.prenom:'';})()):'';return lbl+s+p+' · format CSV';}
+function expSummary(f){var lbl={all:'Tout (coordination + intervenants + patients)',patients:'Patients',intervenants:'Intervenants',pros:'Coordination',structures:'Structures',recap:'Récapitulatif par structure',annuaire:'Annuaire complet',acces:'Comptes & accès',admins:'Administrateurs'}[f.data]||'';var s=f.struct?(' · '+stName(f.struct)):' · toutes les structures';var p=(f.data==='patients'&&f.pat)?(' · '+(function(){var a=DB.patients.find(function(x){return x.id===f.pat;});return a?a.nom+' '+a.prenom:'';})()):'';return lbl+s+p+' · format CSV';}
 function exportFiltered(){var f=expFilter();var d=expData(f);if(d.length<=1){toast('Aucune donnée pour ce filtre');return;}var name='autour-'+f.data+(f.struct?'-'+slug(stName(f.struct)):'')+(f.pat?'-'+f.pat:'')+'.csv';download(name,toCSV(d));toast('Export CSV téléchargé ✓');}
 
 /* ===================== Démarrage ===================== */
