@@ -62,6 +62,9 @@ main>.top,main>.scroll,main>*>.top,main>*>.scroll{max-width:1320px;margin-left:a
 .nav button .tbic{width:20px;height:20px;flex-shrink:0;display:flex;align-items:center;justify-content:center}
 .nav button:active{transform:scale(.99)}
 .nav button.on{background:rgba(255,255,255,.14);color:#fff}
+.nav button.subnav{margin-left:16px;padding:9px 12px;font-size:13.5px;color:#C2CBE0;border-left:2px solid rgba(255,255,255,.18);border-radius:0 11px 11px 0}
+.nav button.subnav .tbic{width:17px;height:17px}
+.nav button.subnav.on{background:rgba(255,255,255,.12);color:#fff;border-left-color:#fff}
 .nav button .badge{margin-left:auto;background:var(--terra);color:#fff;font-size:11px;font-weight:900;min-width:20px;height:20px;border-radius:10px;display:flex;align-items:center;justify-content:center;padding:0 6px}
 .side .foot{margin-top:auto;padding:var(--s3);border-top:1px solid rgba(255,255,255,.12);font-size:12px;color:#AAB6D4}
 .side .foot button{color:#fff;font-weight:800;margin-top:6px;font-size:13px}
@@ -275,19 +278,25 @@ function ic(k){var p={
  cpt:'<path d="M12 15a4 4 0 1 0 0-8 4 4 0 0 0 0 8zM4 21a8 8 0 0 1 16 0"/><circle cx="19" cy="6" r="2.4"/>'
  };return '<svg class="tbic" width="21" height="21" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.7" stroke-linecap="round" stroke-linejoin="round">'+(p[k]||'')+'</svg>';}
 
-var VIEWS=[['dash','Tableau de bord'],['struct','Structures'],['pro','Coordination'],['inter','Intervenants'],['pat','Patients'],['exp','Exports'],['cpt','Comptes & droits']];
+var VIEWS=[['dash','Tableau de bord'],['struct','Structures'],['pat','Patients'],['exp','Exports'],['cpt','Comptes & droits']];
 
 /* ===================== Rendu ===================== */
 function render(){
  if(!S.logged){renderLogin('');return;}
  var hadSheet=app.dataset.sh==='1';
- var nav=VIEWS.map(function(v){
-   var badge=v[0]==='struct'?DB.structures.length:v[0]==='pat'?DB.patients.length:'';
-   return '<button class="'+(S.view===v[0]?'on':'')+'" onclick="go(\''+v[0]+'\')">'+ic(v[0])+'<span>'+v[1]+'</span>'+(v[0]==='struct'?'<span class="badge">'+DB.structures.length+'</span>':'')+'</button>';
- }).join('');
- var tabs=VIEWS.filter(function(v){return v[0]!=='exp'&&v[0]!=='cpt';}).concat([['more','Plus']]);
- var tbar=VIEWS.slice(0,5).map(function(v){return '<button class="'+(S.view===v[0]?'on':'')+'" onclick="go(\''+v[0]+'\')">'+ic(v[0])+'<span>'+v[1].split(' ')[0]+'</span></button>';}).join('')
-   +'<button class="'+((S.view==='exp'||S.view==='cpt')?'on':'')+'" onclick="go(\'exp\')">'+ic('exp')+'<span>Plus</span></button>';
+ var detOpen=S.detail&&S.detail.kind==='struct';var focus=detOpen?(S.detail.focus||'all'):'';
+ var nav='';
+ VIEWS.forEach(function(v){
+   var base=v[0];
+   var isOn=detOpen?(base==='struct'&&focus==='all'):(S.view===base);
+   var click=(base==='struct'&&detOpen)?'setStructFocus(\'all\')':'go(\''+base+'\')';
+   nav+='<button class="'+(isOn?'on':'')+'" onclick="'+click+'">'+ic(base)+'<span>'+v[1]+'</span>'+(base==='struct'?'<span class="badge">'+DB.structures.length+'</span>':'')+'</button>';
+   if(base==='struct'&&detOpen){
+     nav+='<button class="subnav'+(focus==='pro'?' on':'')+'" onclick="setStructFocus(\'pro\')">'+ic('pro')+'<span>Coordination</span></button>';
+     nav+='<button class="subnav'+(focus==='inter'?' on':'')+'" onclick="setStructFocus(\'inter\')">'+ic('inter')+'<span>Intervenants</span></button>';
+   }
+ });
+ var tbar=VIEWS.map(function(v){return '<button class="'+(!detOpen&&S.view===v[0]?'on':'')+'" onclick="go(\''+v[0]+'\')">'+ic(v[0])+'<span>'+v[1].split(' ')[0]+'</span></button>';}).join('');
 
  app.innerHTML=''
  +'<aside class="side">'
@@ -303,12 +312,14 @@ function render(){
  app.dataset.sh=S.sheet?'1':'0';
 }
 function go(v){S.view=v;S.q='';S.detail=null;window.scrollTo(0,0);render();}
-function openStruct(id){S.detail={kind:'struct',id:id};window.scrollTo(0,0);render();}
+function openStruct(id){S.view='struct';S.detail={kind:'struct',id:id,focus:'all'};window.scrollTo(0,0);render();}
+function setStructFocus(f){if(S.detail){S.detail.focus=f;var sc=document.querySelector('main>.scroll');if(sc)sc.scrollTop=0;render();}}
 function closeDetail(){S.detail=null;render();}
 function detailRender(){if(S.detail&&S.detail.kind==='struct')return structDetail(S.detail.id);return '';}
 /* ---------- Détail d'une structure : utilisateurs + patients + actions ---------- */
 function structDetail(id){
  var s=DB.structures.find(function(x){return x.id===id;});if(!s)return VIEWRENDER.dash();
+ var foc=(S.detail&&S.detail.focus)||'all';
  var pros=DB.pros.filter(function(p){return p.structs.indexOf(id)>=0;});
  var inters=DB.intervenants.filter(function(i){return i.structs.indexOf(id)>=0;});
  var pats=DB.patients.filter(function(a){return a.structs.indexOf(id)>=0;});
@@ -326,9 +337,9 @@ function structDetail(id){
  return '<div class="top"><button class="icon-btn" onclick="closeDetail()" title="Retour" style="margin-right:4px"><svg width="20" height="20" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2.2" stroke-linecap="round" stroke-linejoin="round"><path d="M15 18l-6-6 6-6"/></svg></button><div><h2>'+esc(s.nom)+'</h2><div class="sub"><span class="tag '+s.type.toLowerCase()+' sm">'+s.type+'</span> · '+esc(s.ville)+' · '+esc(s.tel)+'</div></div><div class="grow"></div><button class="btn ghost" onclick="openEdit(\'struct\',\''+id+'\')">Modifier la structure</button></div>'
   +'<div class="scroll">'
   +'<div class="grid" style="margin-bottom:14px">'+kpi(pats.length,'Patients','')+kpi(inters.length,'Intervenants','')+kpi(pros.length,'Coordination','')+'</div>'
-  +sec('Coordination',pros.length,'pro',pros.map(function(p){return personRow(p,'pro');}).join(''))
-  +sec('Intervenants',inters.length,'inter',inters.map(function(i){return personRow(i,'inter');}).join(''))
-  +sec('Patients',pats.length,'pat',pats.map(patRow).join(''))
+  +((foc==='all'||foc==='pro')?sec('Coordination',pros.length,'pro',pros.map(function(p){return personRow(p,'pro');}).join('')):'')
+  +((foc==='all'||foc==='inter')?sec('Intervenants',inters.length,'inter',inters.map(function(i){return personRow(i,'inter');}).join('')):'')
+  +(foc==='all'?sec('Patients',pats.length,'pat',pats.map(patRow).join('')):'')
   +'</div>';
 }
 /* Ajouter un utilisateur/patient déjà rattaché à cette structure */
