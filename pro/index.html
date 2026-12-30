@@ -197,6 +197,17 @@ label.ck{display:flex;gap:8px;align-items:center;cursor:pointer}label.ck input{w
 .bell{position:relative;background:rgba(255,255,255,.18);color:#fff;width:40px;height:40px;border-radius:13px;display:flex;align-items:center;justify-content:center;font-size:18px;flex:0 0 auto;transition:background .15s}
 .bell:hover{background:rgba(255,255,255,.28)}
 .bell .cnt{position:absolute;top:-6px;right:-6px;background:var(--terra);color:#fff;font-size:10px;font-weight:900;min-width:18px;height:18px;border-radius:9px;display:flex;align-items:center;justify-content:center;padding:0 4px;box-shadow:0 2px 6px rgba(0,0,0,.25);border:2px solid var(--mauve)}
+.plogin{position:fixed;inset:0;background:linear-gradient(160deg,var(--mauve),var(--mauve-d));display:flex;align-items:center;justify-content:center;z-index:200;padding:24px}
+.plogin .box{background:#fff;border-radius:22px;padding:32px 26px;width:100%;max-width:350px;text-align:center;box-shadow:0 10px 40px rgba(0,0,0,.3)}
+.plogin h1{font-size:20px;font-weight:900;color:var(--mauve-d);margin-top:8px}
+.plogin p{color:var(--muted);font-size:14px;margin:3px 0 20px}
+.plogin input{width:100%;padding:13px;border:1.5px solid var(--line);border-radius:12px;margin-bottom:10px;text-align:center;letter-spacing:.12em}
+.plogin input:focus{outline:none;border-color:var(--mauve)}
+.plogin .b{width:100%;background:var(--mauve);color:#fff;font-weight:800;padding:13px;border-radius:12px;font-size:15px;transition:transform 140ms}
+.plogin .b:active{transform:scale(.98)}
+.plogin .bio{width:100%;margin-top:12px;padding:11px;border:1.5px solid var(--mauve-m);border-radius:12px;color:var(--mauve-d);font-weight:800;font-size:14px;display:flex;align-items:center;justify-content:center;gap:8px}
+.plogin .err{color:var(--red);font-weight:700;font-size:13px;min-height:16px}
+.plogin .hint{font-size:12px;color:var(--muted);margin-top:14px}
 </style>
 </head>
 <body>
@@ -237,7 +248,21 @@ function adrDatalists(){var comm=Object.keys(VILLECP);
   +'<datalist id="ville-list">'+comm.map(function(c){return '<option value="'+esc(c)+'">';}).join('')+'</datalist>';}
 function adrPick(inp,cpId,vilId){var parts=String(inp.value).split(', ');if(parts.length>=2){var mm=parts[parts.length-1].match(/^(\d{5})\s+(.+)$/);if(mm){inp.value=parts.slice(0,parts.length-1).join(', ');var e=cpId&&document.getElementById(cpId);if(e)e.value=mm[1];var ev=vilId&&document.getElementById(vilId);if(ev)ev.value=mm[2];}}}
 function villeAuto(inp,cpId){var c=VILLECP[String(inp.value).trim()];var e=cpId&&document.getElementById(cpId);if(c&&e&&!e.value)e.value=c;}
-patients.forEach(function(a,i){a.trans=[];a.adr=RUES[i%RUES.length];a.cp=VILLECP[a.ville]||'50100';a.docs=[];a.antecedents=ANTS[i%ANTS.length];a.famTasks=[];a.dayTasks=[];a.tutelle=null;a.confiance=null;a.consent=true;});
+patients.forEach(function(a,i){a.trans=[];a.adr=RUES[i%RUES.length];a.cp=VILLECP[a.ville]||'50100';a.docs=[];a.antecedents=ANTS[i%ANTS.length];a.famTasks=[];a.dayTasks=[];a.tutelle=null;a.confiance=null;a.consent=true;
+ a.dlu={allergies:'',traitements:'',aPrevenir:'',directives:''};a.observations=[];a.pap=[];a.planAide=[];a.hospit=null;});
+/* Plan d'aide (check-list de passage) par défaut */
+patients.forEach(function(a){a.planAide=['Aide à la toilette','Aide à l\u2019habillage','Préparation du repas','Rangement / ménage'];});
+/* Seeds suivi du soin */
+patId('a1').dlu={allergies:'Pénicilline',traitements:'Metformine 850 mg matin et soir · Kardégic 75',aPrevenir:'Sophie (fille) · 06 00 00 00 01',directives:'Pas d\u2019acharnement — directives anticipées au dossier'};
+patId('a1').observations=[
+ {id:'ob1',date:addDays(TODAY,-1),type:'Alimentation',val:'Refus du déjeuner',by:'Sophie R.'},
+ {id:'ob2',date:TODAY,type:'Alimentation',val:'Refus du déjeuner',by:'Karim B.'},
+ {id:'ob3',date:addDays(TODAY,-3),type:'Poids',val:'62 kg',by:'Léa B.'},
+ {id:'ob4',date:TODAY,type:'Poids',val:'60 kg',by:'Léa B.'}
+];
+patId('a1').pap=[{id:'pp1',obj:'Maintenir l\u2019autonomie à la toilette',status:'en cours',note:'Réévaluation mensuelle'},{id:'pp2',obj:'Reprendre du poids',status:'à surveiller',note:'Enrichir les repas'}];
+patId('a7').dlu={allergies:'Aucune connue',traitements:'Insuline lente le soir',aPrevenir:'UDAF Manche (tutelle) · 02 33 00 00 90',directives:'—'};
+var OBSTYPES=['Poids','Humeur','Alimentation','Hydratation','Douleur','Chute','Autre'];
 patId('a1').confiance={name:'Sophie',lien:'sa fille',tel:'06 00 00 00 01'};
 patId('a1').dayTasks=[{id:'dt1',title:'Linge à étendre',done:false,by:null}];
 patId('a1').famTasks=[{id:'ft1',title:'Récupérer les traitements à la pharmacie',done:false,by:'Coordination'}];
@@ -283,6 +308,8 @@ var pros=[
 ];
 var DEMO_SECS=15, view='structure', tab='dash', itab='jour', sheet=null, detail=null, actives={}, sel=null, dragId=null;
 var curDate='2026-12-25';           /* date affichée dans Tournées */
+var taskDay='2026-12-25';           /* date affichée dans l'onglet Tâches */
+var taskQ='', taskFilter='all';     /* recherche + filtre (all / mine / urgent) */
 var statDate='2026-12-25';          /* date affichée dans Statistiques */
 var planMonth='2026-12';            /* mois affiché dans Mon planning (intervenant) */
 var tourOnlyAssigned=false;         /* tournées : n'afficher que les intervenants avec passages */
@@ -369,6 +396,147 @@ function toastUndo(m,undoFn){var t=document.getElementById('toast');if(!t){undoF
  setTimeout(function(){if(!done){done=true;close();}},5000);}
 function nowHM(){var d=new Date();return ('0'+d.getHours()).slice(-2)+':'+('0'+d.getMinutes()).slice(-2);}
 function fmtFR(iso){var p=iso.split('-');return p[2]+'/'+p[1];}
+function fmtFRfull(iso){var p=iso.split('-');return p[2]+'/'+p[1]+'/'+p[0];}
+function addDays(iso,n){var d=new Date(iso+'T12:00:00');d.setDate(d.getDate()+n);return d.getFullYear()+'-'+('0'+(d.getMonth()+1)).slice(-2)+'-'+('0'+d.getDate()).slice(-2);}
+function dayLabel(iso){if(iso===TODAY)return "Aujourd'hui";if(iso===addDays(TODAY,1))return 'Demain';if(iso===addDays(TODAY,-1))return 'Hier';var j=['dimanche','lundi','mardi','mercredi','jeudi','vendredi','samedi'];var m=['janv.','févr.','mars','avr.','mai','juin','juil.','août','sept.','oct.','nov.','déc.'];var d=new Date(iso+'T12:00:00');return j[d.getDay()]+' '+d.getDate()+' '+m[d.getMonth()];}
+
+/* ===================== Modèle de tâches (coordination) ===================== */
+var TASKCATS=['Appel','Administratif','Matériel','Rendez-vous','Suivi','Autre'];
+var tasks=[
+ {id:'tk1',label:'Appeler le Dr Maboul pour renouvellement',pat:'a1',resp:'coord',due:addDays(TODAY,-2),time:'',prio:'urgente',cat:'Appel',note:'Ordonnance à renouveler avant la fin de semaine.',recur:'non',status:'todo',createdBy:'Coordination',reportedFrom:null,auto:false},
+ {id:'tk2',label:'Commander des protections',pat:'a7',resp:'coord',due:TODAY,time:'',prio:'normale',cat:'Matériel',note:'',recur:'mensuel',status:'todo',createdBy:'Coordination',reportedFrom:null,auto:false},
+ {id:'tk3',label:'Préparer le dossier APA',pat:'a5',resp:'coord',due:TODAY,time:'14:00',prio:'normale',cat:'Administratif',note:'Pièces à rassembler avec la famille.',recur:'non',status:'todo',createdBy:'Coordination',reportedFrom:null,auto:false},
+ {id:'tk4',label:'Confirmer le rendez-vous kiné',pat:'a2',resp:'t1',due:TODAY,time:'',prio:'normale',cat:'Rendez-vous',note:'',recur:'non',status:'done',createdBy:'Coordination',doneOn:TODAY,doneBy:'Coordination',reportedFrom:null,auto:false},
+ {id:'tk5',label:'Vérifier le traitement non coché chez Jeanne Lefèvre',pat:'a1',resp:'coord',due:TODAY,time:'',prio:'urgente',cat:'Suivi',note:'Généré automatiquement : action vitale non effectuée signalée par le filet de sécurité.',recur:'non',status:'todo',createdBy:'Filet de sécurité',reportedFrom:null,auto:true},
+ {id:'tk6',label:'Point hebdomadaire équipe',pat:'',resp:'coord',due:addDays(TODAY,1),time:'09:00',prio:'normale',cat:'Autre',note:'',recur:'hebdo',status:'todo',createdBy:'Coordination',reportedFrom:null,auto:false}
+];
+function respName(id){if(!id||id==='')return 'Non attribuée';if(id==='coord')return 'Coordination';var i=interById(id);return i?i.name:'—';}
+/* Tâches visibles un jour donné :
+   - termin\u00e9es/annul\u00e9es : le jour de l'action (doneOn / cancelledOn)
+   - \u00e0 faire \u00e9chues avant aujourd'hui : report\u00e9es sur AUJOURD'HUI avec mention
+   - \u00e0 faire : le jour de leur \u00e9ch\u00e9ance */
+function tasksForDay(day){
+ return tasks.filter(function(t){
+   if(t.status==='done')return t.doneOn===day;
+   if(t.status==='annulee')return t.cancelledOn===day;
+   // todo
+   if(t.due<TODAY)return day===TODAY;      // report automatique sur aujourd'hui
+   return t.due===day;
+ });
+}
+function isReported(t){return t.status==='todo'&&t.due<TODAY;}
+function taskCount(day){return tasksForDay(day).filter(function(t){return t.status==='todo';}).length;}
+
+/* ---------- Vue Tâches ---------- */
+function vTaches(){
+ var day=taskDay;
+ var all=tasksForDay(day);
+ if(taskFilter==='urgent')all=all.filter(function(t){return t.prio==='urgente';});
+ if(taskFilter==='auto')all=all.filter(function(t){return t.auto;});
+ var todo=all.filter(function(t){return t.status==='todo';});
+ var closed=all.filter(function(t){return t.status!=='todo';});
+ // tri : urgentes d'abord, puis par heure
+ todo.sort(function(a,b){if((a.prio==='urgente')!==(b.prio==='urgente'))return a.prio==='urgente'?-1:1;return (a.time||'99')<(b.time||'99')?-1:1;});
+ var nav='<div class="card" style="display:flex;align-items:center;gap:8px;padding:10px 12px">'
+  +'<button class="btn ghost sm" onclick="taskNav(-1)" aria-label="Jour précédent">‹</button>'
+  +'<div class="grow" style="text-align:center"><b style="font-size:16px;text-transform:capitalize">'+esc(dayLabel(day))+'</b><div class="xs muted">'+fmtFRfull(day)+'</div></div>'
+  +'<button class="btn ghost sm" onclick="taskNav(1)" aria-label="Jour suivant">›</button>'
+  +(day!==TODAY?'<button class="btn sm" onclick="taskToday()">Aujourd\u2019hui</button>':'')
+  +'</div>';
+ var tools='<div class="row" style="gap:8px;margin:12px 0;flex-wrap:wrap">'
+  +'<input class="fld" style="flex:1;min-width:150px;margin:0" placeholder="Rechercher une tâche…" oninput="filterRows(\'tkrow\',this.value)">'
+  +chipBtn('all','Toutes')+chipBtn('urgent','Urgentes')+chipBtn('auto','Filet de sécurité')
+  +'<button class="btn" onclick="openTaskAdd()">+ Nouvelle tâche</button>'
+  +'</div>';
+ var todoH=todo.length?todo.map(taskCard).join(''):'<div class="card small muted" style="padding:20px;text-align:center">Aucune tâche à faire '+(day===TODAY?"aujourd'hui":'ce jour-là')+'.</div>';
+ var closedH=closed.length?('<div class="lbl" style="margin:18px 0 8px">Terminées &amp; annulées</div>'+closed.map(taskCard).join('')):'';
+ return '<div class="h2" style="margin-bottom:10px">Tâches</div>'
+  +nav+tools
+  +'<div class="lbl" style="margin:6px 0 8px">À faire'+(todo.length?' · '+todo.length:'')+'</div>'
+  +todoH+closedH;
+}
+function chipBtn(v,lbl){return '<button class="chip'+(taskFilter===v?' on':'')+'" onclick="taskFilter=\''+v+'\';render()" style="cursor:pointer;'+(taskFilter===v?'background:var(--mauve);color:#fff':'')+'">'+lbl+'</button>';}
+function taskCard(t){
+ var done=t.status==='done',ann=t.status==='annulee';
+ var pat=t.pat?patId(t.pat):null;
+ var border=t.prio==='urgente'&&!done&&!ann?'border-left:3px solid var(--red)':(t.auto?'border-left:3px solid var(--terra)':'');
+ var meta=[];
+ if(pat)meta.push('<button class="chip" style="cursor:pointer" onclick="openPatFiche(\''+pat.id+'\')">'+esc(patName(pat.name))+'</button>');
+ meta.push('<span class="xs muted">'+esc(respName(t.resp))+'</span>');
+ if(t.time)meta.push('<span class="xs muted">⏰ '+esc(t.time)+'</span>');
+ if(t.cat)meta.push('<span class="xs muted">'+esc(t.cat)+'</span>');
+ if(t.recur&&t.recur!=='non')meta.push('<span class="xs muted">🔁 '+(t.recur==='hebdo'?'hebdo':'mensuel')+'</span>');
+ var tags='';
+ if(isReported(t))tags+='<span class="chip" style="background:var(--admr-bg);color:var(--admr-tx)">Reportée du '+fmtFRfull(t.due)+'</span> ';
+ if(t.auto)tags+='<span class="chip" style="background:var(--terra-l);color:var(--admr-tx)">Filet de sécurité</span> ';
+ if(t.prio==='urgente'&&!done&&!ann)tags+='<span class="chip" style="background:#F6E3E1;color:var(--red)">Urgente</span> ';
+ if(done)tags+='<span class="chip" style="background:var(--green-l);color:var(--green)">Terminée</span> ';
+ if(ann)tags+='<span class="chip" style="background:#EEE;color:#777">Annulée</span> ';
+ var acts='';
+ if(!done&&!ann){
+   acts='<div class="row" style="gap:6px;flex-wrap:wrap;margin-top:10px">'
+    +'<button class="btn sm" onclick="taskDone(\''+t.id+'\')">✓ Terminer</button>'
+    +'<button class="btn ghost sm" onclick="openTaskReport(\''+t.id+'\')">Reporter</button>'
+    +'<button class="btn ghost sm" onclick="openTaskEdit(\''+t.id+'\')">Modifier</button>'
+    +'<button class="btn ghost sm" onclick="taskCancel(\''+t.id+'\')" style="color:var(--red)">Annuler</button>'
+    +'</div>';
+ } else {
+   acts='<div class="row" style="gap:6px;margin-top:8px"><button class="btn ghost sm" onclick="taskReopen(\''+t.id+'\')">Rouvrir</button></div>';
+ }
+ return '<div class="card tkrow" data-name="'+esc(((t.label||'')+' '+(pat?pat.name:'')+' '+(t.cat||'')).toLowerCase())+'" style="padding:13px 15px;'+border+'">'
+  +'<div style="font-weight:800;font-size:15px;'+((done||ann)?'text-decoration:line-through;opacity:.6':'')+'">'+esc(t.label)+'</div>'
+  +(tags?'<div style="margin-top:6px">'+tags+'</div>':'')
+  +'<div class="row" style="gap:8px;flex-wrap:wrap;margin-top:6px;align-items:center">'+meta.join('')+'</div>'
+  +(t.note?'<div class="xs muted" style="margin-top:6px">'+esc(t.note)+'</div>':'')
+  +((done&&t.doneBy)?'<div class="xs muted" style="margin-top:6px">Terminée par '+esc(t.doneBy)+'</div>':'')
+  +acts+'</div>';
+}
+function taskNav(n){taskDay=addDays(taskDay,n);render();}
+function taskToday(){taskDay=TODAY;render();}
+function findTask(id){return tasks.filter(function(t){return t.id===id;})[0];}
+function taskDone(id){var t=findTask(id);if(!t)return;t.status='done';t.doneOn=TODAY;t.doneBy='Coordination';
+ if(t.recur&&t.recur!=='non'){var next=JSON.parse(JSON.stringify(t));next.id=uid('tk');next.status='todo';next.doneOn=null;next.doneBy=null;next.reportedFrom=null;next.due=addDays(TODAY,t.recur==='hebdo'?7:30);tasks.push(next);}
+ logAct('Tâche terminée : '+t.label);toast('Tâche terminée ✓');render();}
+function taskCancel(id){var t=findTask(id);if(!t)return;var prev={status:t.status,cancelledOn:t.cancelledOn};t.status='annulee';t.cancelledOn=TODAY;render();
+ toast('Tâche annulée',function(){t.status=prev.status;t.cancelledOn=prev.cancelledOn;render();});}
+function taskReopen(id){var t=findTask(id);if(!t)return;t.status='todo';t.doneOn=null;t.doneBy=null;t.cancelledOn=null;if(t.due<TODAY)t.due=TODAY;toast('Tâche rouverte');render();}
+function openTaskReport(id){sheet=taskReportSheet(id);render();}
+function taskReport(id){var t=findTask(id);var d=document.getElementById('rptdate').value;if(!d){toast('Choisis une date');return;}t.due=d;t.reportedFrom=null;t.status='todo';sheet=null;toast('Reportée au '+fmtFRfull(d));render();}
+function openTaskAdd(){sheet=taskSheet(null);render();}
+function openTaskEdit(id){sheet=taskSheet(id);render();}
+function saveTask(id){
+ var lbl=(document.getElementById('tklabel').value||'').trim();if(!lbl){toast('Intitulé obligatoire');return;}
+ var o={label:lbl,pat:document.getElementById('tkpat').value,resp:document.getElementById('tkresp').value,due:document.getElementById('tkdue').value||TODAY,time:document.getElementById('tktime').value,prio:document.getElementById('tkprio').value,cat:document.getElementById('tkcat').value,recur:document.getElementById('tkrecur').value,note:document.getElementById('tknote').value};
+ if(id){var t=findTask(id);for(var k in o)t[k]=o[k];toast('Tâche modifiée ✓');}
+ else{o.id=uid('tk');o.status='todo';o.createdBy='Coordination';o.reportedFrom=null;o.auto=false;tasks.push(o);logAct('Nouvelle tâche : '+lbl);toast('Tâche créée ✓');}
+ sheet=null;render();
+}
+function taskSheet(id){
+ var t=id?findTask(id):{label:'',pat:'',resp:'coord',due:taskDay,time:'',prio:'normale',cat:'Autre',recur:'non',note:''};
+ var patOpts='<option value="">— Aucun patient —</option>'+patients.map(function(a){return '<option value="'+a.id+'"'+(t.pat===a.id?' selected':'')+'>'+esc(patName(a.name))+'</option>';}).join('');
+ var respOpts='<option value="coord"'+(t.resp==='coord'?' selected':'')+'>Coordination</option>'+intervenants.map(function(m){return '<option value="'+m.id+'"'+(t.resp===m.id?' selected':'')+'>'+esc(m.name)+'</option>';}).join('');
+ var catOpts=TASKCATS.map(function(c){return '<option'+(t.cat===c?' selected':'')+'>'+c+'</option>';}).join('');
+ return '<div class="sheet" onclick="if(event.target===this)closeSheet()"><div class="inner">'
+  +'<div class="h2">'+(id?'Modifier la tâche':'Nouvelle tâche')+'</div>'
+  +'<label class="lbl" for="tklabel">Intitulé</label><input id="tklabel" class="fld" value="'+esc(t.label)+'" placeholder="Ex. Appeler le médecin traitant">'
+  +'<div class="row" style="gap:8px"><div class="grow"><label class="lbl" for="tkpat">Patient (facultatif)</label><select id="tkpat" class="fld">'+patOpts+'</select></div><div class="grow"><label class="lbl" for="tkresp">Responsable</label><select id="tkresp" class="fld">'+respOpts+'</select></div></div>'
+  +'<div class="row" style="gap:8px"><div class="grow"><label class="lbl" for="tkdue">Échéance</label><input id="tkdue" type="date" class="fld" value="'+(t.due||TODAY)+'"></div><div class="grow"><label class="lbl" for="tktime">Heure (facultatif)</label><input id="tktime" type="time" class="fld" value="'+(t.time||'')+'"></div></div>'
+  +'<div class="row" style="gap:8px"><div class="grow"><label class="lbl" for="tkprio">Priorité</label><select id="tkprio" class="fld"><option value="normale"'+(t.prio==='normale'?' selected':'')+'>Normale</option><option value="urgente"'+(t.prio==='urgente'?' selected':'')+'>Urgente</option></select></div><div class="grow"><label class="lbl" for="tkcat">Catégorie</label><select id="tkcat" class="fld">'+catOpts+'</select></div></div>'
+  +'<label class="lbl" for="tkrecur">Récurrence</label><select id="tkrecur" class="fld"><option value="non"'+(t.recur==='non'?' selected':'')+'>Aucune</option><option value="hebdo"'+(t.recur==='hebdo'?' selected':'')+'>Chaque semaine</option><option value="mensuel"'+(t.recur==='mensuel'?' selected':'')+'>Chaque mois</option></select>'
+  +'<label class="lbl" for="tknote">Note (facultatif)</label><textarea id="tknote" rows="2" class="fld">'+esc(t.note||'')+'</textarea>'
+  +'<button class="btn" onclick="saveTask('+(id?'\''+id+'\'':'null')+')">'+(id?'Enregistrer':'Créer la tâche')+'</button><button class="btn ghost" onclick="closeSheet()">Annuler</button>'
+  +'</div></div>';
+}
+function taskReportSheet(id){
+ var t=findTask(id);
+ return '<div class="sheet" onclick="if(event.target===this)closeSheet()"><div class="inner">'
+  +'<div class="h2">Reporter la tâche</div>'
+  +'<div class="small muted">« '+esc(t.label)+' » sera déplacée à la date choisie, sans mention de report.</div>'
+  +'<label class="lbl" for="rptdate">Nouvelle date</label><input id="rptdate" type="date" class="fld" value="'+addDays(TODAY,1)+'">'
+  +'<div class="row" style="gap:8px"><button class="btn ghost sm" onclick="document.getElementById(\'rptdate\').value=\''+addDays(TODAY,1)+'\'">Demain</button><button class="btn ghost sm" onclick="document.getElementById(\'rptdate\').value=\''+addDays(TODAY,7)+'\'">+1 semaine</button></div>'
+  +'<button class="btn" onclick="taskReport(\''+id+'\')">Reporter</button><button class="btn ghost" onclick="closeSheet()">Annuler</button>'
+  +'</div></div>';
+}
 var MOIS=['janvier','février','mars','avril','mai','juin','juillet','août','septembre','octobre','novembre','décembre'];
 var JOURS=['dimanche','lundi','mardi','mercredi','jeudi','vendredi','samedi'];
 function frLong(iso){var d=new Date(iso+'T12:00:00');return JOURS[d.getDay()]+' '+d.getDate()+' '+MOIS[d.getMonth()];}
@@ -395,8 +563,9 @@ function render(){
  if(view==='structure'){
   var pend=leaves.filter(function(l){return l.status==='pending';}).length;
   var poolN=passages.filter(function(x){return !x.to&&x.str==='Hirondelles'&&x.date===TODAY;}).length, umC=unreadMsgs('coordo');
-  tabsH=navBtn('tab','dash','Tableau de bord')+navBtn('tab','pats',T().pat)+navBtn('tab','equipe','Équipe')+navBtn('tab','tour','Tournées',poolN>0)+navBtn('tab','plan','Planning'+(pend?' · '+pend:''),pend>0)+navBtn('tab','liaison','Liaison santé')+navBtn('tab','msg','Messages',umC>0);
-  content=detail?detailView():(tab==='pats'?vPats():tab==='equipe'?vEquipe():tab==='tour'?vConsole():tab==='plan'?vPlanMois():tab==='liaison'?vLiaison():tab==='msg'?vMessages():vDash());
+  var tc=taskCount(TODAY);
+  tabsH=navBtn('tab','dash','Tableau de bord')+navBtn('tab','taches','Tâches'+(tc?' · '+tc:''),tc>0)+navBtn('tab','pats',T().pat)+navBtn('tab','equipe','Équipe')+navBtn('tab','tour','Tournées',poolN>0)+navBtn('tab','plan','Planning'+(pend?' · '+pend:''),pend>0)+navBtn('tab','liaison','Liaison santé')+navBtn('tab','msg','Messages',umC>0);
+  content=detail?detailView():(tab==='taches'?vTaches():tab==='pats'?vPats():tab==='equipe'?vEquipe():tab==='tour'?vConsole():tab==='plan'?vPlanMois():tab==='liaison'?vLiaison():tab==='msg'?vMessages():vDash());
  }else{
   tabsH=navBtn('itab','jour','Ma journée',interNotif.plan)+navBtn('itab','pats',T().mes)+navBtn('itab','plan','Mon planning',interNotif.plan)+navBtn('itab','conges','Mes congés',interNotif.conge)+navBtn('itab','msg','Messages',unreadMsgs(ME)>0);
   content=detail?detailView():(itab==='pats'?vMesPats():itab==='plan'?vMois():itab==='conges'?vMesConges():itab==='msg'?vMessagesInter():vJour());
@@ -438,7 +607,8 @@ function tabIcon(val){var p={
  liaison:'<path d="M9 13.5a5 5 0 0 0 7 .3l2-2a5 5 0 0 0-7-7l-1 1"/><path d="M15 10.5a5 5 0 0 0-7-.3l-2 2a5 5 0 0 0 7 7l1-1"/>',
  msg:'<path d="M21 14.5a2 2 0 0 1-2 2H8l-4 4V5a2 2 0 0 1 2-2h13a2 2 0 0 1 2 2z"/>',
  jour:'<circle cx="12" cy="12" r="4"/><path d="M12 2.5v2.2M12 19.3v2.2M4.2 4.2l1.6 1.6M18.2 18.2l1.6 1.6M2.5 12h2.2M19.3 12h2.2M4.2 19.8l1.6-1.6M18.2 5.8l1.6-1.6"/>',
- conges:'<path d="M22 2.5 11.5 13"/><path d="M22 2.5l-6.8 19-4-8.3-8.3-4 19.1-6.7z"/>'
+ conges:'<path d="M22 2.5 11.5 13"/><path d="M22 2.5l-6.8 19-4-8.3-8.3-4 19.1-6.7z"/>',
+ taches:'<path d="M9 5h10M9 12h10M9 19h10"/><path d="M4 5l1.2 1.2L7 4"/><path d="M4 12l1.2 1.2L7 11"/><path d="M4 19l1.2 1.2L7 18"/>'
  }[val]||'';
  return '<svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true">'+p+'</svg>';}
 function navBtn(kind,val,label,dot){var cur=kind==='tab'?tab:itab;return '<button class="'+(cur===val?'on':'')+'" onclick="detail=null;detailStack=[];'+kind+'=\''+val+'\';render()"><span class="tbic">'+tabIcon(val)+'</span><span class="tblb">'+label+'</span>'+(dot?'<span class="nd"></span>':'')+'</button>';}
@@ -508,7 +678,7 @@ function vSettings(){
    +'<div class="row" style="gap:8px;flex-wrap:wrap;margin-top:12px"><button class="btn ghost sm" onclick="toast(\'Export RGPD — démo\')">Exporter les données</button><button class="btn ghost sm" onclick="toast(\'Mentions légales — démo\')">Mentions légales</button></div>',false,'RGPD, HDS, cloisonnement');
   h+=sect('affichage','Affichage',tog('grandAffichage','Grand affichage','Texte agrandi pour plus de confort'),false,'Confort de lecture');
   h+=sect('compte','Compte','<div class="setrow"><div class="grow"><b>'+esc(interById(ME).name)+'</b><div class="small muted">Coordination · '+esc(cfg.structNom)+'</div></div></div>'
-   +'<div class="row" style="gap:8px;flex-wrap:wrap;margin-top:12px"><button class="btn ghost sm" onclick="toast(\'Déconnexion — démo\')">Se déconnecter</button><button class="btn ghost sm" onclick="if(confirm(\'Réinitialiser la démo ?\'))location.reload()">Réinitialiser la démo</button></div>',false,'Déconnexion, réinitialiser');
+   +'<div class="row" style="gap:8px;flex-wrap:wrap;margin-top:12px"><button class="btn ghost sm" onclick="proLogout()">Se déconnecter</button><button class="btn ghost sm" onclick="if(confirm(\'Réinitialiser la démo ?\'))location.reload()">Réinitialiser la démo</button></div>',false,'Déconnexion, réinitialiser');
  }else{
   var m=interById(ME);
   var mstr=(m.str||['Hirondelles']).map(function(s){return esc(s==='Hirondelles'?'Les Hirondelles':s);}).join(', ');
@@ -521,7 +691,7 @@ function vSettings(){
   h+=sect('inotifs','Notifications',tog('notifTournee','Changements de ma tournée','')+tog('notifConges','Réponses à mes congés',''),false,'Tournée, congés');
   h+=sect('iaffichage','Affichage',tog('grandAffichage','Grand affichage','Texte agrandi pour plus de confort'),false,'Confort de lecture');
   h+='<div class="card small muted" style="line-height:1.5">La terminologie, les barèmes et les règles RH sont définis par la structure.</div>';
-  h+='<div class="card"><div class="row" style="gap:8px;flex-wrap:wrap"><button class="btn ghost sm" onclick="toast(\'Déconnexion — démo\')">Se déconnecter</button><button class="btn ghost sm" onclick="if(confirm(\'Réinitialiser la démo ?\'))location.reload()">Réinitialiser la démo</button></div></div>';
+  h+='<div class="card"><div class="row" style="gap:8px;flex-wrap:wrap"><button class="btn ghost sm" onclick="proLogout()">Se déconnecter</button><button class="btn ghost sm" onclick="if(confirm(\'Réinitialiser la démo ?\'))location.reload()">Réinitialiser la démo</button></div></div>';
  }
  h+='<div class="card"><div class="lbl">À propos</div>'+infoRow('Version','Autour Pro · démo','')+infoRow('Mises à jour','Automatiques','Déployées à distance, sans réinstallation ni manipulation')+'</div>';
  return h;
@@ -718,8 +888,54 @@ function clientDetail(id){var a=patId(id);var pr=prosOf(id);
   +famTasksBlock(a)
   +'<div class="card"><div class="setrow" style="border:none;padding:0"><div class="grow"><b>Consentement de partage</b><div class="small muted">Partage avec les professionnels externes (RGPD)</div></div><button class="tog'+(a.consent?' on':'')+'" onclick="patId(\''+a.id+'\').consent=!patId(\''+a.id+'\').consent;render()"><span class="kn"></span></button></div></div>'
   +'<div class="card"><div class="row" style="flex-wrap:wrap;gap:8px"><div class="lbl grow" style="min-width:0">Documents</div><button class="btn sm" style="width:auto;flex:0 0 auto" onclick="addDoc(\''+a.id+'\')">+ Document</button></div>'+docsList(a)+'</div>'
+  +soinBlocks(a)
   +transBlock(a,null);
 }
+/* ---------- Suivi du soin ---------- */
+function trendAlert(a){
+ var obs=a.observations||[];
+ var refus=obs.filter(function(o){return o.type==='Alimentation'&&/refus/i.test(o.val);});
+ var alerts=[];
+ if(refus.length>=2)alerts.push('Refus de repas répétés ('+refus.length+')');
+ var poids=obs.filter(function(o){return o.type==='Poids';}).sort(function(x,y){return x.date<y.date?-1:1;});
+ if(poids.length>=2){var f=parseFloat(poids[0].val),l=parseFloat(poids[poids.length-1].val);if(!isNaN(f)&&!isNaN(l)&&l<f-1)alerts.push('Perte de poids ('+poids[0].val+' → '+poids[poids.length-1].val+')');}
+ if(obs.some(function(o){return o.type==='Chute';}))alerts.push('Chute signalée');
+ return alerts;
+}
+function soinBlocks(a){
+ var h='';
+ // Liaison ville-hôpital
+ if(a.hospit){h+='<div class="card" style="background:var(--terra-l);border-color:#E9D4BF"><div class="lbl" style="color:var(--admr-tx)">🏥 Hospitalisation en cours</div><div class="small" style="margin-top:4px">Depuis le '+fmtFRfull(a.hospit.since)+' · passages suspendus.</div><button class="btn sm" style="margin-top:8px" onclick="endHospit(\''+a.id+'\')">Retour à domicile</button></div>';}
+ else{h+='<div class="card"><div class="row" style="flex-wrap:wrap;gap:8px"><div class="lbl grow" style="min-width:0">Liaison ville-hôpital</div><button class="btn ghost sm" style="flex:0 0 auto" onclick="signalHospit(\''+a.id+'\')">Signaler une hospitalisation</button></div><div class="xs muted" style="margin-top:4px">Suspend les passages et prépare le retour à domicile.</div></div>';}
+ // Fiche d'urgence / DLU
+ var d=a.dlu||{};
+ h+='<div class="card" style="border-left:3px solid var(--red)"><div class="row" style="flex-wrap:wrap;gap:8px"><div class="lbl grow" style="min-width:0">🚑 Fiche d\u2019urgence (DLU)</div><button class="btn sm" style="flex:0 0 auto" onclick="openDLU(\''+a.id+'\')">Modifier</button></div>'
+  +'<div class="small" style="margin-top:8px;line-height:1.6"><b>Allergies :</b> '+esc(d.allergies||'À compléter')+'<br><b>Traitements :</b> '+esc(d.traitements||'À compléter')+'<br><b>Personne à prévenir :</b> '+esc(d.aPrevenir||'À compléter')+'<br><b>Directives anticipées :</b> '+esc(d.directives||'—')+'</div></div>';
+ // Alertes de tendance
+ var al=trendAlert(a);
+ if(al.length)h+='<div class="card" style="background:var(--terra-l);border-color:#E9D4BF"><div class="lbl" style="color:var(--admr-tx)">⚠️ Situation à surveiller</div><div class="small" style="margin-top:6px">'+al.map(esc).join(' · ')+'</div><div class="xs muted" style="margin-top:4px">Repéré à partir des observations. Aucune automatisation de diagnostic.</div></div>';
+ // Observations
+ var obs=(a.observations||[]).slice().sort(function(x,y){return x.date<y.date?1:-1;}).slice(0,6);
+ h+='<div class="card"><div class="row" style="flex-wrap:wrap;gap:8px"><div class="lbl grow" style="min-width:0">Observations</div><button class="btn sm" style="flex:0 0 auto" onclick="openObs(\''+a.id+'\')">+ Ajouter</button></div>'
+  +(obs.length?obs.map(function(o){return '<div class="row small" style="padding:8px 0;border-top:1px solid var(--line)"><div class="grow"><b>'+esc(o.type)+'</b> · '+esc(o.val)+'<div class="xs muted">'+fmtFRfull(o.date)+' · '+esc(o.by)+'</div></div></div>';}).join(''):'<div class="small muted" style="margin-top:6px">Aucune observation.</div>')+'</div>';
+ // Projet d'accompagnement personnalisé
+ var pap=a.pap||[];
+ h+='<div class="card"><div class="row" style="flex-wrap:wrap;gap:8px"><div class="lbl grow" style="min-width:0">Projet d\u2019accompagnement (PAP)</div><button class="btn sm" style="flex:0 0 auto" onclick="openPap(\''+a.id+'\')">+ Objectif</button></div>'
+  +(pap.length?pap.map(function(p){return '<div class="row small" style="padding:8px 0;border-top:1px solid var(--line)"><div class="grow"><b>'+esc(p.obj)+'</b>'+(p.note?'<div class="xs muted">'+esc(p.note)+'</div>':'')+'</div><span class="chip" style="background:var(--mauve-l);color:var(--mauve-d)">'+esc(p.status)+'</span></div>';}).join(''):'<div class="small muted" style="margin-top:6px">Aucun objectif défini.</div>')+'</div>';
+ // Plan d'aide (check-list de passage)
+ var pa=a.planAide||[];
+ h+='<div class="card"><div class="lbl">Plan d\u2019aide · check-list de passage</div><div class="small muted" style="margin:4px 0 6px">Cochée par l\u2019intervenant à chaque passage ; alimente l\u2019export des heures.</div>'
+  +pa.map(function(t){return '<div class="row small" style="padding:6px 0;border-top:1px solid var(--line)"><span style="color:var(--green)">✓</span><div class="grow">'+esc(t)+'</div></div>';}).join('')+'</div>';
+ return h;
+}
+function openDLU(id){var a=patId(id),d=a.dlu||{};sheet='<div class="sheet" onclick="if(event.target===this)closeSheet()"><div class="inner"><div class="h2">Fiche d\u2019urgence</div><div class="small muted">Accessible en un geste par l\u2019intervenant. Données de santé — cloisonnées.</div><label class="lbl" for="dla">Allergies</label><input id="dla" class="fld" value="'+esc(d.allergies||'')+'"><label class="lbl" for="dlt">Traitements</label><textarea id="dlt" rows="2" class="fld">'+esc(d.traitements||'')+'</textarea><label class="lbl" for="dlp">Personne à prévenir</label><input id="dlp" class="fld" value="'+esc(d.aPrevenir||'')+'"><label class="lbl" for="dld">Directives anticipées</label><input id="dld" class="fld" value="'+esc(d.directives||'')+'"><button class="btn" onclick="saveDLU(\''+id+'\')">Enregistrer</button><button class="btn ghost" onclick="closeSheet()">Annuler</button></div></div>';render();}
+function saveDLU(id){var a=patId(id);a.dlu={allergies:document.getElementById('dla').value,traitements:document.getElementById('dlt').value,aPrevenir:document.getElementById('dlp').value,directives:document.getElementById('dld').value};sheet=null;toast('Fiche d\u2019urgence enregistrée');render();}
+function openObs(id){var opts=OBSTYPES.map(function(o){return '<option>'+o+'</option>';}).join('');sheet='<div class="sheet" onclick="if(event.target===this)closeSheet()"><div class="inner"><div class="h2">Nouvelle observation</div><label class="lbl" for="obt">Type</label><select id="obt" class="fld">'+opts+'</select><label class="lbl" for="obv">Observation</label><input id="obv" class="fld" placeholder="Ex. refus du déjeuner, 60 kg, chute sans gravité…"><button class="btn" onclick="saveObs(\''+id+'\')">Enregistrer</button><button class="btn ghost" onclick="closeSheet()">Annuler</button></div></div>';render();}
+function saveObs(id){var a=patId(id),v=(document.getElementById('obv').value||'').trim();if(!v){toast('Décris l\u2019observation');return;}a.observations=a.observations||[];a.observations.push({id:uid('ob'),date:TODAY,type:document.getElementById('obt').value,val:v,by:view==='structure'?'Coordination':surn(interById(ME).name)});sheet=null;toast('Observation ajoutée');render();}
+function openPap(id){sheet='<div class="sheet" onclick="if(event.target===this)closeSheet()"><div class="inner"><div class="h2">Objectif d\u2019accompagnement</div><label class="lbl" for="ppo">Objectif</label><input id="ppo" class="fld" placeholder="Ex. maintenir l\u2019autonomie à la toilette"><label class="lbl" for="pps">Statut</label><select id="pps" class="fld"><option>en cours</option><option>à surveiller</option><option>atteint</option></select><label class="lbl" for="ppn">Note</label><input id="ppn" class="fld" placeholder="Facultatif"><button class="btn" onclick="savePap(\''+id+'\')">Ajouter</button><button class="btn ghost" onclick="closeSheet()">Annuler</button></div></div>';render();}
+function savePap(id){var a=patId(id),o=(document.getElementById('ppo').value||'').trim();if(!o){toast('Décris l\u2019objectif');return;}a.pap=a.pap||[];a.pap.push({id:uid('pp'),obj:o,status:document.getElementById('pps').value,note:document.getElementById('ppn').value});sheet=null;toast('Objectif ajouté');render();}
+function signalHospit(id){var a=patId(id);a.hospit={since:TODAY};logAct('Hospitalisation signalée : '+surn(a.name)+' · passages suspendus');toast('Hospitalisation signalée — passages suspendus');render();}
+function endHospit(id){var a=patId(id);a.hospit=null;logAct('Retour à domicile : '+surn(a.name));toast('Retour à domicile enregistré');render();}
 function editFiche(id){var a=patId(id);sheet='<div class="sheet" onclick="if(event.target===this)closeSheet()"><div class="inner"><div class="h2">Modifier la fiche</div><label class="lbl" for="efn">Nom et prénom</label><input id="efn" class="fld" value="'+esc(a.name)+'"><div class="row" style="gap:8px"><div class="grow"><label class="lbl" for="efa">Âge</label><input id="efa" class="fld" type="number" value="'+a.age+'"></div><div class="grow"><label class="lbl" for="efv">Ville</label><input id="efv" class="fld" list="ville-list" oninput="villeAuto(this,\'efcp\')" value="'+esc(a.ville)+'"></div></div><label class="lbl" for="efad">Adresse</label><input id="efad" class="fld" list="adr-list" onchange="adrPick(this,\'efcp\',\'efv\')" placeholder="Commencez à taper l\u2019adresse…" value="'+esc(a.adr)+'"><div class="xs muted" style="margin-top:3px">Sélectionnez une suggestion : la ville et le code postal se remplissent automatiquement.</div><label class="lbl" for="efcp">Code postal</label><input id="efcp" class="fld" value="'+esc(a.cp||'')+'"><label class="lbl" for="eff">Repères</label><input id="eff" class="fld" value="'+esc(a.fiche)+'"><label class="lbl" for="efr">Régime</label><input id="efr" class="fld" value="'+esc(a.regime||'')+'">'+adrDatalists()+'<button class="btn" onclick="saveFiche(\''+id+'\')">Enregistrer</button><button class="btn ghost" onclick="closeSheet()">Annuler</button></div></div>';render();}
 function saveFiche(id){var a=patId(id);a.name=(document.getElementById('efn').value||a.name).trim();a.age=+document.getElementById('efa').value||a.age;a.ville=(document.getElementById('efv').value||a.ville).trim();a.adr=(document.getElementById('efad').value||a.adr).trim();a.cp=(document.getElementById('efcp').value||a.cp||'').trim();a.fiche=(document.getElementById('eff').value||a.fiche).trim();a.regime=(document.getElementById('efr').value||'Normal').trim();sheet=null;toast('Fiche mise à jour');render();}
 function inviteFamily(id){var a=patId(id);var c=code();sheet='<div class="sheet" onclick="if(event.target===this)closeSheet()"><div class="inner"><div class="h2">Inviter la famille</div><div class="small muted">Envoie ce code (mail, SMS…) à la famille de '+esc(patName(a.name))+'. Elle crée un compte et accède directement au journal de son proche, en vue famille.</div><div class="qr"></div><div class="code">'+c+'</div><button class="btn ghost" onclick="closeSheet()">Fermer</button></div></div>';render();}
@@ -811,6 +1027,11 @@ function vDash(){
  var tile=function(n,l,c){return '<div class="card" style="text-align:center;padding:21px 8px;margin:0"><div style="font-size:34px;font-weight:900;line-height:1;color:'+(c||'var(--mauve)')+'">'+n+'</div><div class="small muted" style="margin-top:6px">'+l+'</div></div>';};
  var h='<div class="h2">Tableau de bord</div><div class="small muted" style="margin-top:-4px;margin-bottom:14px;text-transform:capitalize">Les Hirondelles · '+frLong(TODAY)+'</div>';
  h+='<div style="display:grid;grid-template-columns:repeat(auto-fit,minmax(130px,1fr));gap:13px;margin-bottom:21px">'+tile(nbCli,T().p.charAt(0).toUpperCase()+T().p.slice(1))+tile(team.length,'Intervenants')+tile(pj,'Passages du jour')+tile(pool,'À affecter',pool?'var(--terra)':'var(--green)')+'</div>';
+ // Situations sensibles — agrège les alertes de tendance (suivi du soin)
+ var sens=patients.filter(function(a){return a.str==='Hirondelles'&&trendAlert(a).length;});
+ if(sens.length){h+='<div class="card" style="border-left:3px solid var(--terra)"><div class="lbl">⚠️ Situations à surveiller · '+sens.length+'</div>';
+  sens.forEach(function(a){h+='<button class="setrow" style="width:100%;background:none;text-align:left;border-top:1px solid var(--line)" onclick="openPatInfo(\''+a.id+'\')"><div class="grow"><b>'+esc(patName(a.name))+'</b><div class="xs muted">'+trendAlert(a).map(esc).join(' · ')+'</div></div><span class="muted" style="font-weight:800">›</span></button>';});
+  h+='<div class="xs muted" style="margin-top:6px">Repéré à partir des observations. Aucun diagnostic automatisé.</div></div>';}
  // Alertes
  var aBadger=passages.filter(function(x){return x.to&&x.date===TODAY&&x.str==='Hirondelles'&&x.state==='todo';}).length;
  var delicN=importantesList().length;
@@ -1018,7 +1239,10 @@ function vJour(){
   var late=toMin(nowHM())-toMin(next.time);
   var retard=(next.state==='todo'&&late>0)?'<div class="xs" style="opacity:.95;margin-top:3px">'+(late<=45?'~'+late+' min de retard — pas de pression, avance à ton rythme.':'En retard sur l\u2019horaire prévu — avance à ton rythme.')+'</div>':'';
   h+='<div class="banner" style="background:var(--mauve);color:#fff;border-radius:16px;padding:12px 14px;display:flex;align-items:center;gap:10px"><button onclick="openPat(\''+next.id+'\')" style="background:none;color:#fff;text-align:left;flex:1;min-width:0;padding:0"><div class="xs" style="opacity:.85;font-weight:800;letter-spacing:.04em">PROCHAIN PASSAGE ›</div><div style="font-weight:900;font-size:16px">'+next.time+' · '+esc(next.name.split(' ')[0])+'</div><div class="xs" style="opacity:.9">'+adrLine(na)+'</div>'+retard+'</button><a class="btn ghost sm" style="background:rgba(255,255,255,.18);color:#fff;text-decoration:none;white-space:nowrap;flex:0 0 auto" href="'+nmaps+'" target="_blank" rel="noopener">Itinéraire</a></div>';}
- day.forEach(function(p){var cls='pass'+(p.state==='done'?' done':'');var a=patId(p.patientId);
+ day.forEach(function(p,ix){var cls='pass'+(p.state==='done'?' done':'');var a=patId(p.patientId);
+  if(ix>0){var pv=day[ix-1];var gap=toMin(p.time)-(toMin(pv.time)+(pv.dur||30));var kmEst=(1.4+((ix*7)%5)*0.6).toFixed(1).replace('.',',');
+   if(gap>=(cfg.coupureSeuil||45))h+='<div class="row small muted" style="gap:10px;padding:4px 2px 4px 14px;align-items:center;margin-left:6px;border-left:2px dashed var(--line)"><span>⏸️</span><div class="grow">Pause '+gap+' min · trajet indemnisé à part</div></div>';
+   h+='<div class="row small muted" style="gap:10px;padding:4px 2px 4px 14px;align-items:center;margin-left:6px;border-left:2px dashed var(--line)"><span>🚗</span><div class="grow">Trajet vers '+esc(surn(a.name))+' · ~'+kmEst+' km</div></div>';}
   h+='<div class="'+cls+'"><button onclick="openPat(\''+p.id+'\')" style="background:none;padding:0;width:100%;text-align:left"><div class="row"><span class="time">'+p.time+'</span><div class="grow"><div style="font-weight:900">'+esc(patName(p.name))+' <span class="muted" style="font-weight:800">›</span></div><div class="small muted">'+esc(p.lien)+'</div><div class="xs muted" style="margin-top:2px">'+adrLine(a)+'</div></div>'+(multi?strChip2(p.str):'')+'</div></button>';
   h+='<a class="btn ghost sm" style="margin-top:8px;display:inline-block;text-decoration:none" href="'+mapsUrl(a.adr,a.ville)+'" target="_blank" rel="noopener">Itinéraire</a>';
   if(p.state==='todo'){var bn='<button class="btn terra sm" style="flex:1" onclick="startPass(\''+p.id+'\')">Badger mon arrivée</button>',bq='<button class="btn ghost sm" style="flex:1" onclick="badgeQR(\''+p.id+'\')">Badger par QR code</button>';h+='<div class="row" style="margin-top:8px;gap:8px">'+(cfg.badge==='qr'?'<button class="btn terra sm" style="flex:1" onclick="badgeQR(\''+p.id+'\')">Badger par QR code (domicile)</button>':cfg.badge==='numerique'?bn:bn+bq)+'</div>';}
@@ -1175,17 +1399,44 @@ function dossierDetail(id){
   +'<div class="card"><div class="lbl">Repères</div><div style="margin-top:6px">'+esc(a.fiche)+'</div><div class="row" style="margin-top:10px;gap:6px"><span class="lbl" style="padding:0">Régime</span>'+regChip(a)+'</div></div>'
   +famTasksBlock(a)
   +'<div class="card"><div class="row" style="flex-wrap:wrap;gap:8px"><div class="lbl grow" style="min-width:0">Documents</div><button class="btn sm" style="width:auto;flex:0 0 auto" onclick="addDoc(\''+a.id+'\')">+ Document</button></div>'+docsList(a)+'</div>'
+  +interSoin(a)
   +transBlock(a,id)
   +'<div class="card small muted" style="line-height:1.5">Accès limité à mes '+T().p+' attribués. Les autres dossiers me restent invisibles.</div>';
 }
 function toggleTodo(id,i){var p=byId(id);p.checked[i]=!p.checked[i];render();}
+function interSoin(a){
+ var al=trendAlert(a);
+ return (al.length?'<div class="card" style="background:var(--terra-l);border-color:#E9D4BF"><div class="lbl" style="color:var(--admr-tx)">⚠️ À surveiller</div><div class="small" style="margin-top:6px">'+al.map(esc).join(' · ')+'</div></div>':'')
+  +'<div class="card" style="border-left:3px solid var(--red)"><button class="btn" style="width:100%;background:var(--red)" onclick="viewDLU(\''+a.id+'\')">🚑 Fiche d\u2019urgence</button>'
+  +'<button class="btn ghost" style="width:100%;margin-top:8px" onclick="openObs(\''+a.id+'\')">+ Noter une observation</button></div>';
+}
+function viewDLU(id){var a=patId(id),d=a.dlu||{};sheet='<div class="sheet" onclick="if(event.target===this)closeSheet()"><div class="inner"><div class="h2">🚑 Fiche d\u2019urgence</div><div class="small muted">'+esc(patName(a.name))+' · '+esc(a.age)+' ans</div><div class="card" style="margin-top:10px;line-height:1.7"><b>Allergies :</b> '+esc(d.allergies||'À compléter')+'<br><b>Traitements :</b> '+esc(d.traitements||'À compléter')+'<br><b>Personne à prévenir :</b> '+esc(d.aPrevenir||'À compléter')+'<br><b>Directives anticipées :</b> '+esc(d.directives||'—')+'</div><button class="btn" style="background:var(--red)" onclick="toast(\'Appel du 15 — démo\')">Appeler le 15 (SAMU)</button><button class="btn ghost" onclick="closeSheet()">Fermer</button></div></div>';render();}
 function addAction(id){var p=byId(id),el=document.getElementById('ac_'+id),v=(el&&el.value||'').trim();if(!v)return;p.todos.push(v);p.checked[p.todos.length-1]=true;render();}
 function openTransBubble(id){var p=byId(id),a=patId(p.patientId);sheet='<div class="sheet" onclick="if(event.target===this)closeSheet()"><div class="inner"><div class="h2">Nouvelle transmission</div><div class="small muted">'+esc(patName(a.name))+' · pour la prochaine intervenante, la structure et la famille</div><textarea id="trx" rows="4" class="fld" placeholder="Écrire une transmission…"></textarea><label class="ck small" style="margin-top:6px"><input type="checkbox" id="tsx"> <span><b>Information importante</b> (événement médical : chute, plaie, douleur, désaturation…) — remonte en priorité et demande un accusé de lecture « Vu ».</span></label><label class="lbl" for="trp" style="margin-top:6px">Photo (plaie, ordonnance…)</label><input type="file" accept="image/*" capture="environment" id="trp" class="fld"><button class="btn green" onclick="publishTrans(\''+id+'\')">Publier</button><button class="btn ghost" onclick="closeSheet()">Annuler</button></div></div>';render();}
 function publishTrans(id){var p=byId(id),a=patId(p.patientId),el=document.getElementById('trx'),v=(el&&el.value||'').trim();if(!v){toast('Écris la transmission.');return;}var s=document.getElementById('tsx'),f=document.getElementById('trp'),file=f&&f.files&&f.files[0];var sens=!!(s&&s.checked);
  function done(photo){a.trans=a.trans||[];a.trans.unshift({id:uid('tr'),by:(view==='structure'?'Coordination':interById(ME).name.split(' ')[0]),at:'Aujourd\u2019hui '+nowHM(),text:v,sensible:sens,seen:false,photo:photo||null,replies:[],closed:false});sheet=null;logAct('a écrit une transmission ('+patName(a.name)+')');toast('Transmission publiée');render();}
  if(file){var fr=new FileReader();fr.onload=function(){done(fr.result);};fr.onerror=function(){done(null);};fr.readAsDataURL(file);}else done(null);}
 
-render();
+/* ---------- Connexion (mot de passe + biométrie) ---------- */
+var proAuth=false;
+function proStart(){if(proAuth){app.style.display='';render();}else{app.style.display='none';showProLogin('');}}
+function showProLogin(err){var ex=document.getElementById('plogin');if(ex)ex.remove();
+ var d=document.createElement('div');d.id='plogin';d.className='plogin';
+ d.innerHTML='<div class="box"><svg width="30" height="30" viewBox="0 0 30 30"><circle cx="11" cy="15" r="9" fill="#6C5A94"/><circle cx="19" cy="15" r="9" fill="#C27A4E" fill-opacity=".9"/></svg>'
+  +'<h1>Autour Pro</h1><p>Espace coordination & intervenant</p>'
+  +'<input id="ppwd" type="password" inputmode="numeric" placeholder="Code d\u2019accès" autocomplete="off">'
+  +'<div class="err">'+(err||'')+'</div>'
+  +'<button class="b" onclick="proTry()">Se connecter</button>'
+  +'<button class="bio" onclick="proBio()"><svg width="18" height="18" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.8" stroke-linecap="round"><path d="M12 11v2m-5-3a9 9 0 0 1 10 0M4.5 8a13 13 0 0 1 15 0M9 15a4 4 0 0 1 6 0M8 19a8 8 0 0 0 8 0"/></svg> Identification biométrique</button>'
+  +'<div class="hint">Démo — code : <b>0000</b></div></div>';
+ document.body.appendChild(d);
+ setTimeout(function(){var i=document.getElementById('ppwd');if(i){i.focus();i.onkeydown=function(e){if(e.key==='Enter')proTry();};}},50);
+}
+function proTry(){var i=document.getElementById('ppwd');if(i&&i.value==='0000')proIn();else showProLogin('Code incorrect.');}
+function proBio(){var l=document.getElementById('plogin');if(l){var e=l.querySelector('.err');if(e){e.style.color='var(--green)';e.textContent='Biométrie reconnue ✓';}}setTimeout(proIn,420);}
+function proIn(){proAuth=true;var l=document.getElementById('plogin');if(l)l.remove();app.style.display='';logAct('Connexion');render();}
+function proLogout(){proAuth=false;proStart();}
+proStart();
 if('serviceWorker' in navigator) navigator.serviceWorker.register('sw.js').catch(function(){});
 </script>
 </body>
