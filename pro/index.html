@@ -3810,7 +3810,8 @@ function publishTrans(id){var p=byId(id),a=patId(p.patientId),el=document.getEle
 /* ---------- Connexion (mot de passe + biométrie) ---------- */
 var proAuth=false;
 var proAccount={id:'coordination@les-hirondelles.fr', pwd:'Hirondelles2026!'};
-var proLastId='';
+/* L'identifiant est mémorisé sur l'appareil (pratique sur mobile) ; le mot de passe n'est JAMAIS mémorisé et reste exigé à chaque connexion. */
+var proLastId=(function(){try{return localStorage.getItem('autour_pro_lastid')||'';}catch(e){return '';}})();
 var PWRULES=[
  {k:'len',t:'12 caractères minimum',re:function(v){return v.length>=12;}},
  {k:'maj',t:'Une lettre majuscule',re:function(v){return /[A-Z]/.test(v);}},
@@ -3828,6 +3829,7 @@ function showProLogin(err){var ex=document.getElementById('plogin');if(ex)ex.rem
   +'<h1>Autour Pro</h1><p>Espace coordination & intervenant</p>'
   +'<input id="pid" type="text" inputmode="email" placeholder="Identifiant" autocomplete="username" autocapitalize="none" spellcheck="false" value="'+esc(proLastId||'')+'">'
   +'<input id="ppwd" type="password" placeholder="Mot de passe" autocomplete="current-password">'
+  +(proLastId?'<div class="small muted" style="margin:-2px 0 6px;text-align:center">Identifiant mémorisé sur cet appareil · mot de passe requis à chaque connexion.</div>':'')
   +'<div class="err">'+(err||'')+'</div>'
   +'<button class="b" onclick="proTry()">Se connecter</button>'
   +'<button class="bio" onclick="proBio()">'+bioSvg()+' Face ID / empreinte</button>'
@@ -3861,7 +3863,7 @@ function proSave(){var id=(document.getElementById('pcid').value||'').trim(),v=(
  if(!pwValid(v)||v!==c)return;proAccount={id:id||proAccount.id,pwd:v};toast('Mot de passe enregistré');proIn();}
 function proTry(){var idf=document.getElementById('pid'),pw=document.getElementById('ppwd');var id=idf?idf.value.trim():'',p=pw?pw.value:'';proLastId=id;if(id.toLowerCase()===proAccount.id.toLowerCase()&&p===proAccount.pwd)proIn();else showProLogin('Identifiant ou mot de passe incorrect.');}
 function proBio(){var l=document.getElementById('plogin');if(l){var e=l.querySelector('.err');if(e){e.style.color='var(--green)';e.textContent='Biométrie reconnue ✓';}}setTimeout(proIn,420);}
-function proIn(){proAuth=true;var l=document.getElementById('plogin');if(l)l.remove();app.style.display='';bumpAct();logAct('Connexion');render();}
+function proIn(){proAuth=true;try{localStorage.setItem('autour_pro_lastid',proLastId||proAccount.id);}catch(e){}var l=document.getElementById('plogin');if(l)l.remove();app.style.display='';bumpAct();logAct('Connexion');render();}
 function proLogout(){proAuth=false;if(idleTimer)clearTimeout(idleTimer);proStart();}
 /* ===== Verrouillage automatique après inactivité ===== */
 var lastAct=Date.now(), idleTimer=null;
