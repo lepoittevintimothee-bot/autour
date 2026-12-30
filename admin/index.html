@@ -20,7 +20,7 @@ html,body{touch-action:manipulation;-webkit-text-size-adjust:100%}
   --s1:8px; --s2:13px; --s3:21px; --s4:34px;
   --mo-fast:140ms; --mo-in:240ms; --mo-out:170ms;
   --mo-ease:cubic-bezier(.2,.7,.3,1);
-  --radius:16px;
+  --radius:20px;
 }
 html,body{height:100%}
 body{font-family:'Nunito',system-ui,-apple-system,'Segoe UI',sans-serif;color:var(--ink);background:#eef1f6;-webkit-tap-highlight-color:transparent;line-height:1.4}
@@ -93,12 +93,12 @@ main{flex:1;min-width:0;min-height:0;display:flex;flex-direction:column}
 .top .grow{flex:1}
 .scroll{flex:1;overflow:auto;padding:0 var(--s3) 90px;overscroll-behavior:contain}
 
-.btn{background:var(--adm);color:#fff;font-weight:800;padding:10px 16px;border-radius:12px;font-size:14px;display:inline-flex;align-items:center;gap:7px;transition:transform var(--mo-fast),background var(--mo-fast)}
+.btn{background:var(--adm);color:#fff;font-weight:800;padding:10px 16px;border-radius:14px;font-size:14px;display:inline-flex;align-items:center;gap:7px;transition:transform var(--mo-fast),background var(--mo-fast)}
 .btn:active{transform:scale(.97)}
 .btn.ghost{background:#fff;color:var(--adm);border:1.5px solid var(--adm-m)}
 .btn.sm{padding:7px 12px;font-size:13px}
 .btn.danger{background:var(--red)}
-.icon-btn{width:38px;height:38px;border-radius:11px;background:#fff;border:1.5px solid var(--line);display:flex;align-items:center;justify-content:center;transition:transform var(--mo-fast),background var(--mo-fast)}
+.icon-btn{width:38px;height:38px;border-radius:13px;background:#fff;border:1.5px solid var(--line);display:flex;align-items:center;justify-content:center;transition:transform var(--mo-fast),background var(--mo-fast)}
 .icon-btn:active{transform:scale(.95);background:var(--adm-l)}
 
 /* ---------- Cartes & KPI ---------- */
@@ -134,6 +134,8 @@ main{flex:1;min-width:0;min-height:0;display:flex;flex-direction:column}
 .qrcard .qrbox{width:180px;height:180px;margin:0 auto 10px;background:#fff;border:6px solid #fff;border-radius:14px;box-shadow:var(--shadow)}
 .qrcard .qrbox svg{width:100%;height:100%;display:block}
 .qrcard-s{font-size:12.5px;color:var(--muted);font-weight:600;line-height:1.5;margin-bottom:12px}
+.qrbtn{flex:1;display:inline-flex;align-items:center;justify-content:center;gap:7px}
+.qrbtn svg{width:16px;height:16px;flex:0 0 auto}
 #qrprintarea{display:none}
 @media print{body>*{display:none!important}#qrprintarea{display:block!important}#qrprintarea .qrp-inner{text-align:center;padding:40px}#qrprintarea .qrp-svg{width:320px;height:320px;margin:18px auto}#qrprintarea h1{font-size:22px}#qrprintarea p{color:#5B6675;max-width:420px;margin:12px auto 0}}
 .kpi .n{font-size:34px;font-weight:900;color:var(--adm-d);line-height:1}
@@ -151,7 +153,7 @@ main{flex:1;min-width:0;min-height:0;display:flex;flex-direction:column}
 .row{display:flex;align-items:center;gap:12px;padding:12px 16px;border-bottom:1px solid var(--line);transition:background var(--mo-fast)}
 .row:last-child{border-bottom:none}
 @media(hover:hover){.row:hover{background:var(--adm-l)}}
-.avatar{width:40px;height:40px;border-radius:12px;background:var(--adm-m);color:var(--adm-d);display:flex;align-items:center;justify-content:center;font-weight:900;font-size:15px;flex-shrink:0}
+.avatar{width:40px;height:40px;border-radius:14px;background:var(--adm-m);color:var(--adm-d);display:flex;align-items:center;justify-content:center;font-weight:900;font-size:15px;flex-shrink:0}
 .row .main{flex:1;min-width:0}
 .row .main b{font-weight:800;font-size:15px;display:block;white-space:nowrap;overflow:hidden;text-overflow:ellipsis}
 .row .main .meta{color:var(--muted);font-size:13px;font-weight:600;white-space:nowrap;overflow:hidden;text-overflow:ellipsis}
@@ -176,11 +178,11 @@ main{flex:1;min-width:0;min-height:0;display:flex;flex-direction:column}
 .sheet .sh{padding:18px 20px 6px;display:flex;align-items:center}
 .sheet .sh h3{font-size:19px;font-weight:900;color:var(--adm-d)}
 .sheet .sh .x{margin-left:auto;font-size:26px;color:var(--muted);line-height:1;width:34px;height:34px}
-.sheet .bd{padding:6px 20px 20px;overflow:auto}
+.sheet .bd{padding:6px 20px 20px;overflow-y:auto;-webkit-overflow-scrolling:touch;flex:1 1 auto;min-height:0}
 .sheet .ft{padding:14px 20px;border-top:1px solid var(--line);display:flex;gap:10px}
 .sheet .ft .btn{flex:1;justify-content:center}
 label.f{display:block;font-size:12px;font-weight:800;color:var(--steel);text-transform:uppercase;letter-spacing:.05em;margin:13px 0 5px}
-.in{width:100%;padding:11px 13px;border:1.5px solid var(--line);border-radius:11px;transition:border-color var(--mo-fast)}
+.in{width:100%;padding:11px 13px;border:1.5px solid var(--line);border-radius:14px;transition:border-color var(--mo-fast)}
 .in:focus{outline:none;border-color:var(--adm)}
 select.in{appearance:none;background:#fff url("data:image/svg+xml,%3Csvg xmlns='http://www.w3.org/2000/svg' width='12' height='12' viewBox='0 0 12 12'%3E%3Cpath d='M2 4l4 4 4-4' stroke='%235B6675' stroke-width='1.6' fill='none'/%3E%3C/svg%3E") no-repeat right 12px center}
 .pick{display:flex;flex-wrap:wrap;gap:7px;margin-top:4px}
@@ -2656,20 +2658,20 @@ function structDetail(id){
    return '<div class="row"><button onclick="openEdit(\'pat\',\''+a.id+'\')" style="all:unset;cursor:pointer;display:flex;align-items:center;gap:12px;flex:1;min-width:0"><div class="avatar">'+esc(ini(a.prenom,a.nom))+'</div><div class="main"><b>'+esc(a.nom+' '+a.prenom)+'</b><div class="meta">'+esc(a.ville)+(a.structs.length>1?' · suivi par '+a.structs.length+' structures':'')+'</div></div></button>'
     +'<div class="acts"><button class="icon-btn" title="Modifier" onclick="openEdit(\'pat\',\''+a.id+'\')"><svg width="17" height="17" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.7" stroke-linecap="round" stroke-linejoin="round"><path d="M12 20h9M16.5 3.5a2.1 2.1 0 0 1 3 3L7 19l-4 1 1-4z"/></svg></button></div></div>';
  }
- function sec(title,count,addKind,rows){
-   return '<div class="card"><div class="hd"><h3>'+esc(title)+' ('+count+')</h3><div class="grow"></div><button class="btn sm" onclick="addToStruct(\''+addKind+'\',\''+id+'\')">+ Ajouter</button></div>'+(rows||'<div class="empty" style="padding:22px">Aucun pour l\u2019instant</div>')+'</div>';
+ function sec(title,count,addKind,rows,note){
+   return '<div class="card"><div class="hd"><h3>'+esc(title)+' ('+count+')</h3><div class="grow"></div><button class="btn sm" onclick="addToStruct(\''+addKind+'\',\''+id+'\')">+ Ajouter</button></div>'+(note?'<div class="meta" style="color:var(--muted);margin:-4px 2px 10px;line-height:1.45">'+note+'</div>':'')+(rows||'<div class="empty" style="padding:22px">Aucun pour l\u2019instant</div>')+'</div>';
  }
  return '<div class="top"><button class="icon-btn" onclick="closeDetail()" title="Retour" style="margin-right:4px"><svg width="20" height="20" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2.2" stroke-linecap="round" stroke-linejoin="round"><path d="M15 18l-6-6 6-6"/></svg></button><div><h2>'+esc(s.nom)+'</h2><div class="sub"><span class="tag '+s.type.toLowerCase()+' sm">'+s.type+'</span> · '+esc(s.ville)+' · '+esc(s.tel)+'</div></div><div class="grow"></div><button class="btn ghost" onclick="openEdit(\'struct\',\''+id+'\')">Modifier la structure</button></div>'
   +'<div class="scroll">'
-  +'<div class="grid" style="margin-bottom:14px">'+kpi(pats.length,'Patients','')+kpi(inters.length,'Intervenants','')+kpi(pros.length,'Coordination','')+'</div>'
+  +'<div class="grid" style="margin-bottom:14px">'+kpi(pros.length,'Coordination','')+kpi(inters.length,'Intervenants','')+kpi(pats.length,'Patients','')+'</div>'
   +'<div class="pick seg" style="margin-bottom:14px">'
     +'<button class="'+(foc==='pro'?'on':'')+'" onclick="setStructFocus(\'pro\')">Coordination · '+pros.length+'</button>'
     +'<button class="'+(foc==='inter'?'on':'')+'" onclick="setStructFocus(\'inter\')">Intervenants · '+inters.length+'</button>'
     +'<button class="'+(foc==='pat'?'on':'')+'" onclick="setStructFocus(\'pat\')">Patients · '+pats.length+'</button>'
   +'</div>'
-  +(foc==='pro'?sec('Coordination',pros.length,'pro',pros.map(function(p){return personRow(p,'pro');}).join('')):'')
-  +(foc==='inter'?sec('Intervenants',inters.length,'inter',inters.map(function(i){return personRow(i,'inter');}).join('')):'')
-  +(foc==='pat'?sec('Patients',pats.length,'pat',pats.map(patRow).join('')):'')
+  +(foc==='pro'?sec('Coordination',pros.length,'pro',pros.map(function(p){return personRow(p,'pro');}).join(''),'Comptes ouverts par l\u2019administrateur à la signature du contrat. La coordination peut ensuite créer ses intervenants.'):'')
+  +(foc==='inter'?sec('Intervenants',inters.length,'inter',inters.map(function(i){return personRow(i,'inter');}).join(''),'Créés par la coordination de la structure (sans frais), ou par l\u2019administrateur.'):'')
+  +(foc==='pat'?sec('Patients',pats.length,'pat',pats.map(patRow).join(''),'Dossiers suivis par la structure.'):'')
   +'</div>';
 }
 /* Ajouter un utilisateur/patient déjà rattaché à cette structure */
@@ -2842,9 +2844,11 @@ function sheetHTML(){
   +'<div class="ft"><button class="btn ghost" onclick="closeSheet()">Annuler</button><button class="btn" onclick="saveSheet()">'+(s.id?'Enregistrer':'Créer')+'</button></div>'
   +'</div></div>';
 }
+function icPrint(){return '<svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.8" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true"><path d="M6 9V3h12v6"/><path d="M6 18H4a2 2 0 0 1-2-2v-4a2 2 0 0 1 2-2h16a2 2 0 0 1 2 2v4a2 2 0 0 1-2 2h-2"/><rect x="6" y="14" width="12" height="7" rx="1"/></svg>';}
+function icShare(){return '<svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.8" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true"><circle cx="18" cy="5" r="3"/><circle cx="6" cy="12" r="3"/><circle cx="18" cy="19" r="3"/><path d="M8.6 13.5l6.8 4M15.4 6.5l-6.8 4"/></svg>';}
 function admQrLink(k,id){return 'https://autour.app/'+(k==='pat'?'p':k==='struct'?'s':'i')+'/'+id;}
 function admQrBlock(k,d,id){var link=admQrLink(k,id);var role={pat:'Les intervenants le scannent pour noter leur passage, sans application.',struct:'Affichage / accès de la structure.',inter:'Badge personnel de l\u2019intervenant pour pointer ses passages.'}[k];
- return '<div class="qrcard"><div class="qrcard-h">QR code</div><div class="qrbox">'+qrSvg(link)+'</div><div class="qrcard-s">'+role+'</div><div class="row" style="gap:8px"><button class="btn ghost sm" style="flex:1" onclick="admPrintQr(\''+k+'\',\''+id+'\')">🖨 Imprimer</button><button class="btn ghost sm" style="flex:1" onclick="admShareQr(\''+k+'\',\''+id+'\')">Partager</button></div></div>';}
+ return '<div class="qrcard"><div class="qrcard-h">QR code</div><div class="qrbox">'+qrSvg(link)+'</div><div class="qrcard-s">'+role+'</div><div class="row" style="gap:8px"><button class="btn ghost sm qrbtn" onclick="admPrintQr(\''+k+'\',\''+id+'\')">'+icPrint()+'Imprimer</button><button class="btn ghost sm qrbtn" onclick="admShareQr(\''+k+'\',\''+id+'\')">'+icShare()+'Partager</button></div></div>';}
 function admQrLabel(k,id){var rec=find(k,id);return rec?(rec.nom?(rec.prenom?rec.prenom+' '+rec.nom:rec.nom):rec.nom):'';}
 function admPrintQr(k,id){printQR(qrSvg(admQrLink(k,id)),'QR code — '+admQrLabel(k,id),k==='pat'?'Intervenants : scannez ce QR code pour noter votre passage, sans application.':k==='inter'?'Badge intervenant Autour.':'QR code de la structure.');}
 function admShareQr(k,id){var txt='QR code Autour — '+admQrLabel(k,id)+' : '+admQrLink(k,id);if(navigator.share){navigator.share({title:'QR code Autour',text:txt}).catch(function(){});}else{if(navigator.clipboard)navigator.clipboard.writeText(txt);toast('Lien copié');}}
