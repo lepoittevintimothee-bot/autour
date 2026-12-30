@@ -2520,6 +2520,7 @@ var seq=100; function nid(p){return p+(++seq);}
 /* ===================== État ===================== */
 var S={logged:false,view:'dash',q:'',sheet:null,detail:null,lockDelay:5};
 var admAccount={id:'admin@autour.fr', pwd:'AutourAdmin2026!'};
+var admLastId='';
 var PWRULES=[
  {k:'len',t:'12 caractères minimum',re:function(v){return v.length>=12;}},
  {k:'maj',t:'Une lettre majuscule',re:function(v){return /[A-Z]/.test(v);}},
@@ -2562,16 +2563,16 @@ function renderLogin(err){
  +'<div class="brand"><span class="dots"><i></i><i></i></span></div>'
  +'<h1>Autour Admin</h1>'
  +'<p>Console d\'administration</p>'
- +'<div class="lockid"><svg width="15" height="15" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round"><rect x="3" y="5" width="18" height="14" rx="2"/><path d="M3 7l9 6 9-6"/></svg> '+esc(admAccount.id)+'</div>'
- +'<input id="pwd" type="password" placeholder="Mot de passe" autocomplete="off">'
+ +'<input id="aid" type="text" inputmode="email" placeholder="Identifiant" autocomplete="username" autocapitalize="none" spellcheck="false" value="'+esc(admLastId||'')+'">'
+ +'<input id="pwd" type="password" placeholder="Mot de passe" autocomplete="current-password">'
  +'<div class="err">'+(err||'')+'</div>'
- +'<button class="btn" onclick="tryLogin()">Déverrouiller</button>'
+ +'<button class="btn" onclick="tryLogin()">Se connecter</button>'
  +'<button class="bio" onclick="bioLogin()">'+admBioSvg()+' Face ID / empreinte</button>'
  +'<button class="lnk" onclick="renderCreate()">Définir / modifier le mot de passe</button>'
- +'<div class="hint">🔒 Données de santé protégées · Démo — mot de passe : <b>AutourAdmin2026!</b></div>'
+ +'<div class="hint">🔒 Console super-admin · Démo — identifiant : <b>admin@autour.fr</b> · mot de passe : <b>AutourAdmin2026!</b></div>'
  +'</div>';
  document.body.appendChild(d);
- setTimeout(function(){var p=document.getElementById('pwd');if(p){p.focus();p.onkeydown=function(e){if(e.key==='Enter')tryLogin();};}},60);
+ setTimeout(function(){var idf=document.getElementById('aid'),p=document.getElementById('pwd');var first=(idf&&!idf.value)?idf:p;if(first)first.focus();function onk(e){if(e.key==='Enter')tryLogin();}if(idf)idf.onkeydown=onk;if(p)p.onkeydown=onk;},60);
 }
 function renderCreate(){
  app.style.display='none';
@@ -2598,7 +2599,7 @@ function pwCheck(){var v=(document.getElementById('pcpwd')||{}).value||'';var c=
 }
 function admSave(){var id=(document.getElementById('pcid').value||'').trim(),v=(document.getElementById('pcpwd').value||''),c=(document.getElementById('pcpwd2').value||'');
  if(!pwValid(v)||v!==c)return;admAccount={id:id||admAccount.id,pwd:v};toast('Mot de passe enregistré');doLogin();}
-function tryLogin(){var p=document.getElementById('pwd');if(p&&p.value===admAccount.pwd){doLogin();}else{renderLogin('Mot de passe incorrect.');}}
+function tryLogin(){var idf=document.getElementById('aid'),p=document.getElementById('pwd');var id=idf?idf.value.trim():'',pw=p?p.value:'';admLastId=id;if(id.toLowerCase()===admAccount.id.toLowerCase()&&pw===admAccount.pwd){doLogin();}else{renderLogin('Identifiant ou mot de passe incorrect.');}}
 function bioLogin(){toast('Biométrie reconnue ✓');setTimeout(doLogin,420);}
 function doLogin(){S.logged=true;var l=document.getElementById('login');if(l)l.remove();app.style.display='flex';admBump();render();}
 function logout(){S.logged=false;S.view='dash';if(admIdle)clearTimeout(admIdle);renderLogin('');}

@@ -3810,6 +3810,7 @@ function publishTrans(id){var p=byId(id),a=patId(p.patientId),el=document.getEle
 /* ---------- Connexion (mot de passe + biométrie) ---------- */
 var proAuth=false;
 var proAccount={id:'coordination@les-hirondelles.fr', pwd:'Hirondelles2026!'};
+var proLastId='';
 var PWRULES=[
  {k:'len',t:'12 caractères minimum',re:function(v){return v.length>=12;}},
  {k:'maj',t:'Une lettre majuscule',re:function(v){return /[A-Z]/.test(v);}},
@@ -3825,15 +3826,15 @@ function showProLogin(err){var ex=document.getElementById('plogin');if(ex)ex.rem
  var d=document.createElement('div');d.id='plogin';d.className='plogin';
  d.innerHTML='<div class="box">'+svgLogo()
   +'<h1>Autour Pro</h1><p>Espace coordination & intervenant</p>'
-  +'<div class="lockid"><svg width="15" height="15" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round"><path d="M4 4h16v16H4z" opacity="0"/><rect x="3" y="5" width="18" height="14" rx="2"/><path d="M3 7l9 6 9-6"/></svg> '+esc(proAccount.id)+'</div>'
-  +'<input id="ppwd" type="password" placeholder="Mot de passe" autocomplete="off">'
+  +'<input id="pid" type="text" inputmode="email" placeholder="Identifiant" autocomplete="username" autocapitalize="none" spellcheck="false" value="'+esc(proLastId||'')+'">'
+  +'<input id="ppwd" type="password" placeholder="Mot de passe" autocomplete="current-password">'
   +'<div class="err">'+(err||'')+'</div>'
-  +'<button class="b" onclick="proTry()">Déverrouiller</button>'
+  +'<button class="b" onclick="proTry()">Se connecter</button>'
   +'<button class="bio" onclick="proBio()">'+bioSvg()+' Face ID / empreinte</button>'
   +'<button class="lnk" onclick="showProCreate()">Définir / modifier le mot de passe</button>'
-  +'<div class="hint">🔒 Données de santé protégées · Démo — mot de passe : <b>Hirondelles2026!</b></div></div>';
+  +'<div class="hint">🔒 Données de santé protégées · Démo — identifiant : <b>coordination@les-hirondelles.fr</b> · mot de passe : <b>Hirondelles2026!</b></div></div>';
  document.body.appendChild(d);
- setTimeout(function(){var i=document.getElementById('ppwd');if(i){i.focus();i.onkeydown=function(e){if(e.key==='Enter')proTry();};}},50);
+ setTimeout(function(){var idf=document.getElementById('pid'),pw=document.getElementById('ppwd');var first=(idf&&!idf.value)?idf:pw;if(first)first.focus();function onk(e){if(e.key==='Enter')proTry();}if(idf)idf.onkeydown=onk;if(pw)pw.onkeydown=onk;},50);
 }
 function showProCreate(){var ex=document.getElementById('plogin');if(ex)ex.remove();
  var d=document.createElement('div');d.id='plogin';d.className='plogin';
@@ -3858,7 +3859,7 @@ function pwCheck(){var v=(document.getElementById('pcpwd')||{}).value||'';var c=
 }
 function proSave(){var id=(document.getElementById('pcid').value||'').trim(),v=(document.getElementById('pcpwd').value||''),c=(document.getElementById('pcpwd2').value||'');
  if(!pwValid(v)||v!==c)return;proAccount={id:id||proAccount.id,pwd:v};toast('Mot de passe enregistré');proIn();}
-function proTry(){var i=document.getElementById('ppwd');if(i&&i.value===proAccount.pwd)proIn();else showProLogin('Mot de passe incorrect.');}
+function proTry(){var idf=document.getElementById('pid'),pw=document.getElementById('ppwd');var id=idf?idf.value.trim():'',p=pw?pw.value:'';proLastId=id;if(id.toLowerCase()===proAccount.id.toLowerCase()&&p===proAccount.pwd)proIn();else showProLogin('Identifiant ou mot de passe incorrect.');}
 function proBio(){var l=document.getElementById('plogin');if(l){var e=l.querySelector('.err');if(e){e.style.color='var(--green)';e.textContent='Biométrie reconnue ✓';}}setTimeout(proIn,420);}
 function proIn(){proAuth=true;var l=document.getElementById('plogin');if(l)l.remove();app.style.display='';bumpAct();logAct('Connexion');render();}
 function proLogout(){proAuth=false;if(idleTimer)clearTimeout(idleTimer);proStart();}
