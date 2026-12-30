@@ -24,7 +24,8 @@ html,body{height:100%}
 body{font-family:'Nunito',system-ui,-apple-system,'Segoe UI',sans-serif;color:var(--ink);background:#eef1f6;-webkit-tap-highlight-color:transparent;line-height:1.4}
 button{cursor:pointer;font-family:inherit;color:inherit;border:none;background:none}
 input,select,textarea{font-family:inherit;font-size:15px;color:var(--ink)}
-#app{width:100%;height:100vh;overflow:hidden;background:var(--cream);position:relative;display:flex}
+#app{width:100%;min-height:100vh;background:var(--cream);position:relative;display:flex}
+@media(min-width:861px){#app{height:100vh;overflow:hidden}}
 main>.top,main>.scroll,main>*>.top,main>*>.scroll{max-width:1320px;margin-left:auto;margin-right:auto;width:100%}
 @supports(corner-shape:superellipse(4)){.btn,.chip,.icon-btn,.card,.kpi,.tbic,.logo,.avatar{corner-shape:superellipse(4)}}
 
@@ -162,7 +163,7 @@ select.in{appearance:none;background:#fff url("data:image/svg+xml,%3Csvg xmlns='
   #app{display:block}
   .side{display:none}
   main{min-height:100vh}
-  .scroll{padding-bottom:84px}
+  .scroll{flex:none;overflow:visible;padding-bottom:88px}
   .tabs{display:flex;position:fixed;left:0;right:0;bottom:0;background:#fff;border-top:1px solid var(--line);z-index:40;padding-bottom:env(safe-area-inset-bottom)}
   .tabs button{flex:1;display:flex;flex-direction:column;align-items:center;gap:3px;padding:8px 2px 7px;color:var(--muted);font-size:10px;font-weight:800;transition:color var(--mo-fast)}
   .tabs button .tbic{width:22px;height:22px;display:flex;align-items:center;justify-content:center}
