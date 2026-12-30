@@ -50,7 +50,7 @@ input,select,textarea{font-family:inherit;font-size:15px}
 @media(min-width:900px){
  #app{max-width:none}
  .shell{flex-direction:row}
- .side{width:233px;flex:0 0 233px;min-height:100vh;position:sticky;top:26px;align-self:flex-start}
+ .side{width:233px;flex:0 0 233px;height:calc(100vh - 26px);max-height:calc(100vh - 26px);overflow-y:auto;position:sticky;top:26px;align-self:flex-start}
  .hd{margin:16px 16px 6px}
  .seg{margin:0 var(--s3) 2px}
  .tabs{flex-direction:column;padding:4px var(--s3) 0;gap:3px}

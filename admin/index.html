@@ -24,7 +24,7 @@ html,body{height:100%}
 body{font-family:'Nunito',system-ui,-apple-system,'Segoe UI',sans-serif;color:var(--ink);background:#eef1f6;-webkit-tap-highlight-color:transparent;line-height:1.4}
 button{cursor:pointer;font-family:inherit;color:inherit;border:none;background:none}
 input,select,textarea{font-family:inherit;font-size:15px;color:var(--ink)}
-#app{width:100%;min-height:100%;background:var(--cream);position:relative;display:flex;min-height:100vh}
+#app{width:100%;height:100vh;overflow:hidden;background:var(--cream);position:relative;display:flex}
 main>.top,main>.scroll,main>*>.top,main>*>.scroll{max-width:1320px;margin-left:auto;margin-right:auto;width:100%}
 @supports(corner-shape:superellipse(4)){.btn,.chip,.icon-btn,.card,.kpi,.tbic,.logo,.avatar{corner-shape:superellipse(4)}}
 
@@ -66,7 +66,7 @@ main>.top,main>.scroll,main>*>.top,main>*>.scroll{max-width:1320px;margin-left:a
 .side .foot{margin-top:auto;padding:var(--s3);border-top:1px solid rgba(255,255,255,.12);font-size:12px;color:#AAB6D4}
 .side .foot button{color:#fff;font-weight:800;margin-top:6px;font-size:13px}
 
-main{flex:1;min-width:0;display:flex;flex-direction:column}
+main{flex:1;min-width:0;min-height:0;display:flex;flex-direction:column}
 .top{display:flex;align-items:center;gap:12px;padding:var(--s3) var(--s3) var(--s2)}
 .top h2{font-size:23px;font-weight:900;color:var(--adm-d)}
 .top .sub{color:var(--muted);font-size:13px;font-weight:600}
@@ -275,7 +275,7 @@ function ic(k){var p={
  cpt:'<path d="M12 15a4 4 0 1 0 0-8 4 4 0 0 0 0 8zM4 21a8 8 0 0 1 16 0"/><circle cx="19" cy="6" r="2.4"/>'
  };return '<svg class="tbic" width="21" height="21" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.7" stroke-linecap="round" stroke-linejoin="round">'+(p[k]||'')+'</svg>';}
 
-var VIEWS=[['dash','Tableau de bord'],['struct','Structures'],['pro','Professionnels'],['inter','Intervenants'],['pat','Patients'],['exp','Exports'],['cpt','Comptes & droits']];
+var VIEWS=[['dash','Tableau de bord'],['struct','Structures'],['pro','Coordination'],['inter','Intervenants'],['pat','Patients'],['exp','Exports'],['cpt','Comptes & droits']];
 
 /* ===================== Rendu ===================== */
 function render(){
@@ -318,12 +318,12 @@ function structDetail(id){
  }
  function patRow(a){
    return '<div class="row"><button onclick="openEdit(\'pat\',\''+a.id+'\')" style="all:unset;cursor:pointer;display:flex;align-items:center;gap:12px;flex:1;min-width:0"><div class="avatar">'+esc(ini(a.prenom,a.nom))+'</div><div class="main"><b>'+esc(a.nom+' '+a.prenom)+'</b><div class="meta">'+esc(a.ville)+(a.structs.length>1?' · suivi par '+a.structs.length+' structures':'')+'</div></div></button>'
-    +'<div class="acts"><button class="btn ghost sm" onclick="exportPatient(\''+a.id+'\')">Exporter</button><button class="icon-btn" title="Modifier" onclick="openEdit(\'pat\',\''+a.id+'\')"><svg width="17" height="17" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.7" stroke-linecap="round" stroke-linejoin="round"><path d="M12 20h9M16.5 3.5a2.1 2.1 0 0 1 3 3L7 19l-4 1 1-4z"/></svg></button></div></div>';
+    +'<div class="acts"><button class="icon-btn" title="Modifier" onclick="openEdit(\'pat\',\''+a.id+'\')"><svg width="17" height="17" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.7" stroke-linecap="round" stroke-linejoin="round"><path d="M12 20h9M16.5 3.5a2.1 2.1 0 0 1 3 3L7 19l-4 1 1-4z"/></svg></button></div></div>';
  }
  function sec(title,count,addKind,rows){
    return '<div class="card"><div class="hd"><h3>'+esc(title)+' ('+count+')</h3><div class="grow"></div><button class="btn sm" onclick="addToStruct(\''+addKind+'\',\''+id+'\')">+ Ajouter</button></div>'+(rows||'<div class="empty" style="padding:22px">Aucun pour l\u2019instant</div>')+'</div>';
  }
- return '<div class="top"><button class="icon-btn" onclick="closeDetail()" title="Retour" style="margin-right:4px"><svg width="20" height="20" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2.2" stroke-linecap="round" stroke-linejoin="round"><path d="M15 18l-6-6 6-6"/></svg></button><div><h2>'+esc(s.nom)+'</h2><div class="sub"><span class="tag '+s.type.toLowerCase()+' sm">'+s.type+'</span> · '+esc(s.ville)+' · '+esc(s.tel)+'</div></div><div class="grow"></div><button class="btn ghost" onclick="openEdit(\'struct\',\''+id+'\')">Modifier</button><button class="btn" onclick="exportStructure(\''+id+'\')">Exporter la structure</button></div>'
+ return '<div class="top"><button class="icon-btn" onclick="closeDetail()" title="Retour" style="margin-right:4px"><svg width="20" height="20" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2.2" stroke-linecap="round" stroke-linejoin="round"><path d="M15 18l-6-6 6-6"/></svg></button><div><h2>'+esc(s.nom)+'</h2><div class="sub"><span class="tag '+s.type.toLowerCase()+' sm">'+s.type+'</span> · '+esc(s.ville)+' · '+esc(s.tel)+'</div></div><div class="grow"></div><button class="btn ghost" onclick="openEdit(\'struct\',\''+id+'\')">Modifier la structure</button></div>'
   +'<div class="scroll">'
   +'<div class="grid" style="margin-bottom:14px">'+kpi(pats.length,'Patients','')+kpi(inters.length,'Intervenants','')+kpi(pros.length,'Coordination','')+'</div>'
   +sec('Coordination',pros.length,'pro',pros.map(function(p){return personRow(p,'pro');}).join(''))
@@ -360,7 +360,7 @@ var VIEWRENDER={
    +kpi(ns,'Structures','SAAD · SSIAD · SPASAD')
    +kpi(na,'Patients',nonAff?(nonAff+' à vérifier'):'tous affectés')
    +kpi(ni,'Intervenants',inactifs?(inactifs+' inactif'+(inactifs>1?'s':'')):'tous actifs')
-   +kpi(np,'Professionnels','coordination')
+   +kpi(np,'Coordination','coordination')
    +'</div>'
    +'<div class="card"><div class="hd"><h3>Répartition par structure</h3></div>'+perStruct+'</div>'
    +'</div>';
@@ -368,20 +368,21 @@ var VIEWRENDER={
  struct:function(){return listView('struct','Structures','structures',DB.structures,function(s){
    return rowHTML(stIni(s.nom),s.nom,'<span class="tag '+s.type.toLowerCase()+' sm">'+s.type+'</span> · '+esc(s.ville)+' · '+esc(s.tel),'struct',s.id,null,'openStruct(\''+s.id+'\')');
  });},
- pro:function(){return listView('pro','Professionnels','professionnel',DB.pros,function(p){
-   return rowHTML(ini(p.prenom,p.nom),p.prenom+' '+p.nom,esc(p.role)+'<div class="chips">'+stChips(p.structs)+'</div>','pro',p.id,!p.actif);
+ pro:function(){return listView('pro','Coordination','coordinateur·rice',DB.pros,function(p){
+   return rowHTML(ini(p.prenom,p.nom),p.prenom+' '+p.nom,esc(p.role)+'<div class="chips">'+stChips(p.structs)+'</div>','pro',p.id,!p.actif,'openEdit(\'pro\',\''+p.id+'\')',true);
  });},
  inter:function(){return listView('inter','Intervenants','intervenant',DB.intervenants,function(i){
-   return rowHTML(ini(i.prenom,i.nom),i.prenom+' '+i.nom,esc(i.qualif)+(i.actif?'':' · <span style="color:var(--red);font-weight:800">inactif</span>')+'<div class="chips">'+stChips(i.structs)+'</div>','inter',i.id,!i.actif);
+   return rowHTML(ini(i.prenom,i.nom),i.prenom+' '+i.nom,esc(i.qualif)+(i.actif?'':' · <span style="color:var(--red);font-weight:800">inactif</span>')+'<div class="chips">'+stChips(i.structs)+'</div>','inter',i.id,!i.actif,'openEdit(\'inter\',\''+i.id+'\')',true);
  });},
  pat:function(){return listView('pat','Patients','patient',DB.patients,function(a){
-   return rowHTML(ini(a.prenom,a.nom),a.nom+' '+a.prenom,esc(a.ville)+'<div class="chips">'+stChips(a.structs)+'</div>','pat',a.id);
+   return rowHTML(ini(a.prenom,a.nom),a.nom+' '+a.prenom,esc(a.ville)+'<div class="chips">'+stChips(a.structs)+'</div>','pat',a.id,false,'openEdit(\'pat\',\''+a.id+'\')',true);
  });},
  exp:function(){
   var f=expFilter();
-  var DATATYPES=[['patients','Patients'],['intervenants','Intervenants'],['pros','Professionnels'],['structures','Structures']];
+  var DATATYPES=[['all','Tout'],['patients','Patients'],['intervenants','Intervenants'],['pros','Coordination'],['structures','Structures']];
   var chip=function(v,l){return '<button class="'+(f.data===v?'on':'')+'" onclick="setExp(\'data\',\''+v+'\')">'+l+'</button>';};
   var out=expData(f);var n=Math.max(0,out.length-1);
+  var prev='';if(out.length){var head2='<tr>'+out[0].map(function(c){return '<th style="text-align:left;padding:6px 10px;border-bottom:1px solid var(--line);font-size:11px;color:var(--muted);white-space:nowrap">'+esc(c)+'</th>';}).join('')+'</tr>';var body2=out.slice(1,4).map(function(r){return '<tr>'+r.map(function(c){return '<td style="padding:6px 10px;border-bottom:1px solid var(--line);font-size:12px;white-space:nowrap">'+esc(c)+'</td>';}).join('')+'</tr>';}).join('');prev='<div style="overflow-x:auto;margin:8px -4px 10px;border:1px solid var(--line);border-radius:10px"><table style="border-collapse:collapse;width:100%">'+head2+body2+'</table></div>'+(n>3?'<div class="meta" style="font-size:12px;color:var(--muted);margin-bottom:8px">… et '+(n-3)+' autre'+(n-3>1?'s':'')+' ligne'+(n-3>1?'s':'')+'</div>':'');}
   var structOpts='<option value="">Toutes les structures</option>'+DB.structures.map(function(s){return '<option value="'+s.id+'"'+(f.struct===s.id?' selected':'')+'>'+esc(s.nom)+'</option>';}).join('');
   var patList=DB.patients.filter(function(a){return !f.struct||a.structs.indexOf(f.struct)>=0;});
   var patOpts='<option value="">Tous les patients</option>'+patList.map(function(a){return '<option value="'+a.id+'"'+(f.pat===a.id?' selected':'')+'>'+esc(a.nom+' '+a.prenom)+'</option>';}).join('');
@@ -393,7 +394,8 @@ var VIEWRENDER={
      +(f.data==='patients'?'<label class="f" style="margin-top:12px">Patient (facultatif)</label><select class="in" onchange="setExp(\'pat\',this.value)">'+patOpts+'</select>':'')
    +'</div>'
    +'<div class="card"><div class="hd"><h3>Aperçu</h3><span class="tag sm" style="background:var(--adm-l,#E3ECF5);color:#2F5D8A">'+n+' ligne'+(n>1?'s':'')+'</span></div>'
-     +'<div class="meta" style="padding:0 2px 10px;color:var(--muted);font-weight:600;font-size:13px">'+expSummary(f)+'</div>'
+     +'<div class="meta" style="padding:0 2px 8px;color:var(--muted);font-weight:600;font-size:13px">'+expSummary(f)+'</div>'
+     +prev
      +'<button class="btn" onclick="exportFiltered()"'+(n?'':' disabled style="opacity:.5"')+'>'+ic('exp')+' Exporter la sélection (CSV)</button>'
    +'</div>'
    +'<div class="card"><div class="hd"><h3>Archive complète</h3></div><div class="row"><div class="main"><b>Toutes les données</b><div class="meta">Un fichier CSV par type · pour la réversibilité</div></div><div class="acts"><button class="btn sm ghost" onclick="exportAll()">Tout exporter</button></div></div></div>'
@@ -417,12 +419,12 @@ var VIEWRENDER={
 
 function head(t,sub){return '<div class="top"><div><h2>'+esc(t)+'</h2><div class="sub">'+esc(sub)+'</div></div></div>';}
 function kpi(n,l,d){return '<div class="kpi"><div class="n">'+n+'</div><div class="l">'+esc(l)+'</div><div class="d">'+esc(d)+'</div></div>';}
-function rowHTML(av,title,meta,kind,id,off,onOpen){
+function rowHTML(av,title,meta,kind,id,off,onOpen,openIsEdit){
  var inner='<div class="avatar">'+esc(av)+'</div><div class="main"><b>'+esc(title)+'</b><div class="meta">'+meta+'</div></div>';
  var main=onOpen?'<button onclick="'+onOpen+'" style="all:unset;cursor:pointer;display:flex;align-items:center;gap:12px;flex:1;min-width:0">'+inner+'</button>':inner;
  return '<div class="row'+(off?' off':'')+'">'+main
-  +'<div class="acts">'+(onOpen?'<button class="icon-btn" title="Ouvrir" onclick="'+onOpen+'"><svg width="18" height="18" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2.2" stroke-linecap="round" stroke-linejoin="round"><path d="M9 6l6 6-6 6"/></svg></button>':'')
-  +'<button class="icon-btn" title="Modifier" onclick="openEdit(\''+kind+'\',\''+id+'\')"><svg width="17" height="17" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.7" stroke-linecap="round" stroke-linejoin="round"><path d="M12 20h9M16.5 3.5a2.1 2.1 0 0 1 3 3L7 19l-4 1 1-4z"/></svg></button>'
+  +'<div class="acts">'+(onOpen&&!openIsEdit?'<button class="icon-btn" title="Ouvrir" onclick="'+onOpen+'"><svg width="18" height="18" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2.2" stroke-linecap="round" stroke-linejoin="round"><path d="M9 6l6 6-6 6"/></svg></button>':'')
+  +(openIsEdit?'':'<button class="icon-btn" title="Modifier" onclick="openEdit(\''+kind+'\',\''+id+'\')"><svg width="17" height="17" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.7" stroke-linecap="round" stroke-linejoin="round"><path d="M12 20h9M16.5 3.5a2.1 2.1 0 0 1 3 3L7 19l-4 1 1-4z"/></svg></button>')
   +'<button class="icon-btn" title="Supprimer" onclick="del(\''+kind+'\',\''+id+'\')"><svg width="17" height="17" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.7" stroke-linecap="round" stroke-linejoin="round"><path d="M3 6h18M8 6V4h8v2M6 6l1 14h10l1-14"/></svg></button></div></div>';
 }
 var KINDLABEL={struct:'structures',pro:'professionnel',inter:'intervenant',pat:'patient'};
@@ -448,9 +450,9 @@ function refreshList(){ // ne re-render que la carte liste (garde le focus sur l
  var q=S.q.toLowerCase();
  var rowfns={
    struct:function(s){return rowHTML(stIni(s.nom),s.nom,'<span class="tag '+s.type.toLowerCase()+' sm">'+s.type+'</span> · '+esc(s.ville)+' · '+esc(s.tel),'struct',s.id,null,'openStruct(\''+s.id+'\')');},
-   pro:function(p){return rowHTML(ini(p.prenom,p.nom),p.prenom+' '+p.nom,esc(p.role)+'<div class="chips">'+stChips(p.structs)+'</div>','pro',p.id,!p.actif);},
-   inter:function(i){return rowHTML(ini(i.prenom,i.nom),i.prenom+' '+i.nom,esc(i.qualif)+(i.actif?'':' · <span style="color:var(--red);font-weight:800">inactif</span>')+'<div class="chips">'+stChips(i.structs)+'</div>','inter',i.id,!i.actif);},
-   pat:function(a){return rowHTML(ini(a.prenom,a.nom),a.nom+' '+a.prenom,esc(a.ville)+'<div class="chips">'+stChips(a.structs)+'</div>','pat',a.id);}
+   pro:function(p){return rowHTML(ini(p.prenom,p.nom),p.prenom+' '+p.nom,esc(p.role)+'<div class="chips">'+stChips(p.structs)+'</div>','pro',p.id,!p.actif,'openEdit(\'pro\',\''+p.id+'\')',true);},
+   inter:function(i){return rowHTML(ini(i.prenom,i.nom),i.prenom+' '+i.nom,esc(i.qualif)+(i.actif?'':' · <span style="color:var(--red);font-weight:800">inactif</span>')+'<div class="chips">'+stChips(i.structs)+'</div>','inter',i.id,!i.actif,'openEdit(\'inter\',\''+i.id+'\')',true);},
+   pat:function(a){return rowHTML(ini(a.prenom,a.nom),a.nom+' '+a.prenom,esc(a.ville)+'<div class="chips">'+stChips(a.structs)+'</div>','pat',a.id,false,'openEdit(\'pat\',\''+a.id+'\')',true);}
  };
  var filtered=m.filter(function(x){var hay=((x.nom||'')+' '+(x.prenom||'')+' '+(x.ville||'')+' '+(x.role||'')+' '+(x.qualif||'')+' '+(x.type||'')).toLowerCase();return hay.indexOf(q)>=0;});
  c.innerHTML=filtered.length?filtered.map(rowfns[kind]).join(''):'<div class="empty"><div class="big">—</div>Aucun résultat</div>';
@@ -501,7 +503,8 @@ function saveSheet(){
  if(!(d.nom||'').trim()){toast('Le nom est obligatoire');return;}
  var arr=arrOf(k);
  if(s.id){var rec=find(k,s.id);for(var key in d)rec[key]=d[key];toast('Modifications enregistrées ✓');}
- else{d.id=nid(k[0]);arr.push(d);toast((k==='struct'?'Structure':k==='pat'?'Patient':k==='pro'?'Professionnel':'Intervenant')+' ajouté·e ✓');}
+ else{d.id=nid(k[0]);arr.push(d);toast((k==='struct'?'Structure':k==='pat'?'Patient':k==='pro'?'Coordination':'Intervenant')+' ajouté·e ✓');
+  if(k==='struct'){S.sheet=null;openStruct(d.id);return;} }
  S.sheet=null;render();
 }
 function del(kind,id){
@@ -541,9 +544,14 @@ function expData(f){
  if(f.data==='intervenants'){var a=DB.intervenants.filter(inS);return [['Nom','Prénom','Qualification','Droits','Actif','Structures']].concat(a.map(function(x){return [x.nom,x.prenom,x.qualif,ACCESS[accessLevel(x.qualif)].t,x.actif?'oui':'non',x.structs.map(stName).join(' / ')];}));}
  if(f.data==='pros'){var a=DB.pros.filter(inS);return [['Nom','Prénom','Fonction','Droits','E-mail','Téléphone','Structures']].concat(a.map(function(x){return [x.nom,x.prenom,x.role,ACCESS[accessLevel(x.role)].t,x.email,x.tel,x.structs.map(stName).join(' / ')];}));}
  if(f.data==='structures'){var a=DB.structures.filter(function(s){return !f.struct||s.id===f.struct;});return [['Nom','Type','Ville','Téléphone']].concat(a.map(function(s){return [s.nom,s.type,s.ville,s.tel];}));}
+ if(f.data==='all'){var rows=[['Catégorie','Nom','Prénom','Rôle / qualité','Droits','Contact','Structures','Actif']];
+  DB.pros.filter(inS).forEach(function(p){rows.push(['Coordination',p.nom,p.prenom,p.role,ACCESS[accessLevel(p.role)].t,p.email||p.tel||'',p.structs.map(stName).join(' / '),p.actif===false?'non':'oui']);});
+  DB.intervenants.filter(inS).forEach(function(i){rows.push(['Intervenant',i.nom,i.prenom,i.qualif,ACCESS[accessLevel(i.qualif)].t,i.email||i.tel||'',i.structs.map(stName).join(' / '),i.actif===false?'non':'oui']);});
+  DB.patients.filter(inS).forEach(function(a){rows.push(['Patient',a.nom,a.prenom,'—','—',a.ville,a.structs.map(stName).join(' / '),'—']);});
+  return rows;}
  return [];
 }
-function expSummary(f){var lbl={patients:'Patients',intervenants:'Intervenants',pros:'Professionnels',structures:'Structures'}[f.data]||'';var s=f.struct?(' · '+stName(f.struct)):' · toutes les structures';var p=(f.data==='patients'&&f.pat)?(' · '+(function(){var a=DB.patients.find(function(x){return x.id===f.pat;});return a?a.nom+' '+a.prenom:'';})()):'';return lbl+s+p+' · format CSV';}
+function expSummary(f){var lbl={all:'Tout (coordination + intervenants + patients)',patients:'Patients',intervenants:'Intervenants',pros:'Coordination',structures:'Structures'}[f.data]||'';var s=f.struct?(' · '+stName(f.struct)):' · toutes les structures';var p=(f.data==='patients'&&f.pat)?(' · '+(function(){var a=DB.patients.find(function(x){return x.id===f.pat;});return a?a.nom+' '+a.prenom:'';})()):'';return lbl+s+p+' · format CSV';}
 function exportFiltered(){var f=expFilter();var d=expData(f);if(d.length<=1){toast('Aucune donnée pour ce filtre');return;}var name='autour-'+f.data+(f.struct?'-'+slug(stName(f.struct)):'')+(f.pat?'-'+f.pat:'')+'.csv';download(name,toCSV(d));toast('Export CSV téléchargé ✓');}
 
 /* ===================== Démarrage ===================== */
