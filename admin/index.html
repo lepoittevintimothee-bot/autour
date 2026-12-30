@@ -48,7 +48,21 @@ main>.top,main>.scroll,main>*>.top,main>*>.scroll{max-width:1320px;margin-left:a
 .login .bio{margin-top:14px;display:flex;align-items:center;gap:8px;justify-content:center;color:var(--adm);font-weight:800;font-size:14px;width:100%;padding:11px;border:1.5px solid var(--adm-m);border-radius:13px;transition:background var(--mo-fast),transform var(--mo-fast)}
 .login .bio:active{transform:scale(.98);background:var(--adm-l)}
 .login .err{color:var(--red);font-size:13px;font-weight:700;min-height:18px;margin-top:2px}
-.login .hint{font-size:12px;color:var(--muted);margin-top:16px}
+.login .hint{font-size:12px;color:var(--muted);margin-top:16px;line-height:1.5}
+.login .lockid{display:flex;align-items:center;justify-content:center;gap:7px;background:var(--adm-l,#EEF3F9);color:var(--adm-d);font-weight:800;font-size:13px;padding:9px 12px;border-radius:11px;margin-bottom:12px;word-break:break-all}
+.login .lockid svg{flex:0 0 auto;color:var(--adm)}
+.login .lnk{width:100%;margin-top:10px;background:none;color:var(--adm);font-weight:800;font-size:13px;padding:6px;text-decoration:underline}
+.login .box-create{max-width:370px;text-align:left}
+.login .box-create .brand,.login .box-create h1,.login .box-create p{text-align:center}
+.login .lk{display:block;font-size:12px;font-weight:800;color:var(--muted);margin:10px 0 4px;text-align:left}
+.login .box-create input{text-align:left;letter-spacing:normal;margin-bottom:2px}
+.login .pwrules{list-style:none;margin:10px 0 4px;padding:12px;background:var(--adm-l,#EEF3F9);border-radius:12px;display:flex;flex-direction:column;gap:7px}
+.login .pwrule{display:flex;align-items:center;gap:9px;font-size:12.5px;font-weight:700;color:var(--muted)}
+.login .pwrule .pwdot{width:16px;height:16px;border-radius:50%;background:#fff;border:2px solid var(--red);flex:0 0 auto;position:relative;transition:all 160ms}
+.login .pwrule.ok{color:var(--green,#2E7D4F)}
+.login .pwrule.ok .pwdot{background:var(--green,#2E7D4F);border-color:var(--green,#2E7D4F)}
+.login .pwrule.ok .pwdot::after{content:'';position:absolute;left:4.5px;top:1.5px;width:4px;height:8px;border:solid #fff;border-width:0 2px 2px 0;transform:rotate(45deg)}
+.login .btn:disabled{opacity:.5;pointer-events:none}
 
 /* ---------- Structure générale ---------- */
 .side{width:230px;background:var(--adm);color:#fff;display:flex;flex-direction:column;flex-shrink:0;position:sticky;top:0;height:100vh;overflow:auto;overscroll-behavior:contain}
@@ -90,8 +104,31 @@ main{flex:1;min-width:0;min-height:0;display:flex;flex-direction:column}
 /* ---------- Cartes & KPI ---------- */
 .grid{display:grid;grid-template-columns:repeat(auto-fill,minmax(200px,1fr));gap:13px}
 .kpi{background:#fff;border:1px solid var(--line);border-radius:var(--radius);padding:18px;box-shadow:var(--shadow)}
-.exprev{overflow-x:auto;-webkit-overflow-scrolling:touch;margin:8px 0 2px;border:1px solid var(--line);border-radius:12px;background:linear-gradient(to right,#fff 30%,rgba(255,255,255,0)),linear-gradient(to right,rgba(255,255,255,0),#fff 70%) 100% 0,radial-gradient(farthest-side at 0 50%,rgba(20,30,60,.10),transparent),radial-gradient(farthest-side at 100% 50%,rgba(20,30,60,.10),transparent) 100% 0;background-repeat:no-repeat;background-size:40px 100%,40px 100%,14px 100%,14px 100%;background-attachment:local,local,scroll,scroll}
+.exprev{overflow-x:auto;-webkit-overflow-scrolling:touch;margin:14px 0 2px;border-radius:12px;background:#fff;background-image:linear-gradient(to right,#fff 30%,rgba(255,255,255,0)),linear-gradient(to right,rgba(255,255,255,0),#fff 70%) 100% 0,radial-gradient(farthest-side at 0 50%,rgba(20,30,60,.12),transparent),radial-gradient(farthest-side at 100% 50%,rgba(20,30,60,.12),transparent) 100% 0;background-repeat:no-repeat;background-size:40px 100%,40px 100%,14px 100%,14px 100%;background-attachment:local,local,scroll,scroll}
 .exprev::-webkit-scrollbar{height:0}
+.exprev table{border-collapse:collapse;min-width:100%}
+.exprev th{text-align:left;padding:8px 12px;font-size:10px;letter-spacing:.4px;text-transform:uppercase;color:var(--muted);white-space:nowrap;border-bottom:1px solid var(--line)}
+.exprev td{padding:8px 12px;font-size:12.5px;white-space:nowrap;color:var(--ink)}
+.exprev tr:nth-child(even) td{background:#F4F6FB}
+/* Exports — mise en page */
+.expsec{background:#fff;border:1px solid var(--line);border-radius:var(--radius);padding:16px;margin-bottom:13px;box-shadow:var(--shadow)}
+.expstep{font-size:11.5px;font-weight:900;letter-spacing:.4px;text-transform:uppercase;color:var(--adm);margin-bottom:12px}
+.exptypes{display:grid;grid-template-columns:repeat(auto-fit,minmax(150px,1fr));gap:10px}
+.exptype{display:flex;flex-direction:column;align-items:flex-start;gap:9px;padding:14px;border:1.5px solid var(--line);border-radius:14px;background:#fff;font-weight:800;font-size:14px;color:var(--ink);transition:transform var(--mo-fast),border-color var(--mo-fast),background var(--mo-fast)}
+.exptype .tbic{width:22px;height:22px;color:var(--muted)}
+.exptype.on{border-color:var(--adm);background:var(--adm);color:#fff;box-shadow:0 8px 18px rgba(30,40,70,.20)}
+.exptype.on .tbic{color:#fff}
+.exptype:active{transform:scale(.97)}
+.exphero{background:linear-gradient(155deg,var(--adm),#2b3a66);color:#fff;border-radius:var(--radius);padding:20px 18px 18px;margin-bottom:13px;box-shadow:var(--shadow-l)}
+.exphero-n{font-size:44px;font-weight:900;line-height:.95}
+.exphero-l{font-size:13px;color:#CCD6EE;font-weight:600;margin-top:3px;line-height:1.4}
+.exphero-more{font-size:12px;color:#CCD6EE;font-weight:600;margin:8px 2px 0}
+.exphero .expdl{width:100%;margin-top:14px;background:#fff;color:var(--adm)}
+.exparch{display:flex;align-items:center;gap:13px;width:100%;text-align:left;background:#fff;border:1px solid var(--line);border-radius:14px;padding:14px 16px;box-shadow:var(--shadow);transition:transform var(--mo-fast)}
+.exparch:active{transform:scale(.99)}
+.exparch .tbic{width:22px;height:22px;color:var(--adm);flex:0 0 auto}
+.exparch b{display:block;font-size:14px;color:var(--ink)}.exparch span{font-size:12.5px;color:var(--muted)}
+.expnote{color:var(--muted);font-size:12.5px;font-weight:600;padding:10px 2px 4px;line-height:1.5}
 .kpi .n{font-size:34px;font-weight:900;color:var(--adm-d);line-height:1}
 .kpi .l{color:var(--muted);font-size:13px;font-weight:700;margin-top:6px}
 .kpi .d{font-size:12px;color:var(--steel);font-weight:700;margin-top:8px}
@@ -224,7 +261,16 @@ function activeToggle(d){var on=d.actif!==false;return '<label class="f">Compte 
 var seq=100; function nid(p){return p+(++seq);}
 
 /* ===================== État ===================== */
-var S={logged:false,view:'dash',q:'',sheet:null,detail:null};
+var S={logged:false,view:'dash',q:'',sheet:null,detail:null,lockDelay:5};
+var admAccount={id:'admin@autour.fr', pwd:'AutourAdmin2026!'};
+var PWRULES=[
+ {k:'len',t:'12 caractères minimum',re:function(v){return v.length>=12;}},
+ {k:'maj',t:'Une lettre majuscule',re:function(v){return /[A-Z]/.test(v);}},
+ {k:'min',t:'Une lettre minuscule',re:function(v){return /[a-z]/.test(v);}},
+ {k:'num',t:'Un chiffre',re:function(v){return /[0-9]/.test(v);}},
+ {k:'spe',t:'Un caractère spécial (!?@#…)',re:function(v){return /[^A-Za-z0-9]/.test(v);}}
+];
+function pwValid(v){return PWRULES.every(function(r){return r.re(v);});}
 var app=document.getElementById('app');
 
 /* ===================== Utilitaires ===================== */
@@ -249,6 +295,7 @@ function toast(msg,undo){
 }
 
 /* ===================== Connexion ===================== */
+function admBioSvg(){return '<svg width="18" height="18" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.8" stroke-linecap="round"><path d="M12 11v2m-5-3a9 9 0 0 1 10 0M4.5 8a13 13 0 0 1 15 0M9 15a4 4 0 0 1 6 0M8 19a8 8 0 0 0 8 0"/></svg>';}
 function renderLogin(err){
  app.style.display='none';
  var ex=document.getElementById('login');if(ex)ex.remove();
@@ -258,19 +305,52 @@ function renderLogin(err){
  +'<div class="brand"><span class="dots"><i></i><i></i></span></div>'
  +'<h1>Autour Admin</h1>'
  +'<p>Console d\'administration</p>'
- +'<input id="pwd" type="password" inputmode="numeric" placeholder="Code d\'accès" autocomplete="off">'
+ +'<div class="lockid"><svg width="15" height="15" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round"><rect x="3" y="5" width="18" height="14" rx="2"/><path d="M3 7l9 6 9-6"/></svg> '+esc(admAccount.id)+'</div>'
+ +'<input id="pwd" type="password" placeholder="Mot de passe" autocomplete="off">'
  +'<div class="err">'+(err||'')+'</div>'
- +'<button class="btn" onclick="tryLogin()">Se connecter</button>'
- +'<button class="bio" onclick="bioLogin()"><svg width="18" height="18" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.8" stroke-linecap="round"><path d="M12 11v2m-5-3a9 9 0 0 1 10 0M4.5 8a13 13 0 0 1 15 0M9 15a4 4 0 0 1 6 0M8 19a8 8 0 0 0 8 0"/></svg> Identification biométrique</button>'
- +'<div class="hint">Démo — code : <b>0000</b></div>'
+ +'<button class="btn" onclick="tryLogin()">Déverrouiller</button>'
+ +'<button class="bio" onclick="bioLogin()">'+admBioSvg()+' Face ID / empreinte</button>'
+ +'<button class="lnk" onclick="renderCreate()">Définir / modifier le mot de passe</button>'
+ +'<div class="hint">🔒 Données de santé protégées · Démo — mot de passe : <b>AutourAdmin2026!</b></div>'
  +'</div>';
  document.body.appendChild(d);
  setTimeout(function(){var p=document.getElementById('pwd');if(p){p.focus();p.onkeydown=function(e){if(e.key==='Enter')tryLogin();};}},60);
 }
-function tryLogin(){var p=document.getElementById('pwd');if(p&&p.value==='0000'){doLogin();}else{renderLogin('Code incorrect.');}}
+function renderCreate(){
+ app.style.display='none';
+ var ex=document.getElementById('login');if(ex)ex.remove();
+ var d=document.createElement('div');d.className='login';d.id='login';
+ var rules=PWRULES.map(function(r){return '<li id="pr-'+r.k+'" class="pwrule"><span class="pwdot"></span>'+r.t+'</li>';}).join('');
+ d.innerHTML='<div class="box box-create"><div class="brand"><span class="dots"><i></i><i></i></span></div>'
+ +'<h1>Votre accès sécurisé</h1><p>Données de santé — accès protégé</p>'
+ +'<label class="lk">Identifiant</label><input id="pcid" type="email" value="'+esc(admAccount.id)+'" autocomplete="off">'
+ +'<label class="lk">Nouveau mot de passe</label><input id="pcpwd" type="password" placeholder="Mot de passe" autocomplete="new-password" oninput="pwCheck()">'
+ +'<ul class="pwrules">'+rules+'</ul>'
+ +'<label class="lk">Confirmer le mot de passe</label><input id="pcpwd2" type="password" placeholder="Confirmer" autocomplete="new-password" oninput="pwCheck()">'
+ +'<div class="err" id="pcerr"></div>'
+ +'<button class="btn" id="pcsave" onclick="admSave()" disabled>Enregistrer</button>'
+ +'<button class="lnk" onclick="renderLogin(\'\')">Retour</button></div>';
+ document.body.appendChild(d);
+ setTimeout(pwCheck,30);
+}
+function pwCheck(){var v=(document.getElementById('pcpwd')||{}).value||'';var c=(document.getElementById('pcpwd2')||{}).value||'';
+ PWRULES.forEach(function(r){var li=document.getElementById('pr-'+r.k);if(li)li.className='pwrule'+(r.re(v)?' ok':'');});
+ var okAll=pwValid(v), match=v.length>0&&v===c;
+ var err=document.getElementById('pcerr');if(err){err.style.color='var(--red)';err.textContent=(c.length>0&&!match)?'Les mots de passe ne correspondent pas.':'';}
+ var b=document.getElementById('pcsave');if(b)b.disabled=!(okAll&&match);
+}
+function admSave(){var id=(document.getElementById('pcid').value||'').trim(),v=(document.getElementById('pcpwd').value||''),c=(document.getElementById('pcpwd2').value||'');
+ if(!pwValid(v)||v!==c)return;admAccount={id:id||admAccount.id,pwd:v};toast('Mot de passe enregistré');doLogin();}
+function tryLogin(){var p=document.getElementById('pwd');if(p&&p.value===admAccount.pwd){doLogin();}else{renderLogin('Mot de passe incorrect.');}}
 function bioLogin(){toast('Biométrie reconnue ✓');setTimeout(doLogin,420);}
-function doLogin(){S.logged=true;var l=document.getElementById('login');if(l)l.remove();app.style.display='flex';render();}
-function logout(){S.logged=false;S.view='dash';renderLogin('');}
+function doLogin(){S.logged=true;var l=document.getElementById('login');if(l)l.remove();app.style.display='flex';admBump();render();}
+function logout(){S.logged=false;S.view='dash';if(admIdle)clearTimeout(admIdle);renderLogin('');}
+/* Verrouillage automatique après inactivité */
+var admLastAct=Date.now(), admIdle=null;
+function admBump(){admLastAct=Date.now();}
+function admLock(){if(!S.logged)return;S.logged=false;S.sheet=null;renderLogin('Session verrouillée après inactivité.');}
+['click','keydown','touchstart','pointerdown'].forEach(function(ev){document.addEventListener(ev,admBump,{passive:true});});
+setInterval(function(){if(S.logged){var mins=S.lockDelay||5;if(Date.now()-admLastAct>mins*60000)admLock();}},15000);
 
 /* ===================== Icônes ===================== */
 function ic(k){var p={
@@ -394,27 +474,21 @@ var VIEWRENDER={
  });},
  exp:function(){
   var f=expFilter();
-  var DATATYPES=[['all','Tout'],['patients','Patients'],['intervenants','Intervenants'],['pros','Coordination'],['structures','Structures']];
-  var chip=function(v,l){return '<button class="'+(f.data===v?'on':'')+'" onclick="setExp(\'data\',\''+v+'\')">'+l+'</button>';};
+  var DT=[['all','Tout'],['patients','Patients'],['intervenants','Intervenants'],['pros','Coordination'],['structures','Structures']];
+  var icmap={all:'dash',patients:'pat',intervenants:'inter',pros:'pro',structures:'struct'};
   var out=expData(f);var n=Math.max(0,out.length-1);
-  var prev='';if(out.length){var head2='<tr>'+out[0].map(function(c){return '<th style="text-align:left;padding:7px 11px;border-bottom:1px solid var(--line);font-size:10.5px;letter-spacing:.3px;text-transform:uppercase;color:var(--muted);white-space:nowrap">'+esc(c)+'</th>';}).join('')+'</tr>';var body2=out.slice(1,4).map(function(r,ri){return '<tr style="background:'+(ri%2?'var(--adm-l,#F2F5FA)':'#fff')+'">'+r.map(function(c){return '<td style="padding:7px 11px;font-size:12px;white-space:nowrap">'+esc(c)+'</td>';}).join('')+'</tr>';}).join('');prev='<div class="exprev"><table style="border-collapse:collapse;min-width:100%">'+head2+body2+'</table></div>'+(n>3?'<div class="meta" style="font-size:12px;color:var(--muted);margin:6px 2px 10px">… et '+(n-3)+' autre'+(n-3>1?'s':'')+' ligne'+(n-3>1?'s':'')+' dans le fichier</div>':'<div style="height:8px"></div>');}
+  var dtCards=DT.map(function(d){var on=f.data===d[0];return '<button class="exptype'+(on?' on':'')+'" onclick="setExp(\'data\',\''+d[0]+'\')">'+ic(icmap[d[0]])+'<span>'+d[1]+'</span></button>';}).join('');
   var structOpts='<option value="">Toutes les structures</option>'+DB.structures.map(function(s){return '<option value="'+s.id+'"'+(f.struct===s.id?' selected':'')+'>'+esc(s.nom)+'</option>';}).join('');
   var patList=DB.patients.filter(function(a){return !f.struct||a.structs.indexOf(f.struct)>=0;});
   var patOpts='<option value="">Tous les patients</option>'+patList.map(function(a){return '<option value="'+a.id+'"'+(f.pat===a.id?' selected':'')+'>'+esc(a.nom+' '+a.prenom)+'</option>';}).join('');
-  return head('Exports','Choisissez ce que vous voulez extraire, puis exportez en un clic (CSV pour la paie, la facturation, la télégestion)')
+  var prev='';if(out.length){var head2='<tr>'+out[0].map(function(c){return '<th>'+esc(c)+'</th>';}).join('')+'</tr>';var body2=out.slice(1,4).map(function(r){return '<tr>'+r.map(function(c){return '<td>'+esc(c)+'</td>';}).join('')+'</tr>';}).join('');prev='<div class="exprev"><table>'+head2+body2+'</table></div>'+(n>3?'<div class="exphero-more">… et '+(n-3)+' autre'+(n-3>1?'s':'')+' ligne'+(n-3>1?'s':'')+' dans le fichier</div>':'');}
+  return head('Exports','Extrayez vos données en un clic — CSV prêt pour la paie, la facturation et la télégestion.')
    +'<div class="scroll">'
-   +'<div class="card"><div class="hd"><h3>Filtres</h3></div>'
-     +'<label class="f">Type de données</label><div class="pick" style="margin-bottom:12px">'+DATATYPES.map(function(d){return chip(d[0],d[1]);}).join('')+'</div>'
-     +'<label class="f">Structure</label><select class="in" onchange="setExp(\'struct\',this.value)">'+structOpts+'</select>'
-     +(f.data==='patients'?'<label class="f" style="margin-top:12px">Patient (facultatif)</label><select class="in" onchange="setExp(\'pat\',this.value)">'+patOpts+'</select>':'')
-   +'</div>'
-   +'<div class="card"><div class="hd"><h3>Aperçu</h3><span class="tag sm" style="background:var(--adm-l,#E3ECF5);color:#2F5D8A">'+n+' ligne'+(n>1?'s':'')+'</span></div>'
-     +'<div class="meta" style="padding:0 2px 8px;color:var(--muted);font-weight:600;font-size:13px">'+expSummary(f)+'</div>'
-     +prev
-     +'<button class="btn" onclick="exportFiltered()"'+(n?'':' disabled style="opacity:.5"')+'>'+ic('exp')+' Exporter la sélection (CSV)</button>'
-   +'</div>'
-   +'<div class="card"><div class="hd"><h3>Archive complète</h3></div><div class="row"><div class="main"><b>Toutes les données</b><div class="meta">Un fichier CSV par type · pour la réversibilité</div></div><div class="acts"><button class="btn sm ghost" onclick="exportAll()">Tout exporter</button></div></div></div>'
-   +'<p style="color:var(--muted);font-size:13px;font-weight:600;padding:4px 2px">Réversibilité : une structure qui quitte Autour récupère ici l\'intégralité de ses données.</p>'
+   +'<div class="expsec"><div class="expstep">1 · Que voulez-vous extraire ?</div><div class="exptypes">'+dtCards+'</div></div>'
+   +'<div class="expsec"><div class="expstep">2 · Périmètre</div><select class="in" onchange="setExp(\'struct\',this.value)">'+structOpts+'</select>'+(f.data==='patients'?'<select class="in" style="margin-top:10px" onchange="setExp(\'pat\',this.value)">'+patOpts+'</select>':'')+'</div>'
+   +'<div class="exphero"><div class="exphero-n">'+n+'</div><div class="exphero-l">ligne'+(n>1?'s':'')+' · '+expSummary(f)+'</div>'+prev+'<button class="btn expdl" onclick="exportFiltered()"'+(n?'':' disabled style="opacity:.45"')+'>'+ic('exp')+' Exporter en CSV</button></div>'
+   +'<button class="exparch" onclick="exportAll()">'+ic('exp')+'<div><b>Archive complète</b><span>Un fichier CSV par type — réversibilité totale</span></div></button>'
+   +'<p class="expnote">Réversibilité : une structure qui quitte Autour récupère ici l\'intégralité de ses données.</p>'
    +'</div>';
  },
  cpt:function(){
@@ -427,8 +501,14 @@ var VIEWRENDER={
      +'<div class="acts"><button class="btn ghost sm" onclick="resetPwd(\''+u.type+'\',\''+u.id+'\')">Réinit. accès</button>'
      +'<div class="sw '+(u.actif?'on':'')+'" onclick="toggleActif(\''+u.type+'\',\''+u.id+'\')"><i></i></div></div></div>';
   }).join('');
+  var ldOpts=[1,2,5,10,15].map(function(n){return '<option value="'+n+'"'+(S.lockDelay===n?' selected':'')+'>'+n+' minute'+(n>1?'s':'')+'</option>';}).join('');
   return head('Comptes & droits','Activer, désactiver et réinitialiser les accès de chaque utilisateur')
-   +'<div class="scroll"><div class="card"><div class="hd"><h3>Utilisateurs ('+all.length+')</h3></div>'+rows+'</div></div>';
+   +'<div class="scroll"><div class="card"><div class="hd"><h3>Utilisateurs ('+all.length+')</h3></div>'+rows+'</div>'
+   +'<div class="card"><div class="hd"><h3>Sécurité</h3></div>'
+    +'<label class="f">Verrouillage automatique après inactivité</label><select class="in" onchange="S.lockDelay=+this.value;admBump()">'+ldOpts+'</select>'
+    +'<div class="row" style="margin-top:12px"><div class="main"><b>Mon mot de passe</b><div class="meta">Accès protégé par mot de passe ou biométrie — données de santé</div></div><div class="acts"><button class="btn ghost sm" onclick="renderCreate()">Modifier</button></div></div>'
+    +'<div class="meta" style="margin-top:4px;color:var(--muted)">🔒 Session verrouillée automatiquement, puis ré-authentification par mot de passe ou biométrie.</div>'
+   +'</div></div>';
  }
 };
 
