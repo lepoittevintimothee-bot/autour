@@ -84,6 +84,7 @@ select.field{padding:0 10px}
 .li{display:flex;align-items:center;gap:12px;padding:12px 0;border-bottom:1px solid var(--line2);text-decoration:none;color:var(--ink);background:none;border-left:0;border-right:0;border-top:0;width:100%;text-align:left}
 .li:last-child{border-bottom:0}
 .li .grow{flex:1;min-width:0}
+.chv{flex:0 0 auto;width:30px;height:30px;border-radius:50%;background:#F3ECE1;display:flex;align-items:center;justify-content:center}
 .li b{display:block;font-size:15px}
 .li span.s{display:block;font-size:13px;color:var(--muted)}
 .section{font-size:13px;font-weight:800;color:var(--muted);margin:6px 0 -4px 4px;letter-spacing:.3px}
@@ -2687,6 +2688,8 @@ const HAS_FCM = false;
     thankTask(doc, p) { const t = byId(doc.tasks, p.taskId, 'tâche'); need(t.done, 'tâche pas terminée'); t.thanks = (t.thanks || 0) + 1; },
     delTask(doc, p) { writable(doc); const i = doc.tasks.findIndex((t) => t.id === p.taskId); need(i >= 0, 'tâche introuvable'); doc.tasks.splice(i, 1); },
     snoozeTask(doc, p) { writable(doc); const t = byId(doc.tasks, p.taskId, 'tâche'); t.later = !t.later; },
+    editTask(doc, p) { writable(doc); const t = byId(doc.tasks, p.taskId, 'tâche'); need(typeof p.title === 'string' && p.title.trim(), 'titre manquant'); t.title = p.title.trim(); t.detail = (p.detail || '').trim(); },
+    planTask(doc, p) { writable(doc); const t = byId(doc.tasks, p.taskId, 'tâche'); if (p.date) { t.due = { date: p.date, time: p.time || '' }; t.later = false; } else { t.due = null; t.later = true; } },
     addNote(doc, p, actor, at) {
       writable(doc); need(isId(p.id), 'id invalide'); if (doc.notes.some((n) => n.id === p.id)) return;
       const html = p.html ? cleanRich(p.html, LIMITS.text) : ''; const text = html ? richToText(html).slice(0, LIMITS.text) : str(p.text, LIMITS.text); const audio = typeof p.audio === 'string' && p.audio.startsWith('data:audio/') && p.audio.length < LIMITS.audio ? p.audio : undefined;
@@ -2882,7 +2885,7 @@ function seedProche(kind, today) {
   const K = (n) => dkey(addDays(today, n));
   if (kind === 'robert') {
     return {
-      id: 'robert', name: 'Robert Lefèvre', label: 'Papi Robert', birth: '12/07/1939', allergies: 'Aucune connue',
+      id: 'robert', name: 'Robert Marchand', label: 'Papi Robert', birth: '12/07/1939', allergies: 'Aucune connue',
       traitements: 'Voir la photo de l’ordonnance', medecin: { name: 'Dr Hamel', tel: '0233000000' }, pharmacie: { name: 'Pharmacie du Port', tel: '0233000001' },
       confiance: { name: 'Paul', lien: 'son fils', tel: '0600000002' }, ordoEnd: K(24),
       checks: { [K(-1)]: { matin: { by: 'Paul', role: 'Proche', at: T(-1, 8, 40) }, soir: { by: 'Paul', role: 'Proche', at: T(-1, 20, 15) } } },
@@ -3164,10 +3167,19 @@ async function shareOrDownload(blob, filename, title) {
 
 /* ---------- QR code ---------- */
 function webBase() { return PUBLIC_URL || location.href.split('#')[0].split('?')[0]; }
-/* Le QR code ne fonctionne qu'avec le partage en ligne : sans serveur, le pro n'a nulle part où envoyer sa transmission */
+/* Jeton stable rattaché au patient dès la création du dossier.
+   La version Famille est gratuite et ouverte : le QR existe toujours, sans structure.
+   Il est identique côté famille et côté structure (même patient) → aucune rupture de transmission. */
+function patientQrToken(p) {
+  if (p.qrToken) return p.qrToken;
+  const base = (p.id || 'autour') + '|' + (p.birth || '') + '|' + (p.name || '');
+  let hh = 0; for (let i = 0; i < base.length; i++) hh = ((hh << 5) - hh + base.charCodeAt(i)) | 0;
+  return 'AU' + (p.id || 'x').toUpperCase().replace(/[^A-Z0-9]/g, '').slice(0, 6) + '-' + (hh >>> 0).toString(36).toUpperCase();
+}
 function proLink() {
-  if (isServerMode()) { const m = S.meta[S.current]; return m && m.qrUrl ? m.qrUrl : ''; }
-  return '';
+  const p = P(); if (!p) return '';
+  if (isServerMode()) { const m = S.meta[S.current]; if (m && m.qrUrl) return m.qrUrl; }
+  return webBase() + '?acces=pro&p=' + encodeURIComponent(p.id) + '&t=' + encodeURIComponent(patientQrToken(p));
 }
 function qrMatrix(text) { const q = qrcode(0, 'M'); q.addData(text); q.make(); const n = q.getModuleCount(); const m = []; for (let r = 0; r < n; r++) { m.push([]); for (let c = 0; c < n; c++) m[r].push(q.isDark(r, c)); } return m; }
 function qrSvg(text) {
@@ -3626,7 +3638,7 @@ const PRO_ONLY = params.get('acces') === 'pro';
 /* ---------- Icônes ---------- */
 const I = {
   back: '<svg width="20" height="20" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2.4" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true"><path d="M15 6l-6 6 6 6"/></svg>',
-  chev: '<svg width="18" height="18" viewBox="0 0 24 24" fill="none" stroke="#5B6675" stroke-width="2.4" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true"><path d="M9 6l6 6-6 6"/></svg>',
+  chev: '<span class="chv"><svg width="15" height="15" viewBox="0 0 24 24" fill="none" stroke="#B0703A" stroke-width="3" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true" style="margin-left:1px"><path d="M9 6l6 6-6 6"/></svg></span>',
   down: '<svg width="14" height="14" viewBox="0 0 24 24" fill="none" stroke="#2F5D8A" stroke-width="3" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true"><path d="M6 9l6 6 6-6"/></svg>',
   plus: '<svg width="20" height="20" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2.6" stroke-linecap="round" aria-hidden="true"><path d="M12 5v14M5 12h14"/></svg>',
   pro: '<svg width="18" height="18" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2.2" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true"><rect x="4" y="7" width="16" height="13" rx="2"/><path d="M9 7V5a1 1 0 0 1 1-1h4a1 1 0 0 1 1 1v2"/></svg>',
@@ -3691,7 +3703,7 @@ function vAccueil() {
   h += '<div class="top" style="padding:16px 14px 6px">' +
     '<button data-a="switcher" aria-label="Changer de proche" aria-expanded="' + U.switcher + '" style="display:flex;align-items:center;gap:6px;border:none;background:none;padding:0 6px 0 0;height:44px">' + I.logo + '<span class="brand" style="font-size:20px;font-weight:900;color:#2F5D8A;letter-spacing:-.3px">' + esc(p.label.replace(/^(Mamie|Papi) /, '')) + '</span>' + I.down + '</button>' +
     '<span class="grow"></span>' +
-    '<a class="icon-btn" href="#/qr" aria-label="Afficher le QR code"><svg width="21" height="21" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round"><rect x="3" y="3" width="7" height="7" rx="1"/><rect x="14" y="3" width="7" height="7" rx="1"/><rect x="3" y="14" width="7" height="7" rx="1"/><path d="M14 14h3v3M21 14v7h-7M17 21v-3"/></svg></a>' +
+    '<button class="icon-btn" data-a="showQr" aria-label="Afficher le QR code"><svg width="21" height="21" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round"><rect x="3" y="3" width="7" height="7" rx="1"/><rect x="14" y="3" width="7" height="7" rx="1"/><rect x="3" y="14" width="7" height="7" rx="1"/><path d="M14 14h3v3M21 14v7h-7M17 21v-3"/></svg></button>' +
     '<a class="pill red" href="#/fiche" aria-label="Fiche urgence">Urgence</a>' +
     '<a class="icon-btn" href="#/reglages" aria-label="Réglages">' + I.gear + '</a></div>';
   h += '<div class="scroll wide">' + statusBanners() + '<div class="split"><div class="colx">';
@@ -3715,8 +3727,9 @@ function vAccueil() {
   if (!todays.length) h += '<div class="card small muted">Rien de prévu aujourd’hui.</div>';
   for (const e of todays) h += evRow(e, n, true);
   h += '</div><div class="colx">';
-  h += '<div class="card col" style="gap:10px"><div class="row" style="justify-content:space-between"><span class="h3">Traitements</span>' +
-    (ordoLeft == null ? '<span class="xs muted">Fin d’ordonnance à renseigner</span>' : ordoLeft <= 7 ? '<span class="tag warm">Ordonnance : fin dans ' + Math.max(0, ordoLeft) + ' j</span>' : '<span class="xs muted">Ordonnance jusqu’au ' + parseKey(p.ordoEnd).getDate() + '/' + pad(parseKey(p.ordoEnd).getMonth() + 1) + '</span>') + '</div><div class="grid2">';
+  h += '<div class="card col" style="gap:10px"><div class="row" style="justify-content:space-between"><span class="h3">Traitements</span><div class="row" style="gap:8px;align-items:center">' +
+    (ordoLeft == null ? '<span class="xs muted">Fin d’ordonnance à renseigner</span>' : ordoLeft <= 7 ? '<span class="tag warm">Ordonnance : fin dans ' + Math.max(0, ordoLeft) + ' j</span>' : '<span class="xs muted">Ordonnance jusqu’au ' + parseKey(p.ordoEnd).getDate() + '/' + pad(parseKey(p.ordoEnd).getMonth() + 1) + '</span>') +
+    (p.managed ? '' : '<button class="icon-btn" style="width:36px;height:36px;background:#F0EAE0;color:#5B6675" data-a="editPrises" aria-label="Régler les moments de prise">' + (I.gear || '⚙') + '</button>') + '</div></div><div class="grid2">';
   for (const pr of prisesOf(p)) {
     const c = p.checks[k] && p.checks[k][pr.id];
     if (p.managed) {
@@ -3728,18 +3741,30 @@ function vAccueil() {
     }
   }
   h += '</div><div class="xs muted">' + (p.managed ? 'Traitements suivis par la structure : les intervenants les cochent lors de leurs passages, vous les voyez ici. Si une action essentielle n\u2019est pas faite, la structure est prévenue aussitôt, puis vous après 4 h.' : 'Une case par moment de la journée, pas une par médicament.') + '</div></div>';
-  h += '<div class="row" style="justify-content:space-between;margin-top:2px"><span class="h3">Tâches à faire</span><button class="btn sm ghost" data-a="newTask">' + I.plus + 'Tâche</button></div>';
-  const tasks = p.tasks.slice().sort((a, b) => ((a.done ? 2 : a.later ? 1 : 0) - (b.done ? 2 : b.later ? 1 : 0)));
-  for (const t of tasks) {
-    const status = t.done ? 'Fait par ' + esc(t.by.name) + (t.thanks ? ' · ' + t.thanks + ' merci' + (t.thanks > 1 ? 's' : '') : '') : t.by ? esc(t.by.name) + ' s’en occupe' : esc(t.detail || 'Personne pour l’instant');
+  const taskCard = (t, extra) => {
+    const status = t.done ? 'Fait par ' + esc(t.by.name) + (t.thanks ? ' · ' + t.thanks + ' merci' + (t.thanks > 1 ? 's' : '') : '')
+      : t.due ? '📅 Prévu ' + fmtDayLong(parseKey(t.due.date)) + (t.due.time ? ' à ' + fmtTime(t.due.time) : '') + (t.by ? ' · ' + esc(t.by.name) : '')
+        : t.by ? esc(t.by.name) + ' s’en occupe' : esc(t.detail || 'Personne pour l’instant');
     const primary = t.done ? '<button class="icon-btn" style="background:#FCEBDF;color:#A4512B" data-a="thankTask" data-id="' + t.id + '" aria-label="Dire merci">' + I.heart + '</button>'
       : t.by ? '<button class="btn sm" style="background:#2E6B4A" data-a="doneTask" data-id="' + t.id + '">C’est fait</button>'
         : '<button class="btn sm" data-a="claimTask" data-id="' + t.id + '">Je m’en occupe</button>';
-    h += '<div class="card" style="padding:10px 10px 10px 14px">' +
-      '<div class="row"><div style="flex:1;min-width:0"><div style="font-weight:800;font-size:15px' + (t.done ? ';text-decoration:line-through;opacity:.6' : '') + '">' + esc(t.title) + (t.later && !t.done ? ' <span class="tag" style="background:#FCEBDF;color:#A4512B">Plus tard</span>' : '') + '</div><div class="small muted">' + status + '</div></div>' + primary + '</div>' +
-      (t.done ? '' : '<div class="row" style="gap:6px;margin-top:8px"><button class="pill" style="background:none;color:#5B6675;font-weight:700;padding:0 8px;height:40px" data-a="snoozeTask" data-id="' + t.id + '">' + (t.later ? 'Remettre en avant' : 'Reporter') + '</button><button class="pill" style="background:none;color:#C2413B;font-weight:700;padding:0 8px;height:40px" data-a="delTask" data-id="' + t.id + '">Supprimer</button></div>') +
+    return '<div class="card" style="padding:10px 10px 10px 14px">' +
+      '<div class="row"><div style="flex:1;min-width:0"><div style="font-weight:800;font-size:15px' + (t.done ? ';text-decoration:line-through;opacity:.6' : '') + '">' + esc(t.title) + '</div><div class="small muted">' + status + '</div></div>' + primary + '</div>' +
+      (t.done ? '' : '<div class="row" style="gap:8px;margin-top:8px">' + (extra || '') + '<button class="pill" style="background:none;color:#5B6675;font-weight:700;padding:0 8px;height:40px" data-a="taskManage" data-id="' + t.id + '">' + (I.gear || '⚙') + ' Gérer</button></div>') +
       '</div>';
+  };
+  const activeTasks = p.tasks.filter((t) => !t.done);
+  const toPlan = activeTasks.filter((t) => t.later && !t.due);
+  const dkeyOf = (t) => t.due ? t.due.date + (t.due.time || '00:00') : '9999';
+  const toDo = activeTasks.filter((t) => !(t.later && !t.due)).sort((a, b) => dkeyOf(a) < dkeyOf(b) ? -1 : 1);
+  const doneTasks = p.tasks.filter((t) => t.done);
+  if (toPlan.length) {
+    h += '<div class="row" style="justify-content:space-between;margin-top:2px"><span class="h3">À planifier</span></div>';
+    h += '<div class="xs muted" style="margin:-4px 0 2px">Des tâches sans date encore — à caler quand vous voulez.</div>';
+    for (const t of toPlan) h += taskCard(t, '<button class="pill" style="background:#8A3E17;color:#fff;font-weight:700;padding:0 12px;height:40px" data-a="taskPlan" data-id="' + t.id + '">📅 Planifier</button>');
   }
+  h += '<div class="row" style="justify-content:space-between;margin-top:2px"><span class="h3">Tâches à faire</span><button class="btn sm ghost" data-a="newTask">' + I.plus + 'Tâche</button></div>';
+  for (const t of toDo.concat(doneTasks)) h += taskCard(t);
   h += '</div></div></div>' + tabs('accueil') + switcherMenu() + '</div>';
   return h;
 }
@@ -4084,23 +4109,6 @@ function vPro() {
 }
 
 /* ---------- QR code ---------- */
-function vQR() {
-  if (!P()) return vNoCarnet();
-  const link = proLink(); const p = P();
-  if (!link && !isServerMode()) return '<div class="screen"><div class="top">' + backBtn('#/reglages') + '<div class="h1 grow">Accès des pros</div></div><div class="scroll">' +
-    '<div class="card col" style="gap:8px"><b style="font-size:17px">Le QR code fonctionne avec le partage en ligne</b><div class="small muted" style="line-height:1.5">Ici, le carnet est rangé uniquement sur ce téléphone. Un pro qui scannerait un QR code n’aurait nulle part où envoyer sa transmission : c’est pourquoi aucun QR code n’est affiché. Il sera disponible dès que le carnet sera partagé en ligne avec la famille.</div></div>' +
-    '<div class="banner blue small"><div>En attendant, les intervenants notent leur passage <b>sur ce téléphone</b>, avec le bouton « Pro » ou le « + » du cahier.</div></div><a class="btn" href="#/pro">Ouvrir l’accès pro sur ce téléphone</a></div></div>';
-  if (!link) return '<div class="screen"><div class="top">' + backBtn('#/reglages') + '<div class="h1 grow">QR code</div></div><div class="scroll"><div class="card muted">Le QR code apparaîtra dès que le téléphone sera connecté au serveur.</div><button class="btn" data-a="syncNow">Réessayer</button></div></div>';
-  return '<div class="screen"><div class="top">' + backBtn('#/reglages') + '<div class="grow"><div class="kicker">Réglages</div><div class="h1">QR code de ' + esc(p.name.split(' ')[0]) + '</div></div></div><div class="scroll">' +
-    '<div class="card col" style="align-items:center;gap:10px;border:1px solid #ECE4D8"><div class="row" style="gap:6px">' + I.logo + '<b style="color:#2F5D8A">Autour de ' + esc(p.name.split(' ')[0]) + '</b></div><div class="qrbox">' + qrSvg(link) + '</div>' +
-    '<b style="text-align:center">Professionnels : scannez pour noter votre passage</b><span class="xs muted">Sans application · nom et rôle demandés</span></div>' +
-    '<div class="h3">Envoyer ou imprimer</div><div class="grid2">' +
-    [['qrPdf', 'PDF à imprimer', 'Télécharger ou partager'], ['qrMail', 'Par mail', 'Lien + PDF à joindre'], ['qrSms', 'Par SMS', 'Lien vers l’accès pro'], ['qrPhoto', 'En photo', 'Image du QR code'], ['qrPrint', 'Imprimer', 'Imprimante du téléphone'], ['qrNew', 'Nouveau code', 'L’ancien ne marchera plus']]
-      .map(([a, l, s]) => '<button class="opt" style="min-height:70px;flex-direction:column;align-items:flex-start;justify-content:center;gap:2px" data-a="' + a + '"><b style="font-size:15px">' + l + '</b><span class="s">' + s + '</span></button>').join('') + '</div>' +
-    '<div class="small muted" style="line-height:1.45">Le PDF est au format A4, prêt à coller sur le frigo ou dans le cahier papier.</div>' +
-    '<details class="xs muted"><summary>Lien d’accès</summary><div style="word-break:break-all;margin-top:6px">' + esc(link) + '</div></details></div>' +
-    '<div id="print" class="pdf-only"><div style="font:900 34px Nunito,sans-serif;color:#2F5D8A;margin-bottom:18px">Autour de ' + esc(p.name) + '</div><div style="width:340px;height:340px">' + qrSvg(link) + '</div><div style="font:800 20px Nunito,sans-serif;margin-top:18px">Professionnels : scannez pour noter votre passage</div></div></div>';
-}
 
 /* ---------- Inviter ---------- */
 function inviteLink() { return webBase() + '?invitation=' + encodeURIComponent(S.current); }
@@ -4147,8 +4155,8 @@ function vReglages() {
     (ps.gardes ? '<div class="li"><label class="grow" for="garde"><b>De garde cette semaine</b></label><select id="garde" class="field" style="width:150px" data-f="garde" data-carnet="garde">' + ['<option value="">Personne</option>'].concat(peopleNames().map((n) => '<option' + (ps.garde === n ? ' selected' : '') + '>' + esc(n) + '</option>')).join('') + '</select></div>' : '');
   h += '</div>' + (st.secure && st.code ? '<button class="btn" data-a="enterSecure">' + I.lock + 'Passer en mode sécurisé</button>' : '') +
     '</div><div class="col"><div class="section">ORGANISATION</div><div class="list">' +
+    (p && !p.managed ? '<button class="li" data-a="editPrises" style="width:100%;text-align:left;background:none;border:0;cursor:pointer"><div class="grow"><b>Traitements</b><span class="s">Moments de prise affichés : ' + ((p.prises || ['matin', 'soir']).map((id) => ({ matin: 'matin', midi: 'midi', gouter: 'goûter', soir: 'soir', coucher: 'coucher' }[id])).join(', ')) + '</span></div>' + I.chev + '</button>' : '') +
     '<a class="li" href="#/rappels"><div class="grow"><b>Rappels</b><span class="s">' + (st.remind ? 'Activés · délai ' + (st.delay >= 60 ? st.delay / 60 + ' h' : st.delay + ' min') + (p ? ' · ' + esc(prioName(p)) + ' en priorité' : '') : 'Désactivés') + '</span></div>' + I.chev + '</a>' +
-    '<a class="li" href="#/qr"><div class="grow"><b>Accès pro et QR code</b><span class="s">PDF par mail, SMS, photo ou impression</span></div>' + I.chev + '</a>' +
     '<a class="li" href="#/inviter"><div class="grow"><b>Inviter la famille</b><span class="s">Lien par SMS, WhatsApp ou mail</span></div>' + I.chev + '</a>' +
     '<a class="li" href="#/export"><div class="grow"><b>Résumé à partager (PDF)</b><span class="s">Passages et traitements, pour un rendez-vous</span></div>' + I.chev + '</a></div>' +
     '</div><div class="col"><div class="section">AIDE ET CARNET</div><div class="list">' +
@@ -4180,8 +4188,7 @@ function vRappels() {
   const rows = [['remind', 'Rappels activés', 'Interrupteur général'], ['remMeds', 'Traitements non cochés', 'Si une case reste vide après le délai'], ['remRdv', 'Rendez-vous sans accompagnant', 'Alerte ' + fmtDelay(rdvDelayH()) + ' avant, et tout de suite en cas de désistement'], ['remOrdo', 'Fin d’ordonnance', '7 jours avant'], ['quiet', 'Heures calmes (22 h – 7 h)', 'Rien la nuit, sauf une urgence']];
   const pr = P() ? (P().prises || ['matin', 'soir']) : [];
   return '<div class="screen"><div class="top">' + backBtn('#/reglages') + '<div class="grow"><div class="kicker">Réglages</div><div class="h1">Rappels</div></div></div><div class="scroll">' +
-    (P() ? '<div class="card col"><div><b>Moments de prise des traitements</b><div class="small muted">Une case par moment, sur l’écran Aujourd’hui. Pour certains traitements (Parkinson…), les prises sont nombreuses : cochez tous les moments utiles.</div></div><div class="chips">' +
-      PRISE_DEFS.map((x) => '<button class="chip' + (pr.includes(x.id) ? ' on' : '') + '" data-a="togglePrise" data-id="' + x.id + '" aria-pressed="' + pr.includes(x.id) + '">' + x.label + ' · ' + x.h + ' h</button>').join('') + '</div></div>' : '') +
+    (P() && !P().managed ? '<button class="li" data-a="editPrises" style="width:100%;text-align:left;background:#fff;border:0;border-radius:16px;cursor:pointer"><div class="grow"><b>Moments de prise des traitements</b><span class="s">' + pr.map((id) => ({ matin: 'Matin', midi: 'Midi', gouter: 'Goûter', soir: 'Soir', coucher: 'Coucher' }[id])).join(' · ') + '</span></div>' + I.chev + '</button>' : '') +
     '<div class="list">' + rows.map(([k, l, s]) => '<div class="li"><div class="grow"><b>' + l + '</b><span class="s">' + s + '</span></div>' + sw(st[k], 'tgl', l, ' data-k="' + k + '"') + '</div>').join('') + '</div>' +
     '<div class="card col"><div><b>Délai avant le rappel</b><div class="small muted">Un retard arrive : on attend avant de prévenir.</div></div><div class="grid4">' +
     delays.map(([v, l]) => '<button class="chip' + (st.delay === v ? ' on' : '') + '" style="border-radius:14px;padding:0" data-a="setDelay" data-v="' + v + '">' + l + '</button>').join('') + '</div>' +
@@ -4354,7 +4361,7 @@ function vOnb() {
       (link ? '<div class="card col" style="align-items:center;border:1px solid #ECE4D8"><div class="qrbox" style="width:180px;height:180px">' + qrSvg(link) + '</div></div>' +
         '<div class="grid2">' + [['qrPdf', 'PDF à imprimer'], ['qrMail', 'Par mail'], ['qrSms', 'Par SMS'], ['qrPhoto', 'En photo']].map(([a, l]) => '<button class="opt" style="min-height:52px;justify-content:center" data-a="' + a + '"><b style="font-size:15px">' + l + '</b></button>').join('') + '</div>'
         : '<div class="banner grey small"><div>Le QR code sera prêt dès que le téléphone sera connecté.</div></div>') +
-      '<div class="small muted" style="text-align:center">Vous le retrouverez à tout moment dans Réglages › Accès pro et QR code, pour le consulter, l’envoyer, le réimprimer ou le changer.</div>';
+      '<div class="small muted" style="text-align:center">Vous le retrouverez à tout moment sur la page « Aujourd’hui », avec le petit bouton QR en haut, pour le consulter, l’envoyer, le réimprimer ou le changer.</div>';
   } else {
     h += '<div style="display:flex;justify-content:center;margin:20px 0 6px"><svg width="140" height="110" viewBox="0 0 140 110" aria-hidden="true"><circle cx="70" cy="55" r="44" fill="#E3ECF5"/><circle cx="54" cy="57" r="22" fill="#2F5D8A"/><circle cx="86" cy="57" r="22" fill="#E8956B" fill-opacity=".9"/><path d="M60 57l7 7 13-14" fill="none" stroke="#fff" stroke-width="6" stroke-linecap="round" stroke-linejoin="round"/></svg></div>' +
       '<div style="font-size:26px;font-weight:900;text-align:center">Tout est prêt !</div><div class="muted" style="text-align:center">Un petit tour d’une minute pour découvrir Autour ?</div>' +
@@ -4517,6 +4524,34 @@ function vSheet() {
     h += '<div class="h2">' + esc(s.title) + '</div><div class="muted">' + esc(s.text) + '</div><div class="row"><button class="btn ghost" style="width:auto;padding:0 18px" data-a="closeSheet">' + esc(s.cancel || 'Annuler') + '</button><button class="btn red" data-a="confirmOk">' + esc(s.ok) + '</button></div>';
   } else if (s.type === 'proche') {
     h += '<div class="h2">Ajouter un proche</div><label class="lbl" for="npL">Comment l’appelez-vous ?</label><input id="npL" class="field" data-f="npL" placeholder="Ex. Tonton Michel" value="' + esc(fv('npL')) + '"><label class="lbl" for="npN">Nom complet</label><input id="npN" class="field" data-f="npN" value="' + esc(fv('npN')) + '"><button class="btn" data-a="npSave">Créer son carnet</button>';
+  } else if (s.type === 'manageTask') {
+    const tk = (P().tasks || []).find((x) => x.id === s.taskId); if (!tk) { U.sheet = null; return ''; }
+    h += '<div class="h2">Gérer la tâche</div>' +
+      '<label class="lbl" for="mtT">Intitulé</label><input id="mtT" class="field" data-f="mtT" value="' + esc(fv('mtT', tk.title)) + '">' +
+      '<label class="lbl" for="mtD">Détail <span class="muted" style="font-weight:600">(facultatif)</span></label><input id="mtD" class="field" data-f="mtD" placeholder="Ex. avant jeudi" value="' + esc(fv('mtD', tk.detail || '')) + '">' +
+      '<button class="btn" data-a="taskEditSave" data-id="' + tk.id + '">Enregistrer</button>' +
+      '<button class="btn ghost" data-a="taskPlan" data-id="' + tk.id + '">📅 Reporter / planifier</button>' +
+      '<button class="btn" data-a="delTask" data-id="' + tk.id + '" style="background:none;color:#C2413B;border:2px solid #E7C3C0">Supprimer la tâche</button>';
+  } else if (s.type === 'planTask') {
+    h += '<div class="h2">Reporter la tâche</div>' +
+      '<div class="small muted" style="line-height:1.45">Choisissez une date et une heure. Laissez vide pour la ranger dans « À planifier » et la dater plus tard.</div>' +
+      '<div class="grid2"><div class="col" style="gap:4px"><label class="lbl" for="plD">Date</label><input id="plD" type="date" class="field" data-f="plD" value="' + esc(fv('plD')) + '"></div><div class="col" style="gap:4px"><label class="lbl" for="plH">Heure</label><input id="plH" type="time" class="field" data-f="plH" value="' + esc(fv('plH')) + '"></div></div>' +
+      '<button class="btn" data-a="taskPlanSave" data-id="' + s.taskId + '">Valider</button>' +
+      '<button class="btn ghost" data-a="closeSheet">Annuler</button>';
+  } else if (s.type === 'prises') {
+    const pr = P() ? (P().prises || ['matin', 'soir']) : [];
+    h += '<div class="h2">Moments de prise des traitements</div>' +
+      '<div class="small muted" style="line-height:1.45">Choisissez les moments affichés sur l’écran « Aujourd’hui » — une case à cocher par moment. Pour certains traitements (Parkinson…), ajoutez le goûter et le coucher.</div>' +
+      '<div class="chips">' + PRISE_DEFS.map((x) => '<button class="chip' + (pr.includes(x.id) ? ' on' : '') + '" data-a="togglePrise" data-id="' + x.id + '" aria-pressed="' + pr.includes(x.id) + '">' + x.label + ' · ' + x.h + ' h</button>').join('') + '</div>' +
+      '<button class="btn ghost" data-a="closeSheet">Fermer</button>';
+  } else if (s.type === 'qr') {
+    const pq = P(); const qlink = proLink(); const qn = esc(pq.name.split(' ')[0]);
+    h += '<div class="h2">QR code de ' + qn + '</div>' +
+      '<div class="small muted" style="line-height:1.45">Rattaché au dossier dès sa création. Les intervenants le scannent pour noter leur passage, sans application. Il reste le même si une structure rejoint le dossier.</div>' +
+      '<div class="card col" style="align-items:center;gap:8px;border:1px solid #ECE4D8"><div class="row" style="gap:6px">' + I.logo + '<b style="color:#2F5D8A">Autour de ' + qn + '</b></div><div class="qrbox" style="width:208px;height:208px">' + qrSvg(qlink) + '</div><span class="xs muted" style="text-align:center">Sans application · nom et rôle demandés</span></div>' +
+      '<div class="grid2">' + [['qrPdf', 'PDF à imprimer', 'Télécharger ou partager'], ['qrMail', 'Par mail', 'Lien + PDF à joindre'], ['qrSms', 'Par SMS', 'Lien d’accès pro'], ['qrPhoto', 'En photo', 'Image du QR code'], ['qrPrint', 'Imprimer', 'Imprimante du téléphone'], ['qrNew', 'Nouveau code', 'L’ancien ne marchera plus']]
+        .map(([a, l, sub]) => '<button class="opt" style="min-height:60px;flex-direction:column;align-items:flex-start;justify-content:center;gap:2px" data-a="' + a + '"><b style="font-size:14px">' + l + '</b><span class="s">' + sub + '</span></button>').join('') + '</div>' +
+      '<button class="btn ghost" data-a="closeSheet">Fermer</button>';
   }
   return h + '</div></div>';
 }
@@ -4673,7 +4708,7 @@ function camOverlay() {
 /* Autour — routeur, actions, démarrage */
 'use strict';
 
-const ROUTES = { secours: vSecours, recuperer: vRecuperer, documents: vDocuments, accueil: vAccueil, agenda: vAgenda, cahier: vCahier, fiche: vFiche, pro: vPro, qr: vQR, inviter: vInviter, reglages: vReglages, rappels: vRappels, export: vExport, pause: vPause, accord: vAccord, tuto: vTuto, securise: vSecure, code: vCode, bienvenue: vOnb, journal: vJournal, appareil: vAppareil };
+const ROUTES = { secours: vSecours, recuperer: vRecuperer, documents: vDocuments, accueil: vAccueil, agenda: vAgenda, cahier: vCahier, fiche: vFiche, pro: vPro, inviter: vInviter, reglages: vReglages, rappels: vRappels, export: vExport, pause: vPause, accord: vAccord, tuto: vTuto, securise: vSecure, code: vCode, bienvenue: vOnb, journal: vJournal, appareil: vAppareil };
 const SECURE_OK = ['securise', 'code', 'pro', 'fiche'];
 /* Clés reçues dans la partie « # » d'un lien (invitation, connexion, QR code) : lues avant tout affichage, puis effacées de la barre d'adresse */
 const FRAG = /^#(k|ks)=/.test(location.hash) ? E2E.frag() : {};
@@ -4696,6 +4731,7 @@ function render() {
   if (PRO_ONLY) r = 'pro';
   else if (!S.setup.done && r !== 'bienvenue' && r !== 'tuto' && r !== 'recuperer') { location.replace('#/bienvenue'); return; }
   else if (S.setup.secureActive && !SECURE_OK.includes(r)) { location.replace('#/securise'); return; }
+  if (r === 'qr') { U.sheet = { type: 'qr' }; location.replace('#/accueil'); return; }
   if (!ROUTES[r]) r = 'accueil';
   document.body.classList.toggle('big', !!S.setup.big || (S.setup.secureActive && r === 'securise'));
   const app = document.getElementById('app');
@@ -4820,10 +4856,16 @@ const A = {
   setRdvDelay(el) { S.setup.rdvDelay = Number(el.dataset.v); save(); scheduleLocalReminders(); render(); },
   claimTask(el) { const t = P().tasks.find((x) => x.id === el.dataset.id); askWho(t.title, 'Je m’en occupe', (who) => { if (dispatch('claimTask', { taskId: t.id }, who)) toast('C’est noté, la famille est prévenue.'); }); },
   doneTask(el) { if (dispatch('doneTask', { taskId: el.dataset.id })) toast('Bravo, c’est fait !'); },
-  delTask(el) { if (dispatch('delTask', { taskId: el.dataset.id })) toast('Tâche supprimée.'); },
-  snoozeTask(el) { const t = P().tasks.find((x) => x.id === el.dataset.id); const was = t && t.later; if (dispatch('snoozeTask', { taskId: el.dataset.id })) toast(was ? 'Remise en avant.' : 'Reportée à plus tard.'); },
+  taskManage(el) { const t = P().tasks.find((x) => x.id === el.dataset.id); if (!t) return; U.form.mtT = t.title; U.form.mtD = t.detail || ''; U.sheet = { type: 'manageTask', taskId: t.id }; render(); },
+  taskEditSave(el) { const id = el.dataset.id; const t = (U.form.mtT || '').trim(); if (!t) { toast('Indiquez l’intitulé.'); return; } if (dispatch('editTask', { taskId: id, title: t, detail: (U.form.mtD || '').trim() })) { U.sheet = null; toast('Tâche modifiée.'); } },
+  taskPlan(el) { const t = P().tasks.find((x) => x.id === el.dataset.id); U.form.plD = t && t.due ? t.due.date : ''; U.form.plH = t && t.due ? t.due.time : ''; U.sheet = { type: 'planTask', taskId: el.dataset.id }; render(); },
+  taskPlanSave(el) { const id = el.dataset.id; const d = (U.form.plD || '').trim(); if (dispatch('planTask', { taskId: id, date: d, time: (U.form.plH || '').trim() })) { U.sheet = null; toast(d ? 'Tâche planifiée.' : 'Rangée dans « À planifier ».'); } },
+  delTask(el) { if (dispatch('delTask', { taskId: el.dataset.id })) { U.sheet = null; toast('Tâche supprimée.'); } },
+  snoozeTask(el) { const t = P().tasks.find((x) => x.id === el.dataset.id); const was = t && t.later; if (dispatch('snoozeTask', { taskId: el.dataset.id })) { U.sheet = null; toast(was ? 'Remise en avant.' : 'Reportée à plus tard.'); } },
   thankTask(el) { const t = P().tasks.find((x) => x.id === el.dataset.id); if (dispatch('thankTask', { taskId: t.id })) toast('Merci envoyé à ' + t.by.name + ' !'); },
   newTask() { U.form.tkT = ''; U.form.tkD = ''; U.form.tkSel = ''; U.sheet = { type: 'task' }; render(); },
+  showQr() { U.sheet = { type: 'qr' }; render(); },
+  editPrises() { U.sheet = { type: 'prises' }; render(); },
   tkSave() { const sel = U.form.tkSel || ''; const t = (sel === OTHER ? (U.form.tkT || '') : sel).trim(); if (!t) { toast(sel === OTHER ? 'Précisez la tâche.' : 'Choisissez une tâche dans la liste.'); return; } if (dispatch('addTask', { id: 't' + uid(), title: t, detail: (U.form.tkD || '').trim() })) { U.sheet = null; render(); } },
   seen(el) { dispatch('seenNote', { noteId: el.dataset.id }); render(); },
   resume() { if (dispatch('resume', {})) toast('Le carnet reprend.'); },
@@ -5038,6 +5080,7 @@ const A = {
   qrNew() {
     withCode('Générer un nouveau QR code désactive l’ancien.', async () => {
       if (isServerMode()) { const r = await guarded(async () => { await newQr(S.current); return true; }); if (r) { save(); toast('Nouveau QR code créé. L’ancien ne fonctionne plus : pensez à réimprimer.'); } return; }
+      const p = P(); p.qrToken = 'AU' + (p.id || 'x').toUpperCase().replace(/[^A-Z0-9]/g, '').slice(0, 6) + '-' + Math.random().toString(36).slice(2, 8).toUpperCase(); save(); render(); toast('Nouveau QR code créé. L’ancien ne fonctionne plus : pensez à réimprimer.');
     });
   },
   /* Inviter */

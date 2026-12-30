@@ -218,7 +218,7 @@ label.ck{display:flex;gap:8px;align-items:center;cursor:pointer}label.ck input{w
 var uidn=1; function uid(pre){return (pre||'id')+(uidn++);}
 var TODAY='2026-12-25';
 var intervenants=[
- {id:'t1',name:'Sophie Renard',role:'Aide-soignante',str:['Hirondelles'],soldeCP:25,soldeRTT:4,secteur:'Cherbourg centre',contrat:'CDI temps plein',tel:'06 00 00 00 11',depuis:'mars 2023',competences:['Toilette','Transferts','Aide aux repas']},
+ {id:'t1',name:'Sophie Renard',role:'Auxiliaire de vie',str:['Hirondelles'],soldeCP:25,soldeRTT:4,secteur:'Cherbourg centre',contrat:'CDI temps plein',tel:'06 00 00 00 11',depuis:'mars 2023',competences:['Toilette','Transferts','Aide aux repas']},
  {id:'t2',name:'Karim Belkacem',role:'Auxiliaire de vie',str:['Hirondelles'],soldeCP:25,soldeRTT:2,secteur:'Tourlaville / Est',contrat:'CDI 28h',tel:'06 00 00 00 12',depuis:'septembre 2024',competences:['Aide à domicile','Courses','Accompagnement']},
  {id:'t3',name:'Lucie Moreau',role:'Aide-soignante',str:['Hirondelles'],soldeCP:25,soldeRTT:6,secteur:'Équeurdreville / Ouest',contrat:'CDI temps plein',tel:'06 00 00 00 13',depuis:'janvier 2022',competences:['Toilette','Transferts','Coordination']}
 ];
@@ -229,7 +229,7 @@ var patients=[
  {id:'a3',name:'Odette Hamel',age:88,dob:'05/01/1938',ville:'Équeurdreville',str:'Hirondelles',fiche:'Maintien à domicile · lutte contre l\u2019isolement',regime:'Normal',familyCarnet:false},
  {id:'a4',name:'Henri Lecorre',age:81,dob:'19/11/1945',ville:'Octeville',str:'Hirondelles',fiche:'Aide à la toilette · aide à l\u2019habillage',regime:'Sans porc',familyCarnet:true},
  {id:'a5',name:'Paulette Guérin',age:82,dob:'03/06/1944',ville:'La Glacerie',str:'Hirondelles',fiche:'Aide aux courses · accompagnement aux repas',regime:'Alimentation mixée',familyCarnet:false},
- {id:'a6',name:'Robert Anquetil',age:77,dob:'24/02/1949',ville:'Querqueville',str:'Hirondelles',fiche:'Accompagnement du quotidien · repères à maintenir',regime:'Normal',familyCarnet:true},
+ {id:'a6',name:'Robert Marchand',age:77,dob:'24/02/1949',ville:'Querqueville',str:'Hirondelles',fiche:'Accompagnement du quotidien · repères à maintenir',regime:'Normal',familyCarnet:true},
  {id:'a7',name:'Yvette Marie',age:90,dob:'09/09/1936',ville:'Cherbourg-en-Cotentin',str:'Hirondelles',fiche:'Grande dépendance · aide complète à la toilette',regime:'Diabétique · sans sel',familyCarnet:true},
  {id:'a8',name:'Lucien Travert',age:85,dob:'15/12/1941',ville:'Tourlaville',str:'Hirondelles',fiche:'Fatigabilité · aide aux déplacements',regime:'Sans sel',familyCarnet:false},
  {id:'a9',name:'Simone Bazin',age:86,dob:'30/04/1940',ville:'Équeurdreville',str:'Hirondelles',fiche:'Aide à la toilette · aide à l\u2019habillage',regime:'Normal',familyCarnet:true},
@@ -336,12 +336,15 @@ var msgs=[                           /* messagerie interne PRO uniquement (coord
 ];
 var interNotif={plan:false,conge:false}; /* indicateurs de nouveautés côté intervenant (démo) */
 var actlog=[];                       /* journal d'activité (traçabilité) */
-function logAct(text){var who=view==='structure'?'Coordination':interById(ME).name.split(' ')[0];actlog.unshift({at:nowHM(),who:who,text:text});}
+var COORD={name:'Claire Fontaine',role:'Coordinatrice'};
+function actorInfo(){if(view==='structure')return {who:COORD.name,role:COORD.role};var m=interById(ME);return m?{who:m.name,role:m.role}:{who:'—',role:''};}
+function actType(text){var t=(text||'').toLowerCase();if(/tâche|tache/.test(t))return 'tache';if(/badg/.test(t))return 'badge';if(/transmission/.test(t))return 'transmission';if(/tournée|tournee|horaire|passage|besoin|planifi|programm/.test(t))return 'planning';if(/congé|conge|astreinte|absence|solde|intervenant|réunion|reunion|entourage|professionnel/.test(t))return 'equipe';return 'autre';}
+function logAct(text){var a=actorInfo();actlog.unshift({at:nowHM(),who:a.who,role:a.role,type:actType(text),text:text});}
 actlog=[
- {at:'Hier 18:12',who:'Lucie',text:'a écrit une transmission (Yvette Marie)'},
- {at:'Hier 14:30',who:'Coordination',text:'a modifié les tournées · 2 intervenants notifiés'},
- {at:'Hier 09:05',who:'Sophie',text:'a badgé son arrivée (Jeanne Lefèvre)'},
- {at:'Avant-hier 16:40',who:'Coordination',text:'a accordé un congé à Lucie'}
+ {at:'Hier 18:12',who:'Lucie Moreau',role:'Aide-soignante',type:'transmission',text:'a écrit une transmission (Yvette Marie)'},
+ {at:'Hier 14:30',who:'Claire Fontaine',role:'Coordinatrice',type:'planning',text:'a modifié les tournées · 2 intervenants notifiés'},
+ {at:'Hier 09:05',who:'Sophie Renard',role:'Auxiliaire de vie',type:'badge',text:'a badgé son arrivée (Jeanne Lefèvre)'},
+ {at:'Avant-hier 16:40',who:'Claire Fontaine',role:'Coordinatrice',type:'equipe',text:'a accordé un congé à Lucie Moreau'}
 ];
 /* Terminologie : patients / clients / usagers (modifiable au réglage) */
 var terme='patients';
@@ -758,7 +761,18 @@ function openAstreinte(){var opts=unaTeam().map(function(m){return '<option valu
 function saveAstreinte(){var w=document.getElementById('asw').value,f=document.getElementById('asf').value,t=document.getElementById('ast').value;if(t<f){toast('Vérifie les dates.');return;}astreinte={who:w,from:f,to:t};sheet=null;logAct('a validé l\u2019astreinte de '+interById(w).name.split(' ')[0]);toast('Astreinte validée · équipe et familles informées');render();}
 function addInter(){var qOpts=['Aide-soignant(e)','Auxiliaire de vie','Agent à domicile','AES (accompagnant éducatif et social)','Autre'].map(function(o){return '<option>'+o+'</option>';}).join('');var cOpts=['CDI temps plein','CDI temps partiel','CDD','Remplaçant'].map(function(o){return '<option>'+o+'</option>';}).join('');sheet='<div class="sheet" onclick="if(event.target===this)closeSheet()"><div class="inner"><div class="h2">Nouvel intervenant</div><div class="small muted">Il apparaîtra aussitôt dans Tournées, Planning et Statistiques.</div><label class="lbl" for="inn">Nom et prénom</label><input id="inn" class="fld" placeholder="Prénom Nom"><label class="lbl" for="inq">Qualité</label><select id="inq" class="fld">'+qOpts+'</select><label class="lbl" for="inc">Type de contrat</label><select id="inc" class="fld">'+cOpts+'</select><div class="row" style="gap:8px"><div class="grow"><label class="lbl" for="ind">Date de début</label><input id="ind" type="date" class="fld" value="'+TODAY+'"></div><div class="grow"><label class="lbl" for="ins">Secteur</label><input id="ins" class="fld" placeholder="Cherbourg centre…"></div></div><button class="btn" onclick="saveInter()">Créer l\u2019intervenant</button><button class="btn ghost" onclick="closeSheet()">Annuler</button></div></div>';render();}
 function saveInter(){var n=(document.getElementById('inn').value||'').trim();if(!n){toast('Indique un nom.');return;}var q=document.getElementById('inq').value,ct=document.getElementById('inc').value,d=document.getElementById('ind').value||TODAY,sec=(document.getElementById('ins').value||'').trim();var dd=new Date(d+'T12:00:00'),dep=MOIS[dd.getMonth()]+' '+dd.getFullYear();var mid=uid('t');intervenants.push({id:mid,name:n,role:q,str:['Hirondelles'],soldeCP:cfg.cpDefaut,soldeRTT:0,secteur:sec||'—',contrat:ct,tel:'',depuis:dep,competences:[]});logAct('a ajouté un intervenant : '+n);toast(surn(n)+' ajouté·e à l\u2019équipe');inviteInter(mid);}
-function inviteInter(mid){var m=interById(mid),c=code();sheet='<div class="sheet" onclick="if(event.target===this)closeSheet()"><div class="inner"><div class="h2">Inviter '+esc(surn(m.name))+'</div><div class="small muted">'+esc(m.name)+' flashe ce QR code (ou saisit le code) pour créer son compte, rattaché aux Hirondelles.</div><div class="qr"></div><div class="code">'+c+'</div><div class="small muted" style="text-align:center">Code unique · usage unique</div><button class="btn ghost" onclick="closeSheet()">Fermer</button></div></div>';render();}
+var inviteCtx=null,inviteMode='qr';
+function inviteInter(mid){var c=code();inviteCtx={mid:mid,code:c,link:'https://autour.app/rejoindre?i='+c.replace('-','').toLowerCase()+'&r=intervenant'};inviteMode='qr';showInviteSheet();}
+function setInviteMode(x){inviteMode=x;showInviteSheet();}
+function copyText(t){try{if(navigator.clipboard&&navigator.clipboard.writeText){navigator.clipboard.writeText(t);toast('Lien copié ✓');return;}}catch(e){}toast('Lien : '+t);}
+function showInviteSheet(){var m=interById(inviteCtx.mid),c=inviteCtx.code,link=inviteCtx.link,sn=esc(surn(m.name));
+ var seg='<div class="row" style="gap:8px;margin:2px 0 12px"><button class="btn '+(inviteMode==='qr'?'':'ghost')+' sm" style="flex:1" onclick="setInviteMode(\'qr\')">Inviter par QR Code</button><button class="btn '+(inviteMode==='link'?'':'ghost')+' sm" style="flex:1" onclick="setInviteMode(\'link\')">Inviter par lien</button></div>';
+ var body=inviteMode==='qr'
+  ? '<div class="qr"></div><div class="code">'+c+'</div><div class="small muted" style="text-align:center">'+sn+' flashe ce QR code avec son téléphone (ou saisit le code).</div>'
+  : '<div class="card" style="word-break:break-all;background:var(--mauve-l);border:1px dashed var(--mauve);font-weight:700;color:var(--mauve-d);padding:10px 12px">'+esc(link)+'</div><button class="btn" onclick="copyText(\''+link+'\')">Copier le lien</button><div class="row" style="gap:8px"><a class="btn ghost sm" style="flex:1;text-align:center;text-decoration:none" href="sms:?&body='+encodeURIComponent('Rejoins Autour (version intervenant) : '+link)+'">SMS</a><a class="btn ghost sm" style="flex:1;text-align:center;text-decoration:none" href="https://wa.me/?text='+encodeURIComponent('Rejoins Autour : '+link)+'" target="_blank" rel="noopener">WhatsApp</a><a class="btn ghost sm" style="flex:1;text-align:center;text-decoration:none" href="mailto:?subject='+encodeURIComponent('Ton accès Autour intervenant')+'&body='+encodeURIComponent('Rejoins Autour (version intervenant) : '+link)+'">Mail</a></div>';
+ sheet='<div class="sheet" onclick="if(event.target===this)closeSheet()"><div class="inner"><div class="h2">Inviter '+sn+'</div>'+seg+body
+  +'<div class="card small" style="line-height:1.55;margin-top:10px;background:#F4F1F9"><b>À l\u2019ouverture du '+(inviteMode==='qr'?'QR code':'lien')+'</b>, l\u2019application Autour <b>version intervenant</b> se télécharge automatiquement — App Store sur iPhone, Google Play sur Android. '+sn+' arrive directement connecté·e en <b>version Intervenant</b>, avec les <b>droits intervenant</b> et le rattachement aux Hirondelles. Rien à configurer.</div>'
+  +'<div class="small muted" style="text-align:center">Code unique · usage unique</div><button class="btn ghost" onclick="closeSheet()">Fermer</button></div></div>';render();}
 
 /* ---------- Export des heures badgées (paie / facturation) ---------- */
 function durHM(mins){return Math.floor(mins/60)+'h'+('0'+(mins%60)).slice(-2);}
@@ -1004,8 +1018,16 @@ function vMessagesInter(){ /* côté intervenant : fil avec la structure */
 function sendMsg(tid,from){var el=document.getElementById('msgx'),v=(el&&el.value||'').trim();var f=document.getElementById('msgf');var att=f&&f.files&&f.files.length?f.files[0].name:null;if(!v&&!att)return;msgs.push({thread:tid,from:from,text:v||'(pièce jointe)',at:nowHM(),att:att});msgJustSent=true;toast('Message envoyé ✓');render();}
 /* ---------- Journal d'activité (traçabilité) ---------- */
 function openActivity(){navDetail({k:'activity'});}
-function vActivity(){var h=backBtn()+'<div class="h2" style="margin-bottom:2px">Journal d\u2019activité</div><div class="small muted" style="margin-bottom:10px">Traçabilité des actions, badgeages et transmissions — horodatées, par personne (RGPD). Historique conservé, consultable même à distance de temps.</div><input class="fld" style="margin-bottom:12px" placeholder="Filtrer (patient, personne, action…)" oninput="filterRows(\'jrow\',this.value)"><div class="card">';
- h+=actlog.length?actlog.map(function(e){return '<div class="row jrow" data-name="'+esc(((e.who||'')+' '+(e.text||'')).toLowerCase())+'" style="padding:9px 0;border-top:1px solid var(--line)"><div class="av" style="width:32px;height:32px;font-size:12px">'+initials(e.who)+'</div><div class="grow"><div class="small"><b>'+esc(e.who)+'</b> '+esc(e.text)+'</div><div class="xs muted">'+esc(e.at)+'</div></div></div>';}).join(''):'<div class="small muted">Aucune activité.</div>';
+var jFilter='all';
+function setJFilter(t){jFilter=t;render();}
+function vActivity(){
+ var TYPES=[['all','Tout'],['tache','Tâches'],['badge','Badgeages'],['transmission','Transmissions'],['planning','Planning'],['equipe','Équipe']];
+ var list=actlog.filter(function(e){return jFilter==='all'||(e.type||'autre')===jFilter;});
+ var chips=TYPES.map(function(t){var n=t[0]==='all'?actlog.length:actlog.filter(function(e){return (e.type||'autre')===t[0];}).length;return '<button class="chip'+(jFilter===t[0]?' on':'')+'" onclick="setJFilter(\''+t[0]+'\')">'+t[1]+(n?' · '+n:'')+'</button>';}).join('');
+ var h=backBtn()+'<div class="h2" style="margin-bottom:2px">Journal d\u2019activité</div><div class="small muted" style="margin-bottom:10px">Traçabilité des actions, badgeages et transmissions — horodatées, nominatives avec la qualité pro (RGPD). Historique conservé, consultable même à distance de temps.</div>';
+ h+='<div class="chips" style="margin-bottom:10px">'+chips+'</div>';
+ h+='<input class="fld" style="margin-bottom:12px" placeholder="Filtrer (patient, personne, action…)" oninput="filterRows(\'jrow\',this.value)"><div class="card">';
+ h+=list.length?list.map(function(e){return '<div class="row jrow" data-name="'+esc(((e.who||'')+' '+(e.role||'')+' '+(e.text||'')).toLowerCase())+'" style="padding:10px 0;border-top:1px solid var(--line)"><div class="av" style="width:34px;height:34px;font-size:12px;flex:0 0 auto">'+initials(e.who)+'</div><div class="grow" style="min-width:0"><div class="small" style="line-height:1.4"><b>'+esc(e.who)+'</b>'+(e.role?' <span class="xs" style="color:var(--mauve);font-weight:800">· '+esc(e.role)+'</span>':'')+' '+esc(e.text)+'</div><div class="xs muted">'+esc(e.at)+'</div></div></div>';}).join(''):'<div class="small muted">Aucune activité pour ce filtre.</div>';
  h+='</div><div class="card small muted" style="line-height:1.5">Chaque consultation et action sensible est tracée et conservée selon la réglementation. Consultable en cas de contrôle ou de litige.</div>';return h;}
 /* ---------- Statistiques ---------- */
 function openStats(){statDate=TODAY;navDetail({k:'stats'});}
@@ -1154,6 +1176,7 @@ function vConsole(){
  h+='<label class="ck" style="margin:2px 0 6px"><input type="checkbox" '+(tourOnlyAssigned?'checked':'')+' onclick="tourOnlyAssigned=!tourOnlyAssigned;render()"> N\u2019afficher que les intervenants en tournée ('+withP+'/'+teamSorted.length+')</label>';
  if(sel){var sp=byId(sel);if(sp)h+='<div class="card" style="background:var(--mauve-l);border:1px dashed var(--mauve);padding:10px 12px"><div class="row" style="gap:8px;align-items:center"><div class="grow small" style="color:var(--mauve-d);font-weight:800;min-width:0">Affecter « '+sp.time+' '+esc(patName(sp.name))+' » → touche un intervenant.</div><button class="btn ghost sm" style="flex:0 0 auto" onclick="poolTap(\''+sel+'\')">Annuler</button></div></div>';}
  h+='<div class="console"><div>';
+ var dayMax=0;teamSorted.forEach(function(m){if(onLeave(m.id,curDate))return;var mm=0;passages.forEach(function(x){if(x.to===m.id&&x.str==='Hirondelles'&&x.date===curDate)mm+=x.dur;});if(mm>dayMax)dayMax=mm;});
  teamSorted.forEach(function(m){
   var cg=onLeave(m.id,curDate);
   if(tourOnlyAssigned){var hasP=passages.some(function(x){return x.to===m.id&&x.str==='Hirondelles'&&x.date===curDate;});if(!hasP&&!cg)return;}
@@ -1168,6 +1191,9 @@ function vConsole(){
   var open=tourAllOpen||tourOpen[m.id];
   h+='<div class="inter interrow'+(sel?' selmode':'')+'" data-name="'+esc(m.name.toLowerCase())+'" data-drop="'+m.id+'" onclick="tourRowClick(\''+m.id+'\')">';
   h+='<div class="ihead"><div class="av">'+initials(m.name)+'</div><div class="grow" style="min-width:0"><div style="font-weight:900">'+esc(m.name)+'</div><div class="xs muted" style="white-space:nowrap;overflow:hidden;text-overflow:ellipsis">'+(ps.length?ps.map(function(p){return p.time;}).join(' · ')+(mn?' · '+durHM(mn):''):'Aucun passage')+'</div></div>'+(ind.length?'<span class="chip busy" style="flex:0 0 auto" title="Indisponibilité signalée">indispo</span>':'')+'<span class="chip m" style="flex:0 0 auto">'+ps.length+'</span><span class="ichev">'+(open?'▾':'▸')+'</span></div>';
+  /* Jauge de charge — même lecture que les Statistiques, toujours visible pour voir l'équilibre des tournées */
+  if(ps.length){var done=ps.filter(function(x){return x.state==='done';}).length;var pct=dayMax?Math.round(mn/dayMax*100):0;
+   h+='<div style="padding:4px 10px 2px"><div class="row" style="justify-content:space-between"><span class="xs muted">'+ps.length+' passage'+(ps.length>1?'s':'')+' · '+done+' validé'+(done>1?'s':'')+'</span><span class="xs muted" style="font-weight:800">'+durHM(mn)+'</span></div><div style="height:7px;background:var(--mauve-l);border-radius:4px;margin-top:4px;overflow:hidden"><div style="height:100%;width:'+Math.min(100,pct)+'%;background:var(--mauve)"></div></div></div>';}
   if(open){
    if(ps.length) h+='<div class="xs muted" style="margin-top:6px">'+durHM(mn)+' d\u2019intervention hors trajets</div>';
    h+='<div class="slot">'+(ps.length?ps.map(pchip).join(''):'<span class="xs muted">Dépose un créneau ici (ou touche un créneau, puis cette ligne)</span>')+'</div>';
