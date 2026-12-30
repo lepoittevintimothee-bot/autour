@@ -212,7 +212,7 @@ var FONCTIONS_COORD=['Coordinateur','Coordinatrice','Infirmier coordinateur','In
 var FONCTIONS_INTER=['Auxiliaire de vie','Aide à domicile','Aide-soignant','Aide-soignante','AES','Infirmier','Infirmière','Ergothérapeute','Psychologue','Agent à domicile'];
 function accessLevel(role){var r=(role||'').toLowerCase();if(/coordin|responsable de secteur|cadre de sant/.test(r))return 'PRO';return 'INTER';}
 var ACCESS={PRO:{t:'Accès coordination (format Pro)',d:'Tableau de bord, dossiers complets, badgeages, planning et transmissions de toutes ses structures.',c:'#2F5D8A',bg:'#E3ECF5'},INTER:{t:'Accès intervenant',d:'Ses passages du jour, badgeage et transmissions — pas le tableau de bord de coordination.',c:'#8A3E17',bg:'#FBEEE4'},FAM:{t:'Accès famille',d:'Le journal des aidants en consultation : passages, traitements, transmissions. Lecture seule.',c:'#2E6B4A',bg:'#E4F0E9'}};
-function accessBadge(level){var a=ACCESS[level]||ACCESS.INTER;return '<div class="kpi" style="padding:12px 14px;background:'+a.bg+';border:1px solid '+a.c+'33"><div style="font-weight:900;color:'+a.c+';font-size:14px">Droits : '+a.t+'</div><div style="font-size:12.5px;color:var(--muted);font-weight:600;margin-top:3px;line-height:1.45">'+a.d+'</div></div>';}
+function accessBadge(level){var a=ACCESS[level]||ACCESS.INTER;return '<div class="kpi" style="padding:12px 14px;margin:10px 0 14px;background:'+a.bg+';border:1px solid '+a.c+'33"><div style="font-weight:900;color:'+a.c+';font-size:14px">Droits : '+a.t+'</div><div style="font-size:12.5px;color:var(--muted);font-weight:600;margin-top:3px;line-height:1.45">'+a.d+'</div></div>';}
 function fonctionSelect(cur,kind){var opt=function(v){return '<option'+(cur===v?' selected':'')+'>'+v+'</option>';};return '<label class="f">Qualité / fonction pro</label><select class="in" onchange="setFonction(this.value)"><optgroup label="Coordination (format Pro)">'+FONCTIONS_COORD.map(opt).join('')+'</optgroup><optgroup label="Intervention (version Intervenant)">'+FONCTIONS_INTER.map(opt).join('')+'</optgroup>'+((FONCTIONS_COORD.concat(FONCTIONS_INTER).indexOf(cur)<0&&cur)?'<optgroup label="Autre"><option selected>'+esc(cur)+'</option></optgroup>':'')+'</select>';}
 function setFonction(v){var d=S.sheet.draft;if(S.sheet.kind==='pro')d.role=v;else d.qualif=v;render();}
 function activeToggle(d){var on=d.actif!==false;return '<label class="f">Compte actif</label><div class="row" style="justify-content:space-between;background:#fff;border:1px solid var(--line);border-radius:12px;padding:10px 14px"><div class="main"><b style="font-size:14px">'+(on?'Actif':'Désactivé')+'</b><div class="meta">'+(on?'Accède à l\u2019application selon ses droits.':'Ne peut plus se connecter.')+'</div></div><button class="sw'+(on?' on':'')+'" onclick="S.sheet.draft.actif='+(on?'false':'true')+';render()" aria-label="Activer ou désactiver"><i></i></button></div>';}
@@ -284,18 +284,12 @@ var VIEWS=[['dash','Tableau de bord'],['struct','Structures'],['pat','Patients']
 function render(){
  if(!S.logged){renderLogin('');return;}
  var hadSheet=app.dataset.sh==='1';
- var detOpen=S.detail&&S.detail.kind==='struct';var focus=detOpen?(S.detail.focus||'all'):'';
- var nav='';
- VIEWS.forEach(function(v){
+ var detOpen=S.detail&&S.detail.kind==='struct';
+ var nav=VIEWS.map(function(v){
    var base=v[0];
-   var isOn=detOpen?(base==='struct'&&focus==='all'):(S.view===base);
-   var click=(base==='struct'&&detOpen)?'setStructFocus(\'all\')':'go(\''+base+'\')';
-   nav+='<button class="'+(isOn?'on':'')+'" onclick="'+click+'">'+ic(base)+'<span>'+v[1]+'</span>'+(base==='struct'?'<span class="badge">'+DB.structures.length+'</span>':'')+'</button>';
-   if(base==='struct'&&detOpen){
-     nav+='<button class="subnav'+(focus==='pro'?' on':'')+'" onclick="setStructFocus(\'pro\')">'+ic('pro')+'<span>Coordination</span></button>';
-     nav+='<button class="subnav'+(focus==='inter'?' on':'')+'" onclick="setStructFocus(\'inter\')">'+ic('inter')+'<span>Intervenants</span></button>';
-   }
- });
+   var isOn=detOpen?(base==='struct'):(S.view===base);
+   return '<button class="'+(isOn?'on':'')+'" onclick="go(\''+base+'\')">'+ic(base)+'<span>'+v[1]+'</span>'+(base==='struct'?'<span class="badge">'+DB.structures.length+'</span>':'')+'</button>';
+ }).join('');
  var tbar=VIEWS.map(function(v){return '<button class="'+(!detOpen&&S.view===v[0]?'on':'')+'" onclick="go(\''+v[0]+'\')">'+ic(v[0])+'<span>'+v[1].split(' ')[0]+'</span></button>';}).join('');
 
  app.innerHTML=''
@@ -312,14 +306,14 @@ function render(){
  app.dataset.sh=S.sheet?'1':'0';
 }
 function go(v){S.view=v;S.q='';S.detail=null;window.scrollTo(0,0);render();}
-function openStruct(id){S.view='struct';S.detail={kind:'struct',id:id,focus:'all'};window.scrollTo(0,0);render();}
+function openStruct(id){S.view='struct';S.detail={kind:'struct',id:id,focus:'pro'};window.scrollTo(0,0);render();}
 function setStructFocus(f){if(S.detail){S.detail.focus=f;var sc=document.querySelector('main>.scroll');if(sc)sc.scrollTop=0;render();}}
 function closeDetail(){S.detail=null;render();}
 function detailRender(){if(S.detail&&S.detail.kind==='struct')return structDetail(S.detail.id);return '';}
 /* ---------- Détail d'une structure : utilisateurs + patients + actions ---------- */
 function structDetail(id){
  var s=DB.structures.find(function(x){return x.id===id;});if(!s)return VIEWRENDER.dash();
- var foc=(S.detail&&S.detail.focus)||'all';
+ var foc=(S.detail&&S.detail.focus)||'pro';if(foc==='all')foc='pro';
  var pros=DB.pros.filter(function(p){return p.structs.indexOf(id)>=0;});
  var inters=DB.intervenants.filter(function(i){return i.structs.indexOf(id)>=0;});
  var pats=DB.patients.filter(function(a){return a.structs.indexOf(id)>=0;});
@@ -337,9 +331,14 @@ function structDetail(id){
  return '<div class="top"><button class="icon-btn" onclick="closeDetail()" title="Retour" style="margin-right:4px"><svg width="20" height="20" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2.2" stroke-linecap="round" stroke-linejoin="round"><path d="M15 18l-6-6 6-6"/></svg></button><div><h2>'+esc(s.nom)+'</h2><div class="sub"><span class="tag '+s.type.toLowerCase()+' sm">'+s.type+'</span> · '+esc(s.ville)+' · '+esc(s.tel)+'</div></div><div class="grow"></div><button class="btn ghost" onclick="openEdit(\'struct\',\''+id+'\')">Modifier la structure</button></div>'
   +'<div class="scroll">'
   +'<div class="grid" style="margin-bottom:14px">'+kpi(pats.length,'Patients','')+kpi(inters.length,'Intervenants','')+kpi(pros.length,'Coordination','')+'</div>'
-  +((foc==='all'||foc==='pro')?sec('Coordination',pros.length,'pro',pros.map(function(p){return personRow(p,'pro');}).join('')):'')
-  +((foc==='all'||foc==='inter')?sec('Intervenants',inters.length,'inter',inters.map(function(i){return personRow(i,'inter');}).join('')):'')
-  +(foc==='all'?sec('Patients',pats.length,'pat',pats.map(patRow).join('')):'')
+  +'<div class="pick seg" style="margin-bottom:14px">'
+    +'<button class="'+(foc==='pro'?'on':'')+'" onclick="setStructFocus(\'pro\')">Coordination · '+pros.length+'</button>'
+    +'<button class="'+(foc==='inter'?'on':'')+'" onclick="setStructFocus(\'inter\')">Intervenants · '+inters.length+'</button>'
+    +'<button class="'+(foc==='pat'?'on':'')+'" onclick="setStructFocus(\'pat\')">Patients · '+pats.length+'</button>'
+  +'</div>'
+  +(foc==='pro'?sec('Coordination',pros.length,'pro',pros.map(function(p){return personRow(p,'pro');}).join('')):'')
+  +(foc==='inter'?sec('Intervenants',inters.length,'inter',inters.map(function(i){return personRow(i,'inter');}).join('')):'')
+  +(foc==='pat'?sec('Patients',pats.length,'pat',pats.map(patRow).join('')):'')
   +'</div>';
 }
 /* Ajouter un utilisateur/patient déjà rattaché à cette structure */
