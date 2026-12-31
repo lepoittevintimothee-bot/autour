@@ -3720,7 +3720,7 @@ function vAccueil() {
   h += '<div class="hero"><div class="ph">' + esc(initial(p.label.replace(/^(Mamie|Papi) /, ''))) + '</div><div style="flex:1;min-width:0;position:relative;z-index:1"><div class="small" style="font-weight:700;color:#C9DBEC">Autour de</div><div style="font-size:22px;font-weight:900;line-height:1.15">' + esc(p.label) + '</div>' +
     '<a href="#/inviter" style="color:#fff;font-size:13px;font-weight:700;display:inline-block;margin-top:6px">' + familyCount(p) + ' proche' + (familyCount(p) > 1 ? 's' : '') + ' · inviter</a></div></div>';
   var _noAlert = !rem.length && !prioNotes.length && !p.paused && !p.closed;
-  if (_noAlert) h += '<div class="banner green" style="margin-bottom:4px"><div class="grow"><b>✅ Tout va bien pour ' + esc(p.label.replace(/^(Mamie|Papi) /, '')) + ' aujourd’hui.</b>' + (todays.length ? '<br><span class="small">' + todays.length + ' rendez-vous prévu' + (todays.length > 1 ? 's' : '') + '.</span>' : '') + '</div></div>';
+  if (_noAlert) h += '<div class="banner green" style="margin-bottom:4px"><div class="grow"><b>✅ Tout est à jour pour ' + esc(p.label.replace(/^(Mamie|Papi) /, '')) + ' aujourd’hui.</b>' + (todays.length ? '<br><span class="small">' + todays.length + ' rendez-vous prévu' + (todays.length > 1 ? 's' : '') + '.</span>' : '') + '</div></div>';
   for (const r of rem) {
     if (r.quiet) h += '<div class="banner grey"><div class="small"><b>Heures calmes.</b> ' + esc(r.text) + ' Le rappel attendra 7 h (sauf urgence).</div></div>';
     else h += '<div class="banner warm"><div class="grow small"><b style="color:#7A3A12">Rappel</b> · ' + esc(r.text) + '<br>Envoyé à ' + esc(reminderTarget()) + '.</div>' +
@@ -4159,8 +4159,7 @@ function vReglages() {
     '<div class="li"><div class="grow"><b>Mode sécurisé</b><span class="s">' + (st.code ? 'Code défini · demandé pour modifier' : 'Code à 4 chiffres pour modifier ou supprimer') + '</span></div>' + sw(st.secure, 'tglSecure', 'Mode sécurisé') + '</div>' +
     '<div class="li"><div class="grow"><b>Verrouiller l’accès à l’appli</b><span class="s">' + (st.applock.on ? 'Activé · code' + (st.applock.bio ? ' ou biométrie' : '') + ' à l’ouverture' : 'Protéger l’ouverture (données de santé) · au choix') + '</span></div>' + sw(st.applock.on, 'tglApplock', 'Verrouiller l’accès') + '</div>' +
     (st.applock.on ? '<button class="li" data-a="setAppCode" style="width:100%;text-align:left;background:none;border:0;cursor:pointer"><div class="grow"><b>Modifier le code</b><span class="s">Code à 4 chiffres</span></div>' + I.chev + '</button>' +
-      '<div class="li"><div class="grow"><b>Déverrouillage biométrique</b><span class="s">Face ID / empreinte</span></div>' + sw(st.applock.bio, 'tglAppBio', 'Biométrie') + '</div>' +
-      '<div class="li"><label class="grow" for="appdelay"><b>Verrouillage automatique</b><span class="s">Après inactivité</span></label><select id="appdelay" class="field" style="width:120px" data-f="appdelay">' + [1, 2, 5, 10, 15].map((n) => '<option value="' + n + '"' + (st.applock.delay === n ? ' selected' : '') + '>' + n + ' min</option>').join('') + '</select></div>' : '');
+      '<div class="li"><div class="grow"><b>Déverrouillage biométrique</b><span class="s">Face ID / empreinte</span></div>' + sw(st.applock.bio, 'tglAppBio', 'Biométrie') + '</div>' : '');
   if (p) h += '<div class="li"><div class="grow"><b>Planning de garde</b><span class="s">' + (ps.gardes ? 'Les rappels vont à la personne de garde' : 'Désactivé · à activer si besoin') + '</span></div>' + sw(ps.gardes, 'tglGardes', 'Planning de garde') + '</div>' +
     (ps.gardes ? '<div class="li"><label class="grow" for="garde"><b>De garde cette semaine</b></label><select id="garde" class="field" style="width:150px" data-f="garde" data-carnet="garde">' + ['<option value="">Personne</option>'].concat(peopleNames().map((n) => '<option' + (ps.garde === n ? ' selected' : '') + '>' + esc(n) + '</option>')).join('') + '</select></div>' : '');
   h += '</div>' + (st.secure && st.code ? '<button class="btn" data-a="enterSecure">' + I.lock + 'Passer en mode sécurisé</button>' : '') +
@@ -4458,7 +4457,7 @@ function vAppLock() {
     '<div class="pins">' + [0, 1, 2, 3].map((i) => '<span class="pin' + (i < code.length ? ' on' : '') + '"></span>').join('') + '</div></div>' +
     '<div class="keypad">' + keys.map((k) => k ? '<button class="key" data-a="appUnlock" data-k="' + k + '" aria-label="' + (k === '⌫' ? 'Effacer' : k) + '">' + k + '</button>' : '<span></span>').join('') + '</div>' +
     (bio ? '<button class="btn ghost" data-a="appBio" style="margin:0 auto;max-width:320px">' + I.lock + ' Face ID / empreinte</button>' : '') +
-    '<div class="xs muted" style="text-align:center">🔒 Données de santé — accès protégé. Verrouillage auto après ' + S.setup.applock.delay + ' min d’inactivité.</div>' +
+    '<div class="xs muted" style="text-align:center">🔒 Données de santé — accès protégé à l’ouverture.</div>' +
     '</div></div>';
 }
 
@@ -4537,7 +4536,7 @@ function vSheet() {
   } else if (s.type === 'setcode') {
     h += '<div class="h2">Choisir un code</div><div class="small muted">4 chiffres, à partager uniquement avec la famille.</div><input id="newCode" class="field" data-f="newCode" inputmode="numeric" maxlength="4" autocomplete="off" aria-label="Nouveau code" style="letter-spacing:10px;font-size:22px" value="' + esc(fv('newCode')) + '"><button class="btn" data-a="setCodeOk">Enregistrer</button>';
   } else if (s.type === 'setapplock') {
-    h += '<div class="h2">Verrouiller l’accès</div><div class="small muted">Choisissez un code à 4 chiffres. L’appli demandera ce code (ou la biométrie) à l’ouverture et après une période d’inactivité — parce qu’elle contient des données de santé.</div><input id="newAppCode" class="field" data-f="newAppCode" inputmode="numeric" maxlength="4" autocomplete="off" aria-label="Code à 4 chiffres" style="letter-spacing:10px;font-size:22px" value="' + esc(fv('newAppCode')) + '"><button class="btn" data-a="appLockSave">Activer le verrouillage</button><button class="btn ghost" data-a="closeSheet">Annuler</button>';
+    h += '<div class="h2">Verrouiller l’accès</div><div class="small muted">Choisissez un code à 4 chiffres. L’appli demandera ce code (ou la biométrie) à l’ouverture — parce qu’elle contient des données de santé.</div><input id="newAppCode" class="field" data-f="newAppCode" inputmode="numeric" maxlength="4" autocomplete="off" aria-label="Code à 4 chiffres" style="letter-spacing:10px;font-size:22px" value="' + esc(fv('newAppCode')) + '"><button class="btn" data-a="appLockSave">Activer le verrouillage</button><button class="btn ghost" data-a="closeSheet">Annuler</button>';
   } else if (s.type === 'docAdd') {
     h += '<div class="h2">Ajouter un document</div><div class="small muted">Une ordonnance, des résultats… La photo se range dans Documents et la coordination est prévenue aussitôt.</div>' +
       (U.docSrc ? '<img src="' + esc(U.docSrc) + '" alt="Aperçu du document" style="width:100%;max-height:40vh;object-fit:contain;border-radius:12px;margin:8px 0">' : '') +
@@ -5423,8 +5422,9 @@ setInterval(() => {
 /* ---------- Verrouillage d'accès optionnel (données de santé) ---------- */
 function appBump() { U.lastAct = Date.now(); }
 ['click', 'keydown', 'touchstart', 'pointerdown'].forEach((ev) => document.addEventListener(ev, appBump, { passive: true }));
-setInterval(() => { if (!PRO_ONLY && S.setup && S.setup.applock && S.setup.applock.on && S.setup.done && !U.locked) { if (Date.now() - U.lastAct > (S.setup.applock.delay || 5) * 60000) { U.locked = true; U.appcode = ''; render(); } } }, 15000);
-document.addEventListener('visibilitychange', () => { if (document.visibilityState === 'hidden') { if (!PRO_ONLY && S.setup && S.setup.applock && S.setup.applock.on && S.setup.done) { U.locked = true; U.appcode = ''; } } else if (U.locked) { render(); } });
+/* Côté famille : pas de verrouillage automatique (ni inactivité, ni passage en arrière-plan).
+   Le verrouillage optionnel ne protège que l'ouverture de l'appli (démarrage à froid). */
+document.addEventListener('visibilitychange', () => { if (document.visibilityState !== 'hidden' && U.locked) { render(); } });
 
 /* ---------- Démarrage ---------- */
 (async function start() {

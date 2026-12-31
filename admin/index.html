@@ -113,8 +113,10 @@ main{flex:1;min-width:0;min-height:0;display:flex;flex-direction:column}
 /* Exports — mise en page */
 .expsec{background:#fff;border:1px solid var(--line);border-radius:var(--radius);padding:16px;margin-bottom:13px;box-shadow:var(--shadow)}
 .expstep{font-size:11.5px;font-weight:900;letter-spacing:.4px;text-transform:uppercase;color:var(--adm);margin-bottom:12px}
-.exptypes{display:grid;grid-template-columns:repeat(auto-fit,minmax(150px,1fr));gap:10px}
-.exptype{display:flex;flex-direction:column;align-items:flex-start;gap:9px;padding:14px;border:1.5px solid var(--line);border-radius:14px;background:#fff;font-weight:800;font-size:14px;color:var(--ink);transition:transform var(--mo-fast),border-color var(--mo-fast),background var(--mo-fast)}
+.exptypes{display:grid;grid-template-columns:repeat(2,1fr);gap:10px}
+@media(min-width:560px){.exptypes{grid-template-columns:repeat(3,1fr)}}
+.exptype{display:flex;flex-direction:row;align-items:center;gap:10px;padding:13px 14px;border:1.5px solid var(--line);border-radius:14px;background:#fff;font-weight:800;font-size:14px;color:var(--ink);transition:transform var(--mo-fast),border-color var(--mo-fast),background var(--mo-fast)}
+.exptype svg{flex:0 0 auto}
 .exptype .tbic{width:22px;height:22px;color:var(--muted)}
 .exptype.on{border-color:var(--adm);background:var(--adm);color:#fff;box-shadow:0 8px 18px rgba(30,40,70,.20)}
 .exptype.on .tbic{color:#fff}
@@ -2670,7 +2672,7 @@ function structDetail(id){
     +'<div class="acts"><button class="icon-btn" title="Modifier" onclick="openEdit(\'pat\',\''+a.id+'\')"><svg width="17" height="17" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.7" stroke-linecap="round" stroke-linejoin="round"><path d="M12 20h9M16.5 3.5a2.1 2.1 0 0 1 3 3L7 19l-4 1 1-4z"/></svg></button></div></div>';
  }
  function sec(title,count,addKind,rows,note){
-   return '<div class="card"><div class="hd"><h3>'+esc(title)+' ('+count+')</h3><div class="grow"></div><button class="btn sm" onclick="addToStruct(\''+addKind+'\',\''+id+'\')">+ Ajouter</button></div>'+(note?'<div class="meta" style="color:var(--muted);margin:-4px 2px 10px;line-height:1.45">'+note+'</div>':'')+(rows||'<div class="empty" style="padding:22px">Aucun pour l\u2019instant</div>')+'</div>';
+   return '<div class="card"><div class="hd"><h3>'+esc(title)+' ('+count+')</h3><div class="grow"></div><button class="btn sm" onclick="addToStruct(\''+addKind+'\',\''+id+'\')">+ Ajouter</button></div>'+(note?'<div style="display:flex;gap:8px;align-items:flex-start;background:var(--adm-l);border-radius:12px;padding:10px 12px;margin:2px 0 12px;color:var(--adm);font-size:12.5px;line-height:1.5"><span style="flex:0 0 auto">ℹ️</span><span>'+note+'</span></div>':'')+(rows||'<div class="empty" style="padding:22px">Aucun pour l\u2019instant</div>')+'</div>';
  }
  return '<div class="top"><button class="icon-btn" onclick="closeDetail()" title="Retour" style="margin-right:4px"><svg width="20" height="20" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2.2" stroke-linecap="round" stroke-linejoin="round"><path d="M15 18l-6-6 6-6"/></svg></button><div><h2>'+esc(s.nom)+'</h2><div class="sub"><span class="tag '+s.type.toLowerCase()+' sm">'+s.type+'</span> · '+esc(s.ville)+' · '+esc(s.tel)+'</div></div><div class="grow"></div><button class="btn ghost" onclick="openEdit(\'struct\',\''+id+'\')">Modifier la structure</button></div>'
   +'<div class="scroll">'
@@ -2705,8 +2707,9 @@ var VIEWRENDER={
   var inactifs=DB.intervenants.filter(function(x){return !x.actif;}).length;
   var nonAff=DB.patients.filter(function(x){return !x.structs.length;}).length+DB.intervenants.filter(function(x){return !x.structs.length;}).length;
   var perStruct=DB.structures.map(function(s){
-    return '<div class="row"><div class="avatar">'+esc(stIni(s.nom))+'</div>'
-     +'<div class="main"><b>'+esc(s.nom)+'</b><div class="meta"><span class="tag '+s.type.toLowerCase()+' sm">'+s.type+'</span> · '+countIn(DB.patients,s.id)+' patients · '+countIn(DB.intervenants,s.id)+' intervenants · '+countIn(DB.pros,s.id)+' pros</div></div></div>';
+    return '<div class="row"><button onclick="openStruct(\''+s.id+'\')" style="all:unset;cursor:pointer;display:flex;align-items:center;gap:12px;flex:1;min-width:0"><div class="avatar">'+esc(stIni(s.nom))+'</div>'
+     +'<div class="main"><b>'+esc(s.nom)+'</b><div class="meta"><span class="tag '+s.type.toLowerCase()+' sm">'+s.type+'</span> · '+countIn(DB.patients,s.id)+' patients · '+countIn(DB.intervenants,s.id)+' intervenants · '+countIn(DB.pros,s.id)+' pros</div></div></button>'
+     +'<div class="acts"><button class="icon-btn" title="Ouvrir" onclick="openStruct(\''+s.id+'\')"><svg width="18" height="18" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2.2" stroke-linecap="round" stroke-linejoin="round"><path d="M9 6l6 6-6 6"/></svg></button></div></div>';
   }).join('');
   return head('Tableau de bord','Vue d\'ensemble de toutes les structures')
    +'<div class="scroll">'
@@ -2770,14 +2773,12 @@ var VIEWRENDER={
   var orphan=allU.filter(function(u){return !u.structs.length;});
   if(orphan.length)cards+='<div class="card"><div class="hd"><h3>Non rattachés</h3>'+badge(orphan.length)+'</div>'+orphan.map(userRow).join('')+'</div>';
   var adminRow=function(u){return '<div class="row'+(u.actif?'':' off')+'"><button onclick="openEdit(\'admin\',\''+u.id+'\')" style="all:unset;cursor:pointer;display:flex;align-items:center;gap:12px;flex:1;min-width:0"><div class="avatar" style="background:var(--adm);color:#fff">'+esc(ini(u.prenom,u.nom))+'</div><div class="main"><b>'+esc(u.prenom+' '+u.nom)+'</b><div class="meta">'+esc(u.role)+' · '+esc(u.login)+'</div></div></button><div class="acts"><button class="btn ghost sm" onclick="resetPwd(\'admin\',\''+u.id+'\')">Réinit.</button>'+(u.role==='Super-admin'?'':'<div class="sw '+(u.actif?'on':'')+'" onclick="toggleActif(\'admin\',\''+u.id+'\')"><i></i></div>')+'</div></div>';};
-  var adminCard='<div class="card"><div class="hd"><h3>Administrateurs</h3><div class="grow"></div><button class="btn sm" onclick="openAdd(\'admin\')">+ Ajouter</button></div><div class="meta" style="color:var(--muted);margin:-4px 2px 10px;line-height:1.45">Accès à la console (toutes les structures). Vous pouvez créer d\u2019autres administrateurs, avec leur identifiant et mot de passe.</div>'+DB.admins.map(adminRow).join('')+'</div>';
-  var ldOpts=[1,2,5,10,15].map(function(n){return '<option value="'+n+'"'+(S.lockDelay===n?' selected':'')+'>'+n+' minute'+(n>1?'s':'')+'</option>';}).join('');
+  var adminCard='<div class="card"><div class="hd"><h3>Administrateurs</h3><div class="grow"></div><button class="btn sm" onclick="openAdd(\'admin\')">+ Ajouter</button></div><div style="display:flex;gap:8px;align-items:flex-start;background:var(--adm-l);border-radius:12px;padding:10px 12px;margin:2px 14px 12px;color:var(--adm);font-size:12.5px;line-height:1.5"><span>ℹ️</span><span>Accès à la console (toutes les structures). Vous pouvez créer d\u2019autres administrateurs, avec leur identifiant et mot de passe.</span></div>'+DB.admins.map(adminRow).join('')+'</div>';
   return head('Comptes & droits','Les accès sont organisés par structure. Activez, désactivez ou réinitialisez chaque utilisateur.')
    +'<div class="scroll">'+adminCard+cards
    +'<div class="card"><div class="hd"><h3>Sécurité</h3></div>'
-    +'<label class="f">Verrouillage automatique après inactivité</label><select class="in" style="max-width:220px" onchange="S.lockDelay=+this.value;admBump()">'+ldOpts+'</select>'
-    +'<div class="row" style="margin-top:12px"><div class="main"><b>Mon mot de passe</b><div class="meta">Accès protégé par mot de passe ou biométrie — données de santé</div></div><div class="acts"><button class="btn ghost sm" onclick="renderCreate()">Modifier</button></div></div>'
-    +'<div class="meta" style="margin-top:4px;color:var(--muted)">🔒 Session verrouillée automatiquement, puis ré-authentification par mot de passe ou biométrie.</div>'
+    +'<div class="row"><div class="main"><b>Mon mot de passe</b><div class="meta">Accès à la console protégé par mot de passe ou biométrie — données de santé</div></div><div class="acts"><button class="btn ghost sm" onclick="renderCreate()">Modifier</button></div></div>'
+    +'<div style="padding:12px 16px"><div style="display:flex;gap:8px;align-items:flex-start;background:var(--adm-l);border-radius:12px;padding:10px 12px;color:var(--adm);font-size:12.5px;line-height:1.5"><span>ℹ️</span><span>Le délai de verrouillage automatique après inactivité est réglé par <b>chaque structure</b> (coordination), sous sa responsabilité — il ne se règle pas globalement depuis la console.</span></div></div>'
    +'</div></div>';
  }
 };
@@ -2872,22 +2873,41 @@ function slugName(s){return (s||'').trim().toLowerCase().normalize('NFD').replac
 function interLoginBase(prenom,nom){var p=slugName(prenom),n=slugName(nom);return (p&&n)?p[0]+'.'+n:'';}
 function interLoginUnique(prenom,nom,selfId){var base=interLoginBase(prenom,nom);if(!base)return '';var used={};DB.intervenants.concat(DB.pros).forEach(function(u){if(u.id===selfId)return;var l=(u.login||u.email||'').toLowerCase().replace(/@.*/,'');if(l)used[l]=1;});if(!used[base])return base;var i=1;while(used[base+i])i++;return base+i;}
 function interLoginSync(){var d=S.sheet.draft;d.login=interLoginUnique(d.prenom,d.nom,S.sheet.id);var el=document.getElementById('aclogin');if(el)el.value=d.login||'—';}
+function cap(s){s=String(s||'');return s.charAt(0).toUpperCase()+s.slice(1);}
+function demoChosenPwd(d){var p=cap((d.prenom||'User').replace(/[^A-Za-z]/g,''))+(d.nom||'Autour').replace(/[^A-Za-z]/g,'').toLowerCase()+'2026!';if(!pwValid(p))p='Autour'+p+'7!';return p;}
+function regenTempPwd(){S.sheet.draft.pwd=genTempPwd();S.sheet.draft.tempPwd=true;render();}
 function credFields(d,k){
  var isNew=!S.sheet.id;
  var auto=(k==='inter');
  var login=auto?(d.login||interLoginUnique(d.prenom,d.nom,S.sheet.id)):(d.login||d.email||'');
  if(auto)d.login=login;
- var stNom=(d.structs&&d.structs.length)?((DB.structures.find(function(s){return s.id===d.structs[0];})||{}).nom||'sa structure'):'sa structure';
+ var multi=(d.structs&&d.structs.length>1);
+ var stNom=(d.structs&&d.structs.length)?(multi?'ses '+d.structs.length+' structures':((DB.structures.find(function(s){return s.id===d.structs[0];})||{}).nom||'sa structure')):'sa structure';
  var idField=auto
    ? '<label class="f">Identifiant de connexion</label><input id="aclogin" class="in" value="'+esc(login||'—')+'" readonly style="background:#F0F3F8;color:var(--adm-d)"><div class="meta" style="color:var(--muted);margin-top:4px">Généré automatiquement : initiale du prénom.nom (ex. p.durant). Un chiffre est ajouté en cas d\u2019homonyme (p.durant1, p.durant2…).</div>'
    : '<label class="f">Identifiant (e-mail de connexion)</label><input class="in" value="'+esc(login)+'" placeholder="prenom.nom@structure.fr" oninput="S.sheet.draft.login=this.value">';
- var h='<div class="credsec"><div class="qrcard-h" style="margin-bottom:10px">Identifiants de connexion</div>'
-  +idField
-  +'<label class="f" style="margin-top:10px">Mot de passe'+(isNew?'':' <span style="font-weight:600;color:var(--muted)">(laisser vide pour ne pas changer)</span>')+'</label><input id="acpwd" class="in" type="password" placeholder="'+(isNew?'Choisir un mot de passe':'••••••••')+'" autocomplete="new-password" value="'+esc(d.pwd||'')+'" oninput="S.sheet.draft.pwd=this.value;acPwCheck()">'
-  +'<ul class="pwrules" id="acrules">'+PWRULES.map(function(r){return '<li id="ar-'+r.k+'" class="pwrule"><span class="pwdot"></span>'+r.t+'</li>';}).join('')+'</ul>'
-  +(k==='admin'?'<div class="meta" style="color:var(--muted);line-height:1.5;margin-top:4px">🔒 Accès à la console d\u2019administration (toutes les structures).</div>':'<div class="meta" style="color:var(--muted);line-height:1.5;margin-top:4px">🔒 Cloisonnement : cet identifiant et ce mot de passe ouvrent uniquement <b>'+esc(stNom)+'</b>. Chaque structure a ses propres accès.</div>')
-  +'</div>';
- return h;
+ // --- Administrateur : mot de passe défini directement (console) ---
+ if(k==='admin'){
+   return '<div class="credsec"><div class="qrcard-h" style="margin-bottom:10px">Identifiants de connexion</div>'+idField
+    +'<label class="f" style="margin-top:10px">Mot de passe'+(isNew?'':' <span style="font-weight:600;color:var(--muted)">(laisser vide pour ne pas changer)</span>')+'</label><input id="acpwd" class="in" type="password" placeholder="'+(isNew?'Choisir un mot de passe':'••••••••')+'" autocomplete="new-password" value="'+esc(d.pwd||'')+'" oninput="S.sheet.draft.pwd=this.value;acPwCheck()">'
+    +'<ul class="pwrules" id="acrules">'+PWRULES.map(function(r){return '<li id="ar-'+r.k+'" class="pwrule"><span class="pwdot"></span>'+r.t+'</li>';}).join('')+'</ul>'
+    +'<div class="meta" style="color:var(--muted);line-height:1.5;margin-top:4px">🔒 Accès à la console d\u2019administration (toutes les structures).</div></div>';
+ }
+ // --- Coordination / Intervenant : mot de passe temporaire, puis réinitialisation ---
+ var cloison='<div class="meta" style="color:var(--muted);line-height:1.5;margin-top:10px">🔒 Cloisonnement : cet identifiant et ce mot de passe ouvrent '+(multi?'<b>'+esc(stNom)+'</b>, et uniquement celles-là':'uniquement <b>'+esc(stNom)+'</b>')+'. Un seul identifiant / mot de passe suffit, même pour plusieurs structures.</div>';
+ var pw;
+ if(isNew){
+   if(!d.pwd||!d.tempPwd){d.pwd=d.pwd||genTempPwd();d.tempPwd=true;}
+   pw='<label class="f" style="margin-top:10px">Mot de passe temporaire</label><div class="row" style="padding:0;gap:8px;border:none"><input class="in" readonly value="'+esc(d.pwd)+'" style="font-family:ui-monospace,Menlo,monospace;font-weight:800;flex:1"><button class="btn ghost sm" style="flex:0 0 auto" onclick="regenTempPwd()">Régénérer</button></div><div class="meta" style="color:var(--muted);margin-top:4px;line-height:1.45">À communiquer à la personne. Elle devra créer son propre mot de passe à la première connexion.</div>';
+ } else if(d.tempPwd){
+   if(!d.pwd)d.pwd=genTempPwd();
+   pw='<label class="f" style="margin-top:10px">Mot de passe temporaire <span style="font-weight:600;color:var(--muted)">· en attente de 1re connexion</span></label><div class="row" style="padding:0;gap:8px;border:none"><input class="in" readonly value="'+esc(d.pwd)+'" style="font-family:ui-monospace,Menlo,monospace;font-weight:800;flex:1"><button class="btn ghost sm" style="flex:0 0 auto" onclick="regenTempPwd()">Régénérer</button></div><div class="meta" style="color:var(--muted);margin-top:4px;line-height:1.45">La personne n\u2019a pas encore créé son mot de passe définitif.</div>';
+ } else {
+   if(!d.pwd)d.pwd=demoChosenPwd(d);
+   pw='<label class="f" style="margin-top:10px">Mot de passe <span style="font-weight:600;color:var(--muted)">· défini par l\u2019utilisateur</span></label><div class="row" style="padding:0;gap:8px;border:none"><input id="acpwview" class="in" type="password" readonly value="'+esc(d.pwd)+'" style="font-family:ui-monospace,Menlo,monospace;font-weight:800;flex:1"><button class="btn ghost sm" style="flex:0 0 auto" onclick="var e=document.getElementById(\'acpwview\');e.type=e.type===\'password\'?\'text\':\'password\';this.textContent=e.type===\'password\'?\'Voir\':\'Masquer\'">Voir</button></div><button class="btn ghost sm" style="margin-top:10px;color:var(--red)" onclick="resetPwd(\''+k+'\',\''+S.sheet.id+'\')">Réinitialiser le mot de passe</button><div class="meta" style="color:var(--muted);margin-top:4px;line-height:1.45">La réinitialisation remplace son mot de passe par un mot de passe temporaire ; la personne devra en recréer un.</div>';
+ }
+ var wipe=isNew?'':'<div style="border-top:1px solid var(--line);margin-top:14px;padding-top:12px"><div style="font-weight:800;margin-bottom:4px">Sécurité de l\u2019appareil</div><div class="meta" style="color:var(--muted);line-height:1.45;margin-bottom:8px">Téléphone perdu ou volé : coupez immédiatement l\u2019accès et la consultation des données de santé sur l\u2019appareil associé.</div><button class="btn ghost sm" style="color:var(--red)" onclick="if(confirm(\'Révoquer l\\u2019accès sur l\\u2019appareil associé ? La session est fermée à distance et aucune donnée n\\u2019y reste consultable.\'))toast(\'Accès révoqué à distance — données non consultables (démo)\')">Appareil perdu ou volé — révoquer l\u2019accès</button></div>';
+ return '<div class="credsec"><div class="qrcard-h" style="margin-bottom:10px">Identifiants de connexion</div>'+idField+pw+cloison+wipe+'</div>';
 }
 function acPwCheck(){var v=(document.getElementById('acpwd')||{}).value||'';PWRULES.forEach(function(r){var li=document.getElementById('ar-'+r.k);if(li)li.className='pwrule'+(r.re(v)?' ok':'');});}
 function admQrLink(k,id){return 'https://autour.app/'+(k==='pat'?'p':k==='struct'?'s':'i')+'/'+id;}
@@ -2899,7 +2919,7 @@ function admShareQr(k,id){var txt='QR code Autour — '+admQrLabel(k,id)+' : '+a
 function structPicker(d,lbl){
  return '<label class="f">'+(lbl||'Structure(s) de rattachement')+'</label><div class="pick">'
   +DB.structures.map(function(st){var on=(d.structs||[]).indexOf(st.id)>=0;return '<button data-sid="'+st.id+'" class="'+(on?'on':'')+'" onclick="pickStruct(\''+st.id+'\')">'+esc(st.nom)+'</button>';}).join('')
-  +'</div><div style="font-size:12px;color:var(--muted);font-weight:600;margin-top:5px">Plusieurs structures possibles (cloisonnement conservé).</div>';
+  +'</div><div style="font-size:12px;color:var(--muted);font-weight:600;margin-top:5px">Touchez pour rattacher / détacher. Effet immédiat sur ses droits et sur ce que voit chaque coordination — chaque structure ne voit que ses propres données (cloisonnement conservé).</div>';
 }
 function pickStruct(id){var d=S.sheet.draft;d.structs=d.structs||[];var i=d.structs.indexOf(id);if(i>=0)d.structs.splice(i,1);else d.structs.push(id);var btn=document.querySelector('.sheet .pick button[data-sid="'+id+'"]');if(btn)btn.classList.toggle('on');}
 function saveSheet(){
@@ -2928,7 +2948,7 @@ function del(kind,id){
 /* ===================== Comptes ===================== */
 function toggleActif(type,id){var u=find(type,id);if(u){u.actif=!u.actif;toast(((u.prenom?u.prenom+' ':'')+u.nom)+(u.actif?' : accès activé':' : accès désactivé'));render();}}
 function genTempPwd(){var U='ABCDEFGHJKLMNPQRSTUVWXYZ',l='abcdefghijkmnpqrstuvwxyz',n='23456789',sp='!?@#';function pick(x){return x[Math.floor(Math.random()*x.length)];}return pick(U)+pick(l)+pick(l)+pick(l)+pick(l)+pick(n)+pick(n)+pick(sp)+pick(l)+pick(l)+pick(l)+pick(l);}
-function resetPwd(type,id){var u=find(type,id);if(!u)return;var tmp=genTempPwd();u.pwd=tmp;var login=u.login||u.email||(type==='inter'?interLoginUnique(u.prenom,u.nom,u.id):'');if(login)u.login=login;S.sheet={kind:'resetinfo',login:login||'—',tmp:tmp,name:(u.prenom?u.prenom+' ':'')+u.nom};render();}
+function resetPwd(type,id){var u=find(type,id);if(!u)return;var tmp=genTempPwd();u.pwd=tmp;u.tempPwd=true;var login=u.login||u.email||(type==='inter'?interLoginUnique(u.prenom,u.nom,u.id):'');if(login)u.login=login;S.sheet={kind:'resetinfo',login:login||'—',tmp:tmp,name:(u.prenom?u.prenom+' ':'')+u.nom};render();}
 function resetInfoSheet(){var s=S.sheet;return '<div class="scrim" onclick="if(event.target===this)closeSheet()"><div class="sheet"><div class="sh"><h3>Identifiants réinitialisés</h3><button class="x" onclick="closeSheet()">×</button></div><div class="bd"><div class="meta" style="color:var(--muted);line-height:1.55;margin-bottom:12px">Nouveaux accès pour <b>'+esc(s.name)+'</b>. Communiquez-les en main propre ou par un canal sûr — le mot de passe devra être changé à la première connexion.</div><div class="credsec"><label class="f">Identifiant</label><div class="in" style="background:#F0F3F8">'+esc(s.login)+'</div><label class="f" style="margin-top:10px">Mot de passe temporaire</label><div class="in" style="background:#F0F3F8;font-family:ui-monospace,Menlo,monospace;font-weight:800;letter-spacing:.04em">'+esc(s.tmp)+'</div><button class="btn ghost sm qrbtn" style="margin-top:12px;width:100%" onclick="copyCreds()">'+icShare()+'Copier les identifiants</button></div></div><div class="ft"><button class="btn" onclick="closeSheet()">Fermer</button></div></div></div>';}
 function copyCreds(){var s=S.sheet;var t='Identifiant : '+s.login+'\nMot de passe temporaire : '+s.tmp;if(navigator.clipboard)navigator.clipboard.writeText(t);toast('Identifiants copiés');}
 
